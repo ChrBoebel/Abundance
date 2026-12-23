@@ -1,0 +1,55 @@
+import type { Paper } from './scholar'
+
+function clean(value: string) {
+  return value
+    .normalize('NFC')
+    .replace(/[\p{Cc}\s]+/gu, ' ')
+    .trim()
+}
+
+// Normalize presentation without changing the source identifiers or the
+// archived records used by the search evaluator.
+export function cleanMetadata(paper: Paper): Paper {
+  const venue = clean(paper.venue)
+  const parts = venue.split(' - ')
+  return {
+    ...paper,
+    title: clean(paper.title),
+    authors: paper.authors.map(clean),
+    keywords: paper.keywords.map(clean),
+    venue: parts.length === 2 && parts[0] === parts[1] ? parts[0] : venue,
+  }
+}
+
+export function publicationQuestion({ title, year, doi }: Pick<Paper, 'title' | 'year' | 'doi'>) {
+  // Keep the untrusted title on one quoted line. Remove direction controls
+  // and lone surrogates, including one left by a cut through a Unicode pair.
+  const name = clean(title.slice(0, 512).replace(/[\p{Cf}\p{Cs}]/gu, ''))
+  if (!name) return ''
+  const reference = [
+    JSON.stringify(name + (title.length > 512 ? '…' : '')),
+    Number.isInteger(year) && year > 0 && year <= 9999 && `(${year})`,
+    doi.length <= 256 && /^10\.\d{4,9}\/[^\s\\\p{C}"<>]+$/u.test(doi) && `· DOI ${doi}`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return (
+    `Publikation ${reference}\n\n` +
+    'Welche Methoden verwendet die Arbeit, was wurde gemessen und mit welchen Ergebnissen? ' +
+    'Wo liegen die Grenzen der Aussagekraft? Welche unabhängigen Studien stützen oder widerlegen die Befunde? ' +
+    'Nenne die Quellen und kennzeichne fehlende Belege.'
+  )
+}
+
+export function withdrawn(paper: Paper) {
+  return /^(?:withdrawn|retracted)(?:\s*[:\-–—]|\s*$)/iu.test(paper.title.trim())
+}
+
+export function publicationWarning(paper: Paper) {
+  if (withdrawn(paper))
+    return 'Hinweis auf Rücknahme im Titel. Bitte prüfe den Publikationsstatus im Original.'
+  if ([paper.title, paper.venue, ...paper.authors].some((value) => value.includes('\uFFFD'))) {
+    return 'Unvollständige Zeichen in den Metadaten. Bitte vor dem Zitieren im Original prüfen.'
+  }
+  return ''
+}

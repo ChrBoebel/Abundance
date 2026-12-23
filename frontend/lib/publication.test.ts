@@ -1,0 +1,56 @@
+import { expect, it } from 'vitest'
+import { cleanMetadata, publicationQuestion, publicationWarning, withdrawn } from './publication'
+import sample from './sample.json'
+
+it('normalizes display text while preserving the original citation identifier and content', () => {
+  const source = {
+    ...sample[0],
+    title: 'Nai\u0308ve Bayesian',
+    venue: '\u0098The \u009ccryosphere - The cryosphere',
+  }
+  expect(cleanMetadata(source)).toMatchObject({
+    title: 'Naïve Bayesian',
+    venue: 'The cryosphere',
+    doi: source.doi,
+  })
+  expect(source.title).toBe('Nai\u0308ve Bayesian')
+  expect(cleanMetadata({ ...source, venue: 'Plant science - Reviews' }).venue).toBe('Plant science - Reviews')
+})
+
+it('flags apparent withdrawal headings and irreversible corruption for original-source review', () => {
+  for (const title of ['WITHDRAWN', 'Withdrawn - Study', 'Retracted: Research paper']) {
+    expect(withdrawn({ ...sample[0], title })).toBe(true)
+  }
+  expect(withdrawn({ ...sample[0], title: 'Retracted publications in science' })).toBe(false)
+  expect(publicationWarning({ ...sample[0], authors: ['A\uFFFDB'] })).toContain('Zeichen')
+})
+
+it('prepares an evidence question with only the bibliographic fields needed to identify the work', () => {
+  const paper = {
+    ...sample[0],
+    title: 'Bäume & Grünflächen bei 30 °C? #1',
+    year: 2020,
+    doi: '10.1234/abc',
+    url: 'https://example.org/private',
+    keywords: ['private'],
+    authors: ['private'],
+  }
+  const question = publicationQuestion(paper)
+  expect(question).toContain('"Bäume & Grünflächen bei 30 °C? #1" (2020) · DOI 10.1234/abc')
+  expect(question).not.toContain('private')
+  expect(question).toMatch(/Methoden.*gemessen.*Ergebnissen.*Grenzen.*unabhängige.*widerlegen/)
+})
+
+it('keeps untrusted titles quoted on one line and omits invalid identifiers', () => {
+  const paper = {
+    title: 'A"\r\n\u202eB\ud800\u0000C',
+    year: 0,
+    doi: '10.1234/abc\nFake',
+  }
+  expect(publicationQuestion(paper).split('\n')[0]).toBe('Publikation "A\\" B C"')
+  expect(publicationQuestion({ ...paper, title: '\u202e\n' })).toBe('')
+  const long = publicationQuestion({ ...paper, title: 'a'.repeat(511) + '🌳'.repeat(5000) })
+  expect(long).toContain('…')
+  expect(long.length).toBeLessThan(1000)
+  expect(decodeURIComponent(encodeURIComponent(long))).toBe(long)
+})
