@@ -4,23 +4,33 @@ import { NextResponse } from 'next/server'
 const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://localhost:8000'
 
 export async function GET() {
+  // Only an explicitly catalog-only installation should probe the public index.
+  // Never substitute the bundled sample for a failed dependency in monitoring.
+  const catalog = process.env.ABUNDANCE_CATALOG_ONLY === '1'
+  const path = catalog ? '/api/v1/scholar/stats' : '/ready'
   try {
-    const response = await fetch(`${BACKEND_URL}/ready`, {
+    const response = await fetch(new URL(path, BACKEND_URL), {
       cache: 'no-store',
       signal: AbortSignal.timeout(3000),
     })
     if (!response.ok) throw new Error(`Backend returned ${response.status}`)
     const backend = await response.json()
+    const ready = catalog
+      ? Number.isSafeInteger(backend.size) && backend.size > 0
+      : backend.status === 'ready'
+    if (!ready) throw new Error('Backend is not ready')
     return NextResponse.json({
       status: 'healthy',
-      backend: backend.status,
-      backendVersion: backend.version,
+      frontend: 'healthy',
+      backend: 'healthy',
+      ...(catalog ? { service: 'catalog', works: backend.size } : { backendVersion: backend.version }),
       timestamp: new Date().toISOString(),
     })
   } catch {
     return NextResponse.json(
       {
         status: 'degraded',
+        frontend: 'healthy',
         backend: 'unavailable',
         timestamp: new Date().toISOString(),
       },

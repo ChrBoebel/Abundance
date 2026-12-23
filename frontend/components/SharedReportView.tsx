@@ -1,8 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
-import SafeMarkdown from '@/components/SafeMarkdown'
+import { Brand, PublicReport } from './Report'
 import { publicReportFromUnknown } from '@/lib/research-records'
 import type { PublicResearchReport } from '@/lib/types'
 
@@ -18,7 +18,7 @@ export default function SharedReportView({ token }: { token: string }) {
           cache: 'no-store',
           signal: controller.signal,
         })
-        const payload = await response.json() as { report?: unknown }
+        const payload = (await response.json()) as { report?: unknown }
         const parsed = publicReportFromUnknown(payload.report)
         if (!response.ok || !parsed) throw new Error('not found')
         setReport(parsed)
@@ -32,29 +32,15 @@ export default function SharedReportView({ token }: { token: string }) {
     return () => controller.abort()
   }, [token])
 
+  if (report) return <PublicReport report={report} />
   return (
-    <main className="min-h-full px-4 py-8 md:py-12">
-      <div className="mx-auto max-w-5xl">
-        <header className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: 'hsl(var(--primary))' }}>
-            <Image src="/abundance-mark.svg" alt="" width={60} height={60} loading="eager" />
-          </div>
-          <div>
-            <div className="abundance-title text-xl">Abundance</div>
-            <div className="text-xs" style={{ color: 'hsl(var(--foreground) / 0.55)' }}>Geteilte, schreibgeschützte Recherche</div>
-          </div>
-        </header>
-        {status && (
-          <div role="status" className="rounded-xl border p-6" style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--card))' }}>
-            {status}
-          </div>
-        )}
-        {report && (
-          <article className="markdown-content report-content rounded-xl border px-5 py-6 md:px-8" style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--card))' }}>
-            <SafeMarkdown>{report.markdown}</SafeMarkdown>
-          </article>
-        )}
-      </div>
+    <main className="m-auto p-8 max-w-lg">
+      <Brand />
+      <h1 className="workspaceTitle mt-10">Geteilte Analyse</h1>
+      <p role="status">{status}</p>
+      <Link className="reportPrimary mt-6" href="/">
+        Literatursuche öffnen
+      </Link>
     </main>
   )
 }

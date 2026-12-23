@@ -1,6 +1,7 @@
 /** Authenticated, cancellation-aware research stream proxy. */
 import { NextRequest } from 'next/server'
 import { isAuthenticated } from '@/lib/auth'
+import { DEFAULT_MODEL, isModelAlias } from '@/lib/model-catalog'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { clientRateLimitKey, isSameOriginRequest } from '@/lib/request-security'
 
@@ -8,14 +9,6 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://localhost:8000'
-const ALLOWED_MODELS = new Set([
-  'mercury',
-  'gemini-flash',
-  'gemini',
-  'deepseek',
-  'deepseek-v4-flash',
-  'glm',
-])
 const ALLOWED_MODES = new Set(['quick', 'balanced', 'thorough'])
 
 export async function POST(request: NextRequest) {
@@ -34,12 +27,12 @@ export async function POST(request: NextRequest) {
 
     const payload = await request.json() as Record<string, unknown>
     const inquiry = typeof payload.inquiry === 'string' ? payload.inquiry.trim() : ''
-    const model = typeof payload.model === 'string' ? payload.model : 'mercury'
+    const model = payload.model === undefined ? DEFAULT_MODEL : payload.model
     const mode = typeof payload.mode === 'string' ? payload.mode : 'balanced'
     if (inquiry.length < 3 || inquiry.length > 8_000) {
       return Response.json({ error: 'Invalid inquiry' }, { status: 422 })
     }
-    if (!ALLOWED_MODELS.has(model) || !ALLOWED_MODES.has(mode)) {
+    if (!isModelAlias(model) || !ALLOWED_MODES.has(mode)) {
       return Response.json({ error: 'Unsupported research configuration' }, { status: 422 })
     }
     const limit = await checkRateLimit('research', clientRateLimitKey(request))

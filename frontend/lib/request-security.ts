@@ -6,7 +6,10 @@ import type { NextRequest } from 'next/server'
 export function isSameOriginRequest(request: NextRequest): boolean {
   if (request.headers.get('sec-fetch-site') === 'cross-site') return false
   const origin = request.headers.get('origin')
-  return !origin || origin === request.nextUrl.origin
+  // A standalone server behind a reverse proxy sees its internal hostname.
+  // Never infer an allowed origin from client-controlled forwarding headers.
+  const allowed = process.env.APP_ORIGIN || request.nextUrl.origin
+  return !origin || origin === allowed
 }
 
 export function clientRateLimitKey(request: NextRequest): string {

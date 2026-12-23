@@ -1,0 +1,108 @@
+import { backendRequest } from '@/lib/backend'
+import { type CatalogStats, type Paper, readQuery } from '@/lib/scholar'
+import sample from '@/lib/sample.json'
+import { previewMatcher } from '@/lib/scholar-preview'
+
+const works: Paper[] = sample
+const fields = [...new Set(works.map((w) => w.field))].sort()
+function previewStats(records = works): CatalogStats {
+  const counts = (key: 'year' | 'field') => {
+    const data: Record<string, number> = {}
+    for (const paper of records) data[paper[key]] = (data[paper[key]] ?? 0) + 1
+    return data
+  }
+  return {
+    size: records.length,
+    withDoi: records.filter((work) => work.doi).length,
+    openAccess: records.filter((work) => work.openAccess).length,
+    links: records.reduce((sum, work) => sum + work.references.length, 0),
+    fields: counts('field'),
+    years: counts('year'),
+    semanticAvailable: false,
+    preview: true,
+  }
+}
+
+export async function GET(request: Request) {
+  const p = new URL(request.url).searchParams
+  const id = p.get('id')
+  const stats = p.has('stats')
+  if (id && !/^W\d{1,20}$/.test(id)) return new Response(null, { status: 400 })
+  const query = readQuery(p)
+  const limit = 12
+  const offset = Number(p.get('offset') || 0)
+  if (
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > 10000 ||
+    query.field.length > 100 ||
+    (query.since && !/^\d{4}$/.test(query.since))
+  )
+    return new Response(null, { status: 400 })
+  const args = id
+    ? new URLSearchParams({ id })
+    : new URLSearchParams({
+        q: query.q,
+        sort: query.sort,
+        method: query.method,
+        offset: String(offset),
+        limit: String(limit),
+        profile: 'true',
+        ...(query.oa ? { oa: 'true' } : {}),
+        ...(query.since ? { since: query.since } : {}),
+        ...(query.field ? { field: query.field } : {}),
+      })
+  try {
+    const upstream = await backendRequest(
+      stats ? '/api/v1/scholar/stats' : '/api/v1/scholar/' + (id ? 'paper' : 'search') + '?' + args,
+      { signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]) },
+      { public: true },
+    )
+    if (upstream.ok) {
+      const payload = await upstream.json()
+      // Outgoing IDs are only needed on the source record of the graph.
+      // Omitting the long arrays keeps saved papers and result pages small.
+      for (const group of ['items', 'references', 'related', 'citedBy']) {
+        if (Array.isArray(payload[group])) {
+          for (const paper of payload[group]) paper.references = []
+        }
+      }
+      return Response.json(payload)
+    }
+    if (id && upstream.status === 404) return new Response(null, { status: 404 })
+    if (upstream.status === 422 || upstream.status === 429)
+      return new Response(null, { status: upstream.status })
+  } catch {
+    /* Standalone preview includes an explicitly labeled sample. */
+  }
+  if (stats) return Response.json(previewStats())
+  if (query.method === 'semantic') return new Response(null, { status: 503 })
+  if (id) {
+    const paper = works.find((w) => w.id === id)
+    if (!paper) return new Response(null, { status: 404 })
+    return Response.json({
+      paper,
+      preview: true,
+      references: works.filter((w) => paper.references.includes(w.id)),
+      citedBy: works.filter((w) => w.references.includes(id)),
+      related: works.filter((w) => w.id !== id && w.field === paper.field),
+    })
+  }
+  const match = previewMatcher(query.q)
+  const matches = works.filter(
+    (w) =>
+      (!query.field || w.field === query.field) &&
+      (!query.oa || w.openAccess) &&
+      w.year >= Number(query.since) &&
+      match(w),
+  )
+  matches.sort((a, b) => (query.sort === 'year' ? b.year - a.year : (b.citations ?? 0) - (a.citations ?? 0)))
+  return Response.json({
+    items: matches.slice(offset, offset + limit),
+    size: works.length,
+    total: matches.length,
+    fields,
+    method: 'sample',
+    profile: previewStats(matches),
+  })
+}

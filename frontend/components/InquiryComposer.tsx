@@ -1,58 +1,67 @@
-/** Composer for a new research inquiry. */
 'use client'
 
-import { Send, Loader2 } from 'lucide-react'
+import { ArrowUpRight, ArrowRight } from 'lucide-react'
 
-interface InquiryComposerProps {
-  onSubmit: (message: string) => void
-  isStreaming: boolean
-}
+const examples = [
+  'Wann verbessert KI die Qualität im Kundenservice?',
+  'Wie wirkt sich hybrides Arbeiten auf die Mitarbeiterbindung aus?',
+  'Welche Maßnahmen senken die Kündigungsrate digitaler Abos?',
+]
 
-export default function InquiryComposer({ onSubmit, isStreaming }: InquiryComposerProps) {
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const formData = new FormData(e.currentTarget)
-    const message = formData.get('message') as string
-
-    if (message.trim() && !isStreaming) {
-      onSubmit(message.trim())
-      e.currentTarget.reset()
-    }
-  }
-
+export default function InquiryComposer({
+  question,
+  onChange,
+  onSubmit,
+}: {
+  question: string
+  onChange: (question: string) => void
+  onSubmit: (question: string) => void
+}) {
   return (
-    <div className="border-t p-4 max-w-6xl mx-auto w-full" style={{ borderColor: 'hsl(var(--border))', background: 'hsl(var(--background))' }}>
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <label htmlFor="research-inquiry" className="sr-only">Forschungsfrage</label>
-        <input
-          id="research-inquiry"
-          type="text"
-          name="message"
-          placeholder="Welche Frage sollen wir anhand von Evidenz prüfen?"
-          className="flex-1 px-4 py-2 rounded-lg border focus:outline-none focus:ring-2 transition"
-          style={{ background: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }}
-          disabled={isStreaming}
+    <div className="composer">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (question.trim().length >= 3) onSubmit(question.trim())
+        }}
+      >
+        <textarea
+          id="inquiry"
+          required
+          minLength={3}
+          maxLength={8000}
+          value={question}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              event.currentTarget.form?.requestSubmit()
+            }
+          }}
+          aria-label="Forschungsfrage"
+          placeholder="Welche Entscheidung möchtest du vorbereiten?"
         />
-        <button
-          type="submit"
-          aria-label={isStreaming ? 'Recherche läuft' : 'Recherche starten'}
-          className="px-6 py-2 rounded-lg font-medium transition hover:scale-105 active:scale-95 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ background: 'hsl(var(--primary))', color: 'white' }}
-          disabled={isStreaming}
-        >
-          {isStreaming ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="hidden sm:inline">Läuft...</span>
-            </>
-          ) : (
-            <>
-              <Send className="w-4 h-4" />
-              <span className="hidden sm:inline">Untersuchen</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <small>Im gemeinsamen Verlauf sichtbar</small>
+          <button type="submit" className="reportPrimary" disabled={question.trim().length < 3}>
+            Recherchieren <ArrowRight size={17} />
+          </button>
+        </div>
       </form>
+      <div className="examples">
+        {examples.map((example) => (
+          <button
+            key={example}
+            onClick={() => {
+              onChange(example)
+              document.getElementById('inquiry')?.focus()
+            }}
+          >
+            {example}
+            <ArrowUpRight size={17} />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

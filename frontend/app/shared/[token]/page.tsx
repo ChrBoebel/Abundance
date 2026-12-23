@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 
 export default async function SharedResearchPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
-  return <SharedReportView token={token} />
+  return <SharedReportView key={token} token={token} />
 }

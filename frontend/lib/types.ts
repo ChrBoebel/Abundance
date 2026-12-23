@@ -12,12 +12,11 @@ export interface ResearchMessageRecord {
 export type ResearchStage = 'inquiry' | 'planning' | 'evidence' | 'review' | 'synthesis'
 export type ResearchMode = 'quick' | 'balanced' | 'thorough'
 
-export interface ResearchPhase {
-  id: number
-  stage: ResearchStage
-  name: string
-  icon: string
-  status: 'pending' | 'running' | 'completed'
+export interface SearchUnit {
+  id: string
+  query: string
+  challenge: boolean
+  failed?: boolean
 }
 
 export interface Source {
@@ -43,6 +42,8 @@ export interface DiscoveredEvidence {
 export interface ResearchEventData {
   run_id?: string
   query?: string
+  unit_id?: string
+  relation?: Source['relation']
   evidence?: DiscoveredEvidence
   content?: string
   code?: string
@@ -137,6 +138,35 @@ export interface ReportEvaluation {
   primary_source_ratio: number
   broken_evidence_links: number
   open_question_count: number
+  evidence_assessment?: EvidenceAssessment
+  claim_verification?: ClaimVerification
+}
+
+export type ReviewStatus = 'disabled' | 'unavailable' | 'partial' | 'complete'
+
+export interface EvidenceAssessment {
+  status: ReviewStatus
+  evidence_count: number
+  assessed_count: number
+}
+
+export interface ClaimVerification {
+  status: ReviewStatus
+  claim_count: number
+  verified_claim_count: number
+  verified_pair_count: number
+  pair_count: number
+  supported_claim_count: number
+  contradicted_claim_count: number
+  insufficient_claim_count: number
+  unverifiable_claim_count: number
+}
+
+export interface RunOperation {
+  operation: 'plan.create' | 'evidence.search' | 'evidence.assess' | 'report.synthesize' | 'claim.verify'
+  start_ms: number
+  duration_ms: number
+  outcome: 'succeeded' | 'failed'
 }
 
 export interface ModelUsage {
@@ -155,6 +185,7 @@ export interface RunMetrics {
   model: string
   mode: string
   usage: ModelUsage
+  operations?: RunOperation[]
 }
 
 export interface StoredResearchRun {
@@ -170,11 +201,4 @@ export interface StoredResearchRun {
   completed_at?: string | null
 }
 
-export const MODEL_DISPLAY_NAMES: Record<string, string> = {
-  mercury: 'Mercury 2',
-  gemini: 'Gemini 2.5 Flash Lite',
-  deepseek: 'DeepSeek V3.2',
-  'deepseek-v4-flash': 'DeepSeek V4 Flash 0731',
-  glm: 'GLM-4.5-Air',
-  'gemini-flash': 'Gemini 2.5 Flash',
-}
+export { MODEL_DISPLAY_NAMES } from './model-catalog'

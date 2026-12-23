@@ -1,0 +1,154 @@
+.comparison {
+  font-size: 14px;
+  padding-top: 20px;
+}
+.comparison small {
+  color: var(--sMuted);
+  font-size: 13px;
+}
+.comparison h3 {
+  font: 600 24px/1.3 var(--serif);
+  letter-spacing: -0.025em;
+  margin-top: 6px;
+}
+.scoreSelect {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 18px 0;
+}
+.scoreSelect button {
+  text-align: left;
+  border: 1px solid var(--sLine);
+  color: var(--sMuted);
+  padding: 10px 14px 14px;
+  border-radius: 12px;
+}
+.scoreSelect button[aria-pressed='true'],
+.scoreSelect button:hover {
+  border-color: var(--sBlue);
+  color: var(--sBlue);
+  background: var(--sTint);
+}
+.scoreSelect strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 21px;
+  color: var(--sInk);
+  font-weight: 560;
+  margin: 2px 0 8px;
+}
+.scoreSelect span,
+.scoreSelect i {
+  display: block;
+  border-radius: 3px;
+  height: 5px;
+  background: var(--sLine);
+}
+.scoreSelect i {
+  background: var(--sBlue);
+}
+.comparisonPrompt {
+  border-radius: 12px;
+  background: var(--sSoft);
+  padding: 14px 18px 18px;
+}
+.comparisonPrompt div {
+  display: flex;
+  gap: 6px;
+  color: var(--sMuted);
+  align-items: center;
+  font-size: 13px;
+}
+.comparisonPrompt button,
+.comparisonPrompt select {
+  border: 1px solid var(--sLine);
+  border-radius: 8px;
+  padding: 7px;
+  background: var(--sBg);
+}
+.comparisonPrompt button:first-of-type {
+  margin-left: auto;
+}
+.comparisonPrompt button:hover {
+  color: var(--sBlue);
+}
+.comparisonPrompt h4 {
+  font-size: 16px;
+  font-weight: 550;
+  margin-top: 10px;
+}
+.comparison li {
+  border-bottom: 1px solid var(--sLine);
+  font-size: 14px;
+  display: grid;
+  grid-template-columns: 16px 1fr 96px;
+  align-items: baseline;
+  padding: 14px 0;
+  gap: 8px;
+  color: var(--sMuted);
+}
+.sModal .comparison li a {
+  color: var(--sInk);
+  font-weight: 500;
+}
+.sModal .comparison li a:hover {
+  color: var(--sBlue);
+}
+.comparison li span:last-child {
+  text-align: right;
+  font-size: 13px;
+}
+.comparison [data-grade='2'] {
+  color: #116d5a;
+  font-weight: 550;
+}
+.dark .comparison [data-grade='2'] {
+  color: #74d8bf;
+}
+@media (max-width: 600px) {
+  .comparison h3 {
+    font-size: 21px;
+  }
+  .scoreSelect {
+    gap: 5px;
+  }
+  .scoreSelect button {
+    padding: 9px 5px;
+    font-size: 12px;
+  }
+  .scoreSelect strong {
+    font-size: 17px;
+  }
+  .comparison li {
+    grid-template-columns: 14px 1fr;
+    gap: 4px;
+  }
+  .comparison li span:last-child {
+    grid-column: 2;
+    text-align: left;
+  }
+  .comparisonPrompt {
+    padding: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .comparisonPrompt label {
+    white-space: nowrap;
+  }
+  .comparisonPrompt div {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .comparisonPrompt select {
+    min-width: 0;
+    padding: 6px 2px;
+  }
+  .comparisonPrompt button {
+    padding: 5px;
+  }
+  .scoreSelect button {
+    font-size: 11px;
+    padding: 8px 3px;
+  }
+}

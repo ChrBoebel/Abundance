@@ -1,6 +1,7 @@
 /** Password login with origin, size, and distributed rate-limit checks. */
 import { NextRequest, NextResponse } from 'next/server'
 import { authenticate } from '@/lib/auth'
+import { workspaceConfigured } from '@/lib/session'
 import { checkRateLimit, resetRateLimit } from '@/lib/rate-limit'
 import { clientRateLimitKey, isSameOriginRequest } from '@/lib/request-security'
 
@@ -8,6 +9,9 @@ export async function POST(request: NextRequest) {
   try {
     if (!isSameOriginRequest(request)) {
       return NextResponse.json({ error: 'Cross-site request rejected' }, { status: 403 })
+    }
+    if (!workspaceConfigured()) {
+      return NextResponse.json({ error: 'Workspace unavailable' }, { status: 503 })
     }
     const contentLength = Number(request.headers.get('content-length') || '0')
     if (contentLength > 4_096) {

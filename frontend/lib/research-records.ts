@@ -1,10 +1,14 @@
 /** Runtime-safe adapters for streamed and persisted research records. */
 
 import type {
+  ClaimVerification,
+  EvidenceAssessment,
   PublicResearchReport,
   ReportEvaluation,
   ResearchArchiveEntry,
+  ReviewStatus,
   RunMetrics,
+  RunOperation,
   Source,
   StoredResearchRun,
 } from './types'
@@ -21,6 +25,39 @@ function isStringArray(value: unknown): value is string[] {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+function isReviewStatus(value: unknown): value is ReviewStatus {
+  return value === 'complete' || value === 'partial' || value === 'disabled' || value === 'unavailable'
+}
+
+function assessmentFromUnknown(value: unknown, total: number): EvidenceAssessment | undefined {
+  if (!isRecord(value) || !isReviewStatus(value.status) || value.evidence_count !== total ||
+    !isCount(value.assessed_count) || value.assessed_count > total) return undefined
+  const { status, assessed_count } = value
+  if (status === 'complete' && assessed_count !== total) return undefined
+  if ((status === 'disabled' || status === 'unavailable') && assessed_count) return undefined
+  return { status, assessed_count, evidence_count: total }
+}
+
+function verificationFromUnknown(value: unknown, total: number): ClaimVerification | undefined {
+  if (!isRecord(value) || !isReviewStatus(value.status) || value.claim_count !== total) return undefined
+  const { status, verified_claim_count, pair_count, verified_pair_count,
+    supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count } = value
+  if (!isCount(verified_claim_count) || !isCount(pair_count) || !isCount(verified_pair_count) ||
+      !isCount(supported_claim_count) || !isCount(contradicted_claim_count) ||
+      !isCount(insufficient_claim_count) || !isCount(unverifiable_claim_count)) return undefined
+  const judged = supported_claim_count + contradicted_claim_count + insufficient_claim_count
+  if (judged + unverifiable_claim_count !== total || judged > verified_claim_count ||
+    verified_claim_count > total || verified_claim_count > verified_pair_count ||
+    verified_pair_count > pair_count || (status === 'complete' && verified_pair_count !== pair_count) ||
+    ((status === 'disabled' || status === 'unavailable') && verified_pair_count)) return undefined
+  return { status, claim_count: total, verified_claim_count, pair_count, verified_pair_count,
+    supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count }
 }
 
 function sourceFromUnknown(value: unknown): Source | null {
@@ -145,43 +182,71 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
 
 export function evaluationFromUnknown(value: unknown): ReportEvaluation | undefined {
   if (!isRecord(value)) return undefined
-  const keys: (keyof ReportEvaluation)[] = [
-    'total_claims',
-    'total_sources',
-    'claim_evidence_coverage',
-    'challenged_claim_ratio',
-    'primary_source_ratio',
-    'broken_evidence_links',
-    'open_question_count',
-  ]
-  if (!keys.every(key => isFiniteNumber(value[key]))) return undefined
-  return Object.fromEntries(keys.map(key => [key, value[key]])) as unknown as ReportEvaluation
+  const { total_claims, total_sources, claim_evidence_coverage, challenged_claim_ratio,
+    primary_source_ratio, broken_evidence_links, open_question_count } = value
+  const ratio = (x: unknown): x is number => isFiniteNumber(x) && x >= 0 && x <= 1
+  if (!isCount(total_claims) || !isCount(total_sources) || !isCount(broken_evidence_links) ||
+    !isCount(open_question_count) || !ratio(claim_evidence_coverage) || !ratio(challenged_claim_ratio) ||
+    !ratio(primary_source_ratio)) return undefined
+  return { total_claims, total_sources, claim_evidence_coverage, challenged_claim_ratio,
+    primary_source_ratio, broken_evidence_links, open_question_count,
+    evidence_assessment: assessmentFromUnknown(value.evidence_assessment, total_sources),
+    claim_verification: verificationFromUnknown(value.claim_verification, total_claims),
+  }
+}
+
+function startTime(value: unknown) {
+  return typeof value === 'string' ? Date.parse(value) : NaN
+}
+
+// Keep only known operations and relative timing. Do not copy run identifiers,
+// request text, URLs, source excerpts or provider diagnostics into saved traces.
+function operationsFromUnknown(value: UnknownRecord, duration: number): RunOperation[] | undefined {
+  if (!Array.isArray(value.operations) || !value.operations.length || value.operations.length > 200)
+    return undefined
+  const origin = isRecord(value.manifest) ? startTime(value.manifest.started_at) : NaN
+  const operations: RunOperation[] = []
+  for (const row of value.operations) {
+    if (!isRecord(row)) return undefined
+    const { operation, duration_ms, outcome } = row
+    if (operation !== 'plan.create' && operation !== 'evidence.search' &&
+      operation !== 'evidence.assess' && operation !== 'report.synthesize' && operation !== 'claim.verify')
+      return undefined
+    // The local archive already stores elapsed milliseconds. The stream and
+    // PostgreSQL history supply an ISO timestamp for each operation instead.
+    const start_ms = row.start_ms ?? startTime(row.started_at) - origin
+    if (!isCount(start_ms) || !isCount(duration_ms) || start_ms + duration_ms > duration + 2 ||
+      (outcome !== 'succeeded' && outcome !== 'failed')) return undefined
+    operations.push({ operation, start_ms, duration_ms, outcome })
+  }
+  return operations.sort((a, b) => a.start_ms - b.start_ms)
 }
 
 export function metricsFromUnknown(value: unknown): RunMetrics | undefined {
   if (
     !isRecord(value) ||
-    !isFiniteNumber(value.duration_ms) ||
+    !isCount(value.duration_ms) ||
     !isRecord(value.stage_duration_ms) ||
-    !isFiniteNumber(value.event_count) ||
-    !isFiniteNumber(value.evidence_count) ||
-    !isFiniteNumber(value.claim_count) ||
+    !isCount(value.event_count) ||
+    !isCount(value.evidence_count) ||
+    !isCount(value.claim_count) ||
     typeof value.model !== 'string' ||
     typeof value.mode !== 'string' ||
     !isRecord(value.usage)
   ) return undefined
   const usage = value.usage
   if (
-    !isFiniteNumber(usage.input_tokens) ||
-    !isFiniteNumber(usage.output_tokens) ||
-    !isFiniteNumber(usage.total_tokens) ||
-    !(usage.cost_usd === null || usage.cost_usd === undefined || isFiniteNumber(usage.cost_usd))
+    !isCount(usage.input_tokens) ||
+    !isCount(usage.output_tokens) ||
+    !isCount(usage.total_tokens) ||
+    !(usage.cost_usd == null || (isFiniteNumber(usage.cost_usd) && usage.cost_usd >= 0))
   ) return undefined
   const stageDuration = Object.fromEntries(
     Object.entries(value.stage_duration_ms).filter((entry): entry is [string, number] => isFiniteNumber(entry[1])),
   )
   return {
     duration_ms: value.duration_ms,
+    operations: operationsFromUnknown(value, value.duration_ms),
     stage_duration_ms: stageDuration,
     event_count: value.event_count,
     evidence_count: value.evidence_count,
@@ -231,7 +296,7 @@ export function mergeArchiveEntries(
     .slice(0, 50)
 }
 
-export type SourceFilter = 'all' | 'supports' | 'challenges' | 'primary'
+export type SourceFilter = 'context' | 'all' | 'supports' | 'challenges' | 'primary'
 
 export function filterSources(sources: Source[], filter: SourceFilter): Source[] {
   if (filter === 'all') return sources

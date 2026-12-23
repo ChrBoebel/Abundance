@@ -3,27 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --background: 0 0% 9%;
+  --background: 220 48% 10%;
   --foreground: 48 50% 97%;
-  --card: 0 0% 12%;
-  --primary: 38 55% 48%;
+  --card: 219 40% 14%;
+  --primary: 222 90% 81%;
   --muted: 0 0% 12%;
   --border: 0 0% 20%;
 }
 
 .light {
-  --background: 30 25% 95%;
+  --background: 219 40% 97%;
   --foreground: 0 0% 10%;
-  --card: 30 20% 90%;
-  --primary: 38 55% 52%;
+  --card: 215 42% 99%;
+  --primary: 225 74% 48%;
   --muted: 30 20% 88%;
-  --border: 30 15% 80%;
+  --border: 221 28% 87%;
 }
 
 body {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
 }
 
 .abundance-title {

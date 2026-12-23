@@ -20,3 +20,8 @@ export function getSessionOptions(): SessionOptions {
     },
   }
 }
+
+export function workspaceConfigured(): boolean {
+  if (process.env.ABUNDANCE_CATALOG_ONLY === '1') return false
+  return (process.env.SESSION_SECRET?.length ?? 0) >= 32 && (process.env.APP_PASSWORD?.length ?? 0) >= 12
+}

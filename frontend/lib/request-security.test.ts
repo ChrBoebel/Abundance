@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { clientRateLimitKey, isSameOriginRequest } from './request-security'
 
 const originalSecret = process.env.SESSION_SECRET
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   process.env.SESSION_SECRET = originalSecret
 })
 
@@ -19,6 +20,17 @@ describe('isSameOriginRequest', () => {
     })
 
     expect(isSameOriginRequest(request)).toBe(true)
+  })
+
+  it('compares browser origins to the exact configured public origin behind a proxy', () => {
+    vi.stubEnv('APP_ORIGIN', 'https://abundance.example')
+    const request = (origin: string) => new NextRequest('http://localhost:3000/api/action', {
+      headers: { origin, 'x-forwarded-host': 'other.example' },
+    })
+    expect(isSameOriginRequest(request('https://abundance.example'))).toBe(true)
+    expect(isSameOriginRequest(request('https://other.example'))).toBe(false)
+    expect(isSameOriginRequest(request('http://localhost:3000'))).toBe(false)
+    expect(isSameOriginRequest(request('http://abundance.example'))).toBe(false)
   })
 
   it('rejects cross-site requests', () => {

@@ -2,6 +2,7 @@
  * localStorage-based history CRUD for research entries.
  */
 
+import { publicReportFromUnknown, metricsFromUnknown, evaluationFromUnknown } from './research-records'
 import type { ResearchArchiveEntry } from './types'
 
 const STORAGE_KEY = 'abundance_history'
@@ -14,6 +15,19 @@ export function getHistory(): ResearchArchiveEntry[] {
     const entries = JSON.parse(raw)
     if (!Array.isArray(entries)) return []
     return entries
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id === 'string' &&
+          typeof item.query === 'string' &&
+          typeof item.report === 'string',
+      )
+      .map((item) => ({
+        ...item,
+        structuredReport: publicReportFromUnknown(item.structuredReport) ?? undefined,
+        metrics: metricsFromUnknown(item.metrics),
+        evaluation: evaluationFromUnknown(item.evaluation),
+      }))
   } catch {
     return []
   }
@@ -32,19 +46,23 @@ export function saveEntry(entry: ResearchArchiveEntry): void {
   }
 }
 
-export function deleteEntry(id: string): void {
+// Hiding is device-local. Keep the shared library intact for other readers.
+const HIDDEN_KEY = 'abundance_hidden_runs'
+
+export function hiddenRunIds(): string[] {
   try {
-    const entries = getHistory().filter(e => e.id !== id)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
+    const ids: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
   } catch {
-    // silently fail
+    return []
   }
 }
 
-export function clearHistory(): void {
+export function storeHiddenRunIds(ids: string[]): boolean {
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(ids))
+    return true
   } catch {
-    // silently fail
+    return false
   }
 }

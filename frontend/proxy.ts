@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getIronSession } from 'iron-session'
 import type { SessionData } from './lib/types'
-import { getSessionOptions } from './lib/session'
+import { getSessionOptions, workspaceConfigured } from './lib/session'
 
 function buildContentSecurityPolicy(nonce: string): string {
   const isDevelopment = process.env.NODE_ENV === 'development'
@@ -13,7 +13,7 @@ function buildContentSecurityPolicy(nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    "connect-src 'self' https://api.crossref.org",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -39,24 +39,35 @@ export async function proxy(request: NextRequest) {
     request: { headers: requestHeaders },
   })
 
-  const publicPaths = new Set(['/login', '/api/auth/login', '/api/health'])
+  const publicPaths = new Set([
+    '/',
+    '/icon.svg',
+    '/analyse',
+    '/api/scholar',
+    '/opengraph-image.png',
+    '/login',
+    '/api/auth/login',
+    '/api/health',
+  ])
   const isSharedCapability =
-    request.nextUrl.pathname.startsWith('/shared/') ||
-    request.nextUrl.pathname.startsWith('/api/shared/')
+    request.nextUrl.pathname.startsWith('/shared/') || request.nextUrl.pathname.startsWith('/api/shared/')
   const isPublicPath = publicPaths.has(request.nextUrl.pathname) || isSharedCapability
 
+  if (isSharedCapability) {
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
   if (isPublicPath) {
     return secureResponse(response, policy)
   }
 
-  const session = await getIronSession<SessionData>(request, response, getSessionOptions())
+  const session = workspaceConfigured()
+    ? await getIronSession<SessionData>(request, response, getSessionOptions())
+    : null
 
-  if (!session.authenticated) {
+  if (!session?.authenticated) {
     if (request.nextUrl.pathname.startsWith('/api/')) {
-      return secureResponse(
-        NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
-        policy,
-      )
+      return secureResponse(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }), policy)
     }
     return secureResponse(NextResponse.redirect(new URL('/login', request.url)), policy)
   }
@@ -65,7 +76,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|abundance-mark.svg).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|abundance-mark.svg).*)'],
 }

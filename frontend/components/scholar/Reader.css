@@ -1,0 +1,170 @@
+.sReader {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  color: var(--sInk);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.sReader > * {
+  min-width: 0;
+}
+.sReader p,
+.sReader blockquote {
+  margin: 0;
+}
+.sReadTarget {
+  color: var(--sMuted);
+}
+.sReadTarget strong {
+  color: var(--sInk);
+}
+.sReadOpen {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: clamp(20px, 5vw, 42px) 18px;
+  border: 1px dashed color-mix(in srgb, var(--sBlue) 40%, var(--sLine));
+  border-radius: 15px;
+  text-align: center;
+  background: var(--sSoft);
+}
+.sReadOpen > svg,
+.sReadFile > svg {
+  color: var(--sBlue);
+}
+.sReadOpen small,
+.sReadNote {
+  color: var(--sMuted);
+  font-size: 13px;
+}
+.sReadNote,
+.sReadFile,
+.sReadAsk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sReadNote {
+  align-items: flex-start;
+}
+.sReadNote svg {
+  margin-top: 3px;
+}
+.sReadFile > span {
+  flex: 1;
+  min-width: 0;
+}
+.sReader svg {
+  flex: none;
+}
+.sReadFile {
+  border-bottom: 1px solid var(--sLine);
+  padding-bottom: 14px;
+  font-size: 14px;
+}
+.sReadExamples {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sReadExamples p {
+  width: 100%;
+  color: var(--sMuted);
+  margin-bottom: 6px;
+}
+.sReadExamples button {
+  text-align: left;
+  border: 1px solid var(--sLine);
+  border-radius: 18px;
+  padding: 7px 13px;
+  font-size: 14px;
+}
+.sReadExamples button:hover {
+  color: var(--sBlue);
+  border-color: currentColor;
+}
+.sReadLog {
+  max-height: min(45dvh, 500px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sReadLog:empty {
+  display: none;
+}
+.sReadLog article + article {
+  padding-top: 24px;
+}
+.sReadLog article h3 {
+  margin: 0 0 18px auto;
+  width: fit-content;
+  max-width: 90%;
+  border-radius: 14px 14px 2px 14px;
+  background: var(--sSoft);
+  padding: 10px 15px;
+  color: var(--sInk);
+  font: inherit;
+  font-weight: 550;
+}
+.sReadQuote {
+  padding: 0 12px;
+  margin-bottom: 18px;
+  border-left: 2px solid var(--sLine);
+}
+.sReadQuote blockquote {
+  margin-bottom: 5px;
+  font:
+    16px/1.5 Georgia,
+    serif;
+}
+.sReadQuote summary,
+.sReadQuote > span {
+  font-size: 13px;
+  color: var(--sBlue);
+}
+.sReadQuote summary {
+  cursor: pointer;
+}
+.sReadQuote details p {
+  margin-top: 8px;
+  color: var(--sMuted);
+  font-size: 14px;
+}
+.sReadQuote mark {
+  color: var(--sInk);
+  background: var(--sSoft);
+}
+.sReadAsk {
+  padding: 6px 6px 6px 15px;
+  border: 1px solid var(--sLine);
+  border-radius: 16px;
+}
+.sReadAsk:focus-within {
+  border-color: var(--sBlue);
+}
+.sReadAsk input {
+  flex: 1;
+  width: 0;
+  padding: 5px 0;
+  color: var(--sInk);
+  font-size: 16px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.sReadAsk .sPrimary {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.sReadAsk .sPrimary:disabled {
+  opacity: 0.5;
+}
+.sReader [role='alert'] {
+  color: var(--sInk);
+  font-weight: 600;
+}
