@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { reviewCoverage } from '@/lib/run-diagnostics'
 import { MODEL_DISPLAY_NAMES } from '@/lib/model-catalog'
 import { asMarkdown, confidence } from '@/lib/report'
 import SafeMarkdown from '@/components/SafeMarkdown'
@@ -13,6 +14,7 @@ function metric(value: number | undefined, suffix = ''): string {
 
 function ComparisonColumn({ entry }: { entry: ResearchArchiveEntry }) {
   const report = entry.structuredReport
+  const review = entry.evaluation?.claim_verification
   return (
     <section className="min-w-0 rounded-xl border p-4" style={{ borderColor: 'hsl(var(--border))' }}>
       <p className="text-sm text-[var(--report-accent)] mb-2">
@@ -52,6 +54,17 @@ function ComparisonColumn({ entry }: { entry: ResearchArchiveEntry }) {
             {entry.metrics?.usage.cost_usd == null ? '–' : `$${entry.metrics.usage.cost_usd.toFixed(4)}`}
           </dd>
         </div>
+        {review && (
+          <div className="col-span-2">
+            <dt className="opacity-60">Separate KI-Prüfung</dt>
+            <dd>
+              {reviewCoverage(review)}
+              {review.verified_claim_count > 0 && (
+                <> · {review.supported_claim_count} als gestützt bewertet</>
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
       <div
         className="markdown-content max-h-[52vh] overflow-y-auto border-t pt-3"

@@ -4,6 +4,8 @@
 import { useRef, useState } from 'react'
 import { Check, Download, Printer, Share2, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { ReportBody } from './Report'
+import { RunDiagnostics } from './deepsearch/RunDiagnostics'
+import { reviewCoverage } from '@/lib/run-diagnostics'
 import { MODEL_DISPLAY_NAMES } from '@/lib/model-catalog'
 import { asMarkdown } from '@/lib/report'
 import SafeMarkdown from '@/components/SafeMarkdown'
@@ -131,35 +133,11 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
                   ? 'Gründlich'
                   : 'Ausgewogen'}{' '}
               · {MODEL_DISPLAY_NAMES[message.metrics.model] ?? message.metrics.model}
-            </summary>
-            <dl>
-              <div>
-                <dt>Dauer</dt>
-                <dd>{(message.metrics.duration_ms / 1000).toLocaleString('de-DE')} s</dd>
-              </div>
-              <div>
-                <dt>Tokens</dt>
-                <dd>{message.metrics.usage.total_tokens.toLocaleString('de-DE')}</dd>
-              </div>
-              <div>
-                <dt>Modellkosten</dt>
-                <dd>
-                  {message.metrics.usage.cost_usd == null
-                    ? 'Unbekannt'
-                    : message.metrics.usage.cost_usd.toLocaleString('de-DE', {
-                        style: 'currency',
-                        currency: 'USD',
-                        minimumFractionDigits: 4,
-                      })}
-                </dd>
-              </div>
-              {message.evaluation && (
-                <div>
-                  <dt>Aussagen mit Quelle</dt>
-                  <dd>{Math.round(message.evaluation.claim_evidence_coverage * 100)} %</dd>
-                </div>
+              {message.evaluation?.claim_verification && (
+                <> · {reviewCoverage(message.evaluation.claim_verification)}</>
               )}
-            </dl>
+            </summary>
+            <RunDiagnostics metrics={message.metrics} evaluation={message.evaluation} />
           </details>
         )}
         {message.report ? (

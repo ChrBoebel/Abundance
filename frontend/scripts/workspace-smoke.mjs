@@ -20,9 +20,33 @@ const report = {
   markdown: '# Schatten im Stadtpark',
   confidence: 'medium',
   completed_at: '2025-01-01T10:00:00Z',
-  claims: [],
-  evidence: [],
+  claims: ['Der Stadtpark ist schattig.', 'Die Bäume schützen vor Wärme.'].map((statement, i) => ({
+    id: 'claim-' + i, statement, confidence: 'medium', uncertainty_notes: [],
+    evidence_ids: ['source'], counter_evidence: [],
+  })),
+  evidence: [{
+    id: 'source', title: 'Parks', url: 'https://example.test/parks', source_kind: 'other',
+    is_primary: false, relation: 'context',
+  }],
   open_questions: [],
+}
+const evaluation = {
+  total_claims: 2, total_sources: 1, claim_evidence_coverage: 1, challenged_claim_ratio: 0,
+  primary_source_ratio: 0, broken_evidence_links: 0, open_question_count: 0,
+  evidence_assessment: { status: 'complete', evidence_count: 1, assessed_count: 1 },
+  claim_verification: {
+    status: 'partial', claim_count: 2, verified_claim_count: 1, pair_count: 2, verified_pair_count: 1,
+    supported_claim_count: 1, insufficient_claim_count: 0, contradicted_claim_count: 0,
+    unverifiable_claim_count: 1,
+  },
+}
+const metrics = {
+  duration_ms: 5000, stage_duration_ms: {}, mode: 'quick', model: 'deepseek', event_count: 5,
+  evidence_count: 1, claim_count: 2, usage: { input_tokens: 80, output_tokens: 20, total_tokens: 100 },
+  manifest: { started_at: '2025-01-01T10:00:00Z' },
+  operations: [
+    { operation: 'claim.verify', outcome: 'succeeded', started_at: '2025-01-01T10:00:03Z', duration_ms: 2000 },
+  ],
 }
 
 function frame(type, data, stage = 'synthesis') {
@@ -115,9 +139,16 @@ async function checkWorkspace(browser, baseURL, width) {
 
   await button('Recherchieren').click()
   await expect(page.getByText('Quellen sammeln')).toBeVisible({ timeout: 30000 })
-  stream.end(frame('report.completed', { report, content: report.markdown }) + frame('run.completed', {}))
+  stream.end(frame('report.completed', { report, content: report.markdown, evaluation }) +
+    frame('run.metrics', { metrics }) + frame('run.completed', {}))
   const heading = page.getByRole('heading', { name: report.title, exact: true })
   await expect(heading).toBeVisible()
+  const protocol = page.locator('.runDetails summary')
+  await expect(protocol).toContainText('1 von 2 Aussagen geprüft')
+  await protocol.click()
+  await expect(page.getByRole('list', { name: 'Zeitlicher Ablauf' })).toContainText('Aussagenprüfung')
+  await expect(page.locator('.runOutcome')).toContainText('1 ungeprüft oder nicht prüfbar')
+  await protocol.click()
   await showHistory()
   if (mobile) {
     await expect(button('Verlauf schließen')).toBeFocused()
@@ -127,6 +158,7 @@ async function checkWorkspace(browser, baseURL, width) {
   }
   await button('Synthesen vergleichen').click()
   await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('dialog')).toContainText('1 von 2 Aussagen geprüft')
   await button('Vergleich schließen').click()
   await expect(button('Synthesen vergleichen')).toBeFocused()
   await history.getByRole('button', { name: 'Neue Recherche' }).click()
@@ -139,6 +171,7 @@ async function checkWorkspace(browser, baseURL, width) {
   await showHistory()
   await history.getByRole('button', { name: /^Wie helfen Bäume/ }).click()
   await expect(heading).toBeVisible()
+  await expect(protocol).toContainText('1 von 2 Aussagen geprüft')
   await button('Abmelden').click()
   await page.waitForURL(baseURL + '/')
   assert.equal((await page.request.get('/api/research-runs')).status(), 401)

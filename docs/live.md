@@ -27,6 +27,24 @@ ignored files local. They contain report text, source links and metrics.
 The script exits unsuccessfully on search or stream failures and on failed
 [deterministic checks](../backend/src/abundance_research/eval_harness.py).
 
+### Inspect the recorded run
+
+The [public recording](../frontend/lib/example-trace.json) contains aggregate
+counts, usage and relative operation times from the last row in the table
+below. It has no question, response text, URLs, absolute timestamps or run
+identifiers. The reader uses the same [validated data](../frontend/lib/research-records.ts)
+and [timeline](../frontend/lib/run-diagnostics.ts) as the private workspace.
+Overlapping spans within a role count only once toward elapsed time. The
+stacked breakdown is omitted if different roles overlap.
+
+After running the live comparison, inspect a local export without making
+further requests. The example in Git remains pinned to the original run.
+
+```bash
+cd frontend
+node --experimental-strip-types scripts/trace.mjs > /tmp/abundance-comparison.json
+```
+
 ## Interpret the results
 
 Check `evaluation.evidence_assessment` and `evaluation.claim_verification`
