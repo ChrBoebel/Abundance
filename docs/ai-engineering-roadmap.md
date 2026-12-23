@@ -1,5 +1,10 @@
 # AI engineering roadmap
 
+This document records the original private research roadmap. For the current
+implementation and measured results, see the [academic search evaluation](search.md),
+[external citation benchmark](scidocs.md), [workflow](orchestration.md) and
+[live quality checks](live.md).
+
 ## Purpose
 
 Abundance should improve research quality through measurable, inspectable
@@ -23,7 +28,7 @@ without violating reliability, latency, or cost budgets.
 
 ## Phase 1: Abundance observability foundation
 
-Status: foundation complete on `feat/ai-engineering-v2`.
+The foundation is implemented.
 
 ### Run manifest
 
@@ -69,7 +74,7 @@ private provider exceptions.
 
 ## Phase 2: Abundance evaluation foundation
 
-Status: in progress on `feat/ai-engineering-v2`.
+The reference harnesses are implemented. The [latest run](live.md) still misses a quality threshold.
 
 ### Deterministic report metrics
 
