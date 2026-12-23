@@ -23,6 +23,6 @@ if [ "${RUN_RESEARCH_SMOKE:-false}" = "true" ]; then
     --cookie "${cookie_file}" \
     --header "Content-Type: application/json" \
     --header "Origin: ${STAGING_BASE_URL}" \
-    --data '{"inquiry":"Welche Primärquellen definieren HTTP Semantik?","model":"mercury","mode":"quick"}' \
+    --data '{"inquiry":"Welche Primärquellen definieren HTTP Semantik?","mode":"quick"}' \
     "${STAGING_BASE_URL}/api/research-runs/stream" | grep -q '"type":"run.completed"'
 fi

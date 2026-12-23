@@ -13,6 +13,13 @@ Abundance stages immutable backend and frontend images through the manually appr
 
 The reverse proxy must forward the public staging origin to `127.0.0.1:4290`. PostgreSQL and the research backend are intentionally not published on the host network.
 
+Use an HTTPS origin without a trailing slash for `STAGING_BASE_URL`. Compose
+passes it to Next.js as `APP_ORIGIN` for browser origin checks and social metadata.
+The API logs route templates. Configure the reverse proxy, hosting logs and
+tracing systems separately to omit raw paths for `/shared/*`, `/api/shared/*`
+and `/api/v1/shared/*`. Exclude query strings and referrer headers too. Anyone
+with a working share URL can read the corresponding report.
+
 ## GitHub environment configuration
 
 Configure these environment variables:

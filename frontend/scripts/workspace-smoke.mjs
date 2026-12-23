@@ -1,0 +1,210 @@
+/** Run from frontend with node scripts/workspace-smoke.mjs. Requires installed Chrome. */
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
+import { cp, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+
+const host = '127.0.0.1'
+const root = await mkdtemp(join(tmpdir(), 'abundance-workspace-'))
+const password = randomBytes(32).toString('hex')
+const question = 'Wie helfen Bäume & Grünflächen bei 30 °C? #1'
+const report = {
+  inquiry_id: 'sample',
+  title: 'Schatten im Stadtpark',
+  summary: 'Lokaler Testbericht',
+  markdown: '# Schatten im Stadtpark',
+  confidence: 'medium',
+  completed_at: '2025-01-01T10:00:00Z',
+  claims: [],
+  evidence: [],
+  open_questions: [],
+}
+
+function frame(type, data, stage = 'synthesis') {
+  return 'data: ' + JSON.stringify({ type, stage, data }) + '\n\n'
+}
+
+// Hold the stream open until the browser has actually rendered the search step.
+let stream
+const backend = createServer((request, response) => {
+  const path = request.url.split('?')[0]
+  if (path === '/ready') return response.end(JSON.stringify({ status: 'ready' }))
+  if (path === '/api/v1/research-runs') {
+    const prior = {
+      id: 'previous',
+      status: 'completed',
+      inquiry: { question: 'Welche Parks gibt es?' },
+      model: 'deepseek',
+      report: { ...report, title: 'Frühere Analyse' },
+    }
+    return response.end(JSON.stringify({ items: [prior] }))
+  }
+  if (path === '/api/v1/research-runs/stream') {
+    request.resume()
+    stream = response
+    response.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    response.write(frame('run.accepted', { run_id: 'current' }, 'inquiry'))
+    response.write(frame('evidence.search.started', { unit_id: '1', query: 'Stadtklima' }, 'evidence'))
+    return
+  }
+  // The public search page uses its bundled sample when no catalog is available.
+  response.writeHead(503).end()
+})
+
+async function listen(server) {
+  server.listen(0, host)
+  await once(server, 'listening')
+  return server.address().port
+}
+
+async function prepare() {
+  // Allowlist application sources. Never copy .env files, build output or browser state.
+  const files = [
+    'app', 'components', 'lib', 'public', 'package.json', 'tsconfig.json',
+    'proxy.ts', 'next.config.js', 'postcss.config.js', 'tailwind.config.js',
+  ]
+  for (const file of files) {
+    await cp(file, join(root, file), { recursive: true, filter: (path) => !basename(path).startsWith('.env') })
+  }
+  await symlink(join(process.cwd(), 'node_modules'), join(root, 'node_modules'), 'junction')
+  await writeFile(
+    join(root, 'fonts.cjs'),
+    `module.exports = new Proxy({}, { get: () => '@font-face { font-family: Fixture; src: local("Arial"); }' })`,
+  )
+}
+
+async function checkWorkspace(browser, baseURL, width) {
+  const mobile = width < 1024
+  const context = await browser.newContext({
+    baseURL, viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
+  })
+  await context.route('**/*', (route) =>
+    new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort(),
+  )
+  const page = await context.newPage()
+  let submissions = 0
+  page.on('request', (request) => {
+    if (request.url() === baseURL + '/api/research-runs/stream') submissions++
+  })
+  const button = (name) => page.getByRole('button', { name })
+  const field = page.getByRole('textbox', { name: 'Forschungsfrage' })
+  const openDraft = async (draft) => {
+    await page.waitForURL('**/login#*')
+    await page.getByLabel('Passwort', { exact: true }).fill(password)
+    await button('Anmelden').click()
+    await expect(field).toHaveValue(draft, { timeout: 30000 })
+    await expect(page).toHaveURL(baseURL + '/workspace')
+  }
+  const history = page.getByRole('complementary', { name: 'Rechercheverlauf und Einstellungen' })
+  const showHistory = async () => {
+    if (mobile) await button('Verlauf öffnen').click()
+    await expect(history).toBeVisible()
+  }
+
+  await Promise.all([page.waitForResponse('**/api/scholar?stats=1'), page.goto('/')])
+  await button('KI-Recherche').click()
+  await field.fill(question)
+  await button('Zum Arbeitsbereich').click()
+  await openDraft(question)
+  assert.equal(submissions, 0)
+
+  await button('Recherchieren').click()
+  await expect(page.getByText('Quellen sammeln')).toBeVisible({ timeout: 30000 })
+  stream.end(frame('report.completed', { report, content: report.markdown }) + frame('run.completed', {}))
+  const heading = page.getByRole('heading', { name: report.title, exact: true })
+  await expect(heading).toBeVisible()
+  await showHistory()
+  if (mobile) {
+    await expect(button('Verlauf schließen')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(button('Verlauf öffnen')).toBeFocused()
+    await showHistory()
+  }
+  await button('Synthesen vergleichen').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await button('Vergleich schließen').click()
+  await expect(button('Synthesen vergleichen')).toBeFocused()
+  await history.getByRole('button', { name: 'Neue Recherche' }).click()
+  await field.fill('Entwurf')
+  await showHistory()
+  await history.getByRole('button', { name: 'Neue Recherche' }).click()
+  await expect(field).toHaveValue('')
+
+  await Promise.all([page.waitForResponse('**/api/research-runs'), page.reload()])
+  await showHistory()
+  await history.getByRole('button', { name: /^Wie helfen Bäume/ }).click()
+  await expect(heading).toBeVisible()
+  await button('Abmelden').click()
+  await page.waitForURL(baseURL + '/')
+  assert.equal((await page.request.get('/api/research-runs')).status(), 401)
+
+  await page.goto('/?q=10.1038%2Fnature14539')
+  await button(/^Deep learning$/).click()
+  const dialog = page.getByRole('dialog', { name: 'Publikation' })
+  const link = dialog.getByRole('link', { name: 'Recherche zur Publikation vorbereiten' })
+  await expect(link).toHaveAttribute('href', /^\/workspace#[^#?]+$/)
+  const draft = decodeURIComponent((await link.getAttribute('href')).split('#')[1])
+  assert.match(draft, /Deep learning.*2015.*10\.1038\/nature14539/)
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+  await link.click()
+  await openDraft(draft)
+  await field.fill('Geänderte Forschungsfrage')
+  await expect(field).toHaveValue('Geänderte Forschungsfrage')
+  assert.equal(submissions, 1, 'Opening or editing a paper draft must not submit another research run')
+  await context.close()
+  console.log(`Workspace smoke passed at ${width}px`)
+}
+
+let dev
+let browser
+try {
+  await prepare()
+  const backendURL = `http://${host}:${await listen(backend)}`
+  const probe = createServer()
+  const port = await listen(probe)
+  probe.close()
+  await once(probe, 'close')
+  const baseURL = `http://${host}:${port}`
+  const env = { PATH: process.env.PATH, HOME: root }
+  dev = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', host, '-p', String(port)], {
+    cwd: root,
+    stdio: 'ignore',
+    env: {
+      ...env,
+      APP_ORIGIN: baseURL,
+      APP_PASSWORD: password,
+      SESSION_SECRET: randomBytes(32).toString('hex'),
+      RESEARCH_BACKEND_URL: backendURL,
+      CI: '1',
+      NEXT_TELEMETRY_DISABLED: '1',
+      NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root, 'fonts.cjs'),
+      npm_config_registry: backendURL,
+    },
+  })
+  await expect.poll(async () => {
+    if (dev.exitCode !== null) throw new Error('Temporary Next.js server exited during startup')
+    return fetch(baseURL).then((response) => response.status, () => 0)
+  }, { timeout: 90000 }).toBe(200)
+  browser = await chromium.launch({
+    channel: 'chrome', env,
+    args: ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+  })
+  for (const width of [1440, 390]) await checkWorkspace(browser, baseURL, width)
+} catch (error) {
+  console.error(error.message.replaceAll(password, '[redacted]'))
+  process.exitCode = 1
+} finally {
+  await browser?.close()
+  if (dev && dev.exitCode === null && dev.signalCode === null) {
+    dev.kill('SIGTERM')
+    await once(dev, 'exit')
+  }
+  backend.close()
+  backend.closeAllConnections()
+  await rm(root, { recursive: true, force: true })
+}

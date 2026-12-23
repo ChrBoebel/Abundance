@@ -34,6 +34,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify the browser sample matches the OpenAlex fixture
+        run: |
+          node scripts/sample.mjs
+          git diff --exit-code -- lib/sample.json lib/rankings.json
+
       - name: Test
         run: npm test
 
@@ -45,6 +50,12 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Browser tests (desktop and mobile Chrome)
+        run: npm run test:e2e
+
+      - name: Verify the authenticated workspace with a loopback SSE fixture
+        run: node scripts/workspace-smoke.mjs
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
@@ -83,19 +94,26 @@ jobs:
       - name: Install package and development dependencies
         run: |
           python -m pip install --upgrade pip "setuptools>=83" wheel
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,snapshot]"
 
       - name: Lint Python sources
-        run: python -m ruff check backend_server.py src tests
+        run: python -m ruff check backend_server.py scholar_server.py src tests scripts evals/*.py
 
       - name: Compile Python sources
-        run: python -m compileall backend_server.py src
+        run: python -m compileall backend_server.py scholar_server.py src scripts evals/*.py
 
       - name: Typecheck Python sources
-        run: python -m mypy src backend_server.py
+        run: python -m mypy src backend_server.py scholar_server.py scripts evals/*.py
 
       - name: Run backend tests
         run: python -m pytest -q
+
+      - name: Validate the OpenAlex sample and replay retrieval evaluations
+        run: |
+          python scripts/audit_corpus.py --min-works 1008 --min-local-links 1600
+          python -m abundance_research.scholar_eval
+          python -m evals.title_relevance
+          python -m evals.title_hints
 
       - name: Validate research evaluation dataset
         run: |
@@ -105,3 +123,27 @@ jobs:
 
       - name: Audit Python dependencies
         run: python -m pip_audit
+
+  catalog-demo:
+    name: Provider-free Docker demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build demo containers
+        run: docker compose -f compose.demo.yml up --build --wait --wait-timeout 120
+
+      - name: Confirm catalog readiness, search and workspace isolation
+        run: |
+          base=http://127.0.0.1:4290
+          curl --retry 5 --retry-connrefused --retry-delay 2 -fsS "$base/api/health" |
+            jq -e '.service == "catalog" and .works == 1008'
+          curl -fsS "$base/api/scholar?q=10.1038%2Fnature14539" |
+            jq -e '.method == "hybrid" and .total == 1 and .items[0].doi == "10.1038/nature14539"'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/research-runs")" = 401
+
+      - name: Stop demo containers
+        if: always()
+        run: docker compose -f compose.demo.yml down

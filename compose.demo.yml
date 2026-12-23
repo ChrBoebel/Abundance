@@ -1,0 +1,26 @@
+# Local, provider-free academic search. Only the UI binds to the host.
+services:
+  catalog:
+    build: ./backend
+    command: ["python", "-m", "uvicorn", "scholar_server:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      SCHOLAR_DATASET: sample
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/scholar/stats', timeout=10)"]
+      interval: 5s
+      timeout: 12s
+      start_period: 30s
+      retries: 5
+  web:
+    build: ./frontend
+    depends_on:
+      catalog:
+        condition: service_healthy
+    environment:
+      ABUNDANCE_CATALOG_ONLY: "1"
+      APP_ORIGIN: http://localhost:4290
+      RESEARCH_BACKEND_URL: http://catalog:8000
+    ports:
+      - "127.0.0.1:4290:4290"
