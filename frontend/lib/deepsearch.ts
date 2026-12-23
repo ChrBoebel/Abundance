@@ -1,0 +1,418 @@
+/** A provider-free, bounded reading list. The only network boundary is our catalog. */
+import { cleanMetadata, withdrawn } from './publication'
+import {
+  citation,
+  initial,
+  number,
+  paperKey,
+  search,
+  type CatalogStats,
+  type Detail,
+  type Paper,
+  type Result,
+} from './scholar'
+import { isSavedPaper } from './scholar-library'
+import type { DeepQuery, DeepResult, DeepStage, DeepTrail } from './deepsearch-types'
+
+export const exampleQuestions = [
+  'Welche Grundlagen hat Deep Learning?',
+  'Wie funktionieren große Sprachmodelle?',
+  'Wie lassen sich Wettervorhersagen mit neuronalen Netzen verbessern?',
+]
+
+// These are explicit topic aliases, not generated translations. The original
+// question stays intact for multilingual retrieval. Every executed query is
+// reported, including those that returned no candidates.
+// Each pattern also recognizes the English subject in a retrieved title.
+// A query can combine several topics. Matching only one of them must not
+// drown out a paper that mentions their intersection.
+const topics: [RegExp, string][] = [
+  [/\b(?:deep learning|tief(?:es|en|e) lernen)\b/iu, 'deep learning'],
+  [/\b(?:maschinelle[snm]? lernen|machine learning)\b/iu, 'machine learning'],
+  [/\b(?:sprachmodell\w*|language models?|llms?)\b/iu, 'language model'],
+  [/\b(?:neuronale[nms]? netz\w*|neural networks?)\b/iu, 'neural network'],
+  [/\b(?:künstliche[nmr]? intelligenz|ki|artificial intelligence|ai)\b/iu, 'artificial intelligence'],
+  [
+    /\b(?:wettervorhersage\w*|wetterprognose\w*|weather forecast\w*|weather prediction)\b/iu,
+    'weather forecasting',
+  ],
+  [/\b(?:klimawandel|klimaveränderung\w*|climate change)\b/iu, 'climate change'],
+  [/\b(?:biodiversität|artenvielfalt|biodiversity)\b/iu, 'biodiversity'],
+  [/\b(?:energieverbrauch|stromverbrauch|energy consumption)\b/iu, 'energy consumption'],
+  [/\b(?:photovoltaik|solarenergie|solarzellen?|photovoltaics?|solar)\b/iu, 'solar'],
+  [/\b(?:erneuerbare[nr]? energien?|renewable energy)\b/iu, 'renewable energy'],
+  [/\b(?:batterie\w*|akkus?|battery)\b/iu, 'battery'],
+  [/\b(?:urbanisierung|stadtentwicklung|urbani[sz]ation)\b/iu, 'urbanization'],
+  [/\b(?:psychische[nr]? gesundheit|mentale[nr]? gesundheit|mental health)\b/iu, 'mental health'],
+  [/\b(?:gedächtnis|erinnerungsvermögen|memory)\b/iu, 'memory'],
+  [/\b(?:schlaf|schlafqualität|sleep)\b/iu, 'sleep'],
+  [/\b(?:gehirn|hirn|brain)\b/iu, 'brain'],
+  [/\b(?:neuroplastizität|neuroplasticity)\b/iu, 'neuroplasticity'],
+  [/\b(?:hochschule\w*|hochschulbildung|higher education)\b/iu, 'higher education'],
+  [/\b(?:lernerfolg|lernergebnisse?|learning outcomes?)\b/iu, 'learning outcomes'],
+  [/\b(?:bildung|unterricht|schule\w*|education)\b/iu, 'education'],
+  [/\b(?:produktivität|produktivitätsgewinn|productivity)\b/iu, 'productivity'],
+  [/\b(?:arbeitsmarkt|beschäftigung|labou?r markets?|employment)\b/iu, 'labor market'],
+  [/\b(?:homeoffice|heimarbeit|remote work\w*|work(?:ing)? from home|telework\w*)\b/iu, 'remote work'],
+  [/\b(?:inflation|inflationsrate)\b/iu, 'inflation'],
+  [/\b(?:soziale[nr]? medien|soziale[nr]? netzwerke?|social media)\b/iu, 'social media'],
+  [/\b(?:datenschutz|privatsphäre|privacy)\b/iu, 'privacy'],
+  [/\b(?:quantencomputer|quantencomputing|quantum computing)\b/iu, 'quantum computing'],
+]
+const common = new Set(
+  (
+    'a an and are as at by did do does for from how in is it of on or that the their there these this to was were what which why with ' +
+    'als am an auf aus bei bis das dem den der des die diese dieser durch ein eine einer einen eines es für ' +
+    'gibt haben hat im in ist mit oder sich sind so über um und von war waren was welche welcher welchen welches ' +
+    'wie wo wozu warum wurde wurden zu zum zur zeigt zeigen sagt sagen beschreibt geht wichtigsten ' +
+    'mich studien forschung literatur evidenz gibt es helfen effekt auswirkung auswirkungen kann können ' +
+    'lassen lässt werden wird beeinflusst beeinflussen funktionieren funktioniert grundlagen ansätze'
+  ).split(' '),
+)
+
+type Planned = { method: 'semantic' | 'hybrid' | 'lexical'; query: string; translate?: 'de-en' }
+// Use a deliberately conservative hint, not an external language service.
+// IDs, quoted titles and questions without a German signal are left alone.
+const german =
+  /[äöüß]|\b(?:wie|warum|wer|was|wann|wo|welche[rnsm]?|wieso|wodurch|inwiefern|sind|ist|kann|gibt|der|das|und|von|bei|sich|auf|durch|zwischen|werden|zur|zum|den|mit|eine[nrsm]?|einer|aus)\b/iu
+function terms(query: string) {
+  return (
+    query
+      .toLocaleLowerCase('de-DE')
+      .normalize('NFC')
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  )
+}
+
+export function planReading(
+  question: string,
+  stats: Pick<CatalogStats, 'preview' | 'semanticAvailable' | 'translationAvailable'>,
+): Planned[] {
+  const q = question.trim().normalize('NFC')
+  if (q.length < 3 || q.length > 256 || !terms(q).length)
+    throw Error('Bitte gib eine Frage mit 3 bis 256 Zeichen ein.')
+  const lookup =
+    /^(?:(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/\S+|(?:https?:\/\/openalex\.org\/)?W\d+)$/i
+  if (lookup.test(q)) return [{ method: 'lexical', query: q }]
+  if (/^(?:"[^"]+"|„[^“]+“|“[^”]+”)$/u.test(q)) {
+    if (terms(q).length > 16) throw Error('Bitte beschränke die genaue Wortfolge auf 16 Wörter.')
+    return [{ method: 'lexical', query: q }]
+  }
+  const keywords = [...new Set(terms(q).filter((t) => t.length > 1 && !common.has(t)))].slice(0, 16)
+  if (!keywords.length) throw Error('Bitte ergänze ein Stichwort oder den Titel einer Arbeit.')
+  const aliases = topics
+    .filter(([pattern]) => pattern.test(q))
+    .slice(0, 3)
+    .map(([, value]) => value)
+  const plan: Planned[] = []
+  function add(method: Planned['method'], query: string) {
+    if (
+      !query ||
+      query.length > 256 ||
+      plan.some((row) => row.query === query && (stats.preview || row.method === method))
+    )
+      return
+    plan.push({ method, query })
+  }
+  if (stats.semanticAvailable) {
+    add('semantic', q)
+    if (stats.translationAvailable && german.test(q))
+      plan.push({ method: 'semantic', query: q, translate: 'de-en' })
+  }
+  const query = aliases.length ? aliases.join(' ') : keywords.join(' ')
+  add('hybrid', query)
+  if (stats.preview && aliases.length > 1) {
+    // All terms are mandatory in the bundled selection. Offer broader
+    // starting points if an intersection is absent from that small set.
+    for (const aspect of aliases) add('lexical', aspect)
+  } else {
+    add('lexical', aliases.length > 1 ? query : keywords.join(' '))
+  }
+  return plan.slice(0, 3)
+}
+
+type HitList = { step: DeepQuery; items: Paper[] }
+export function selectPapers(groups: HitList[], question = '') {
+  // A rank is meaningful only within one method. Fuse reciprocal ranks,
+  // giving the translated query priority when a German translation pass
+  // completed. Never compare the models' raw similarity scores.
+  const combined = new Map<string, { paper: Paper; score: number }>()
+  const translated = groups.some(({ step, items }) => step.translated && items.length)
+  for (const { step, items } of groups) {
+    const weight = step.method === 'semantic' && (!translated || step.translated) ? 2 : 1
+    const seen = new Set<string>()
+    for (const [rank, item] of items.entries()) {
+      if (!isSavedPaper(item) || !/^W\d+$/.test(item.id) || withdrawn(item)) continue
+      const key = paperKey(item)
+      if (seen.has(key)) continue
+      seen.add(key)
+      const row = combined.get(key) ?? { paper: cleanMetadata(item), score: 0 }
+      row.score += weight / (10 + rank + 1)
+      combined.set(key, row)
+    }
+  }
+  const rows = [...combined.values()]
+  const aspects = topics.filter(([pattern]) => pattern.test(question)).slice(0, 3)
+  for (const row of rows) {
+    if (aspects.length > 1 && aspects.every(([pattern]) => pattern.test(row.paper.title))) {
+      row.score *= 2
+    }
+  }
+  rows.sort((a, b) => b.score - a.score)
+  return { candidates: rows.length, papers: rows.slice(0, 6).map((row) => row.paper) }
+}
+
+export function traceLinks(papers: Paper[], details: Detail[]): DeepTrail[] {
+  const selected = new Set(papers.map((p) => p.id))
+  const edges = new Map<string, DeepTrail>()
+  function add(from: Paper, to: Paper) {
+    if (
+      !isSavedPaper(from) ||
+      !isSavedPaper(to) ||
+      !/^W\d+$/.test(from.id) ||
+      !/^W\d+$/.test(to.id) ||
+      from.id === to.id ||
+      paperKey(from) === paperKey(to) ||
+      withdrawn(from) ||
+      withdrawn(to)
+    )
+      return
+    const key = from.id + ':' + to.id
+    if (!edges.has(key)) edges.set(key, { from: cleanMetadata(from), to: cleanMetadata(to) })
+  }
+  for (const detail of details) {
+    const seed = papers.find((p) => p.id === detail.paper.id)
+    if (!seed) continue
+    for (const ref of detail.references) add(seed, ref)
+    for (const work of detail.citedBy) add(work, seed)
+  }
+  // Prefer paths within the reading list. For additional neighbors give
+  // each seed a turn, then prefer shared title terms and field. Neither
+  // signal can introduce an edge that wasn't in the supplied graph.
+  const rows = [...edges.values()]
+  const mutual = rows.filter((link) => selected.has(link.from.id) && selected.has(link.to.id))
+  const paths = mutual.slice(0, 4)
+  for (const direction of ['from', 'to'] as const) {
+    for (const paper of papers) {
+      if (paths.length === 4) return paths
+      const options = rows.filter((edge) => edge[direction].id === paper.id && !paths.includes(edge))
+      const title = new Set(terms(paper.title).filter((t) => t.length > 2 && !common.has(t)))
+      function affinity(edge: DeepTrail) {
+        const neighbor = direction === 'from' ? edge.to : edge.from
+        const shared = new Set(terms(neighbor.title).filter((t) => title.has(t)))
+        return shared.size + (paper.field && neighbor.field === paper.field ? 0.5 : 0)
+      }
+      let best: DeepTrail | undefined
+      let score = -1
+      for (const edge of options) {
+        const value = affinity(edge)
+        if (value > score) {
+          score = value
+          best = edge
+        }
+      }
+      if (best) paths.push(best)
+    }
+  }
+  return paths
+}
+
+async function get<T>(key: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch('/api/scholar?' + key, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+  })
+  if (!response.ok) throw Error('Der Katalog ist momentan nicht erreichbar.')
+  return (await response.json()) as T
+}
+
+export type ReadingSources = {
+  stats: (signal: AbortSignal) => Promise<CatalogStats>
+  retrieve: (step: Planned, signal: AbortSignal) => Promise<Result>
+  detail: (paper: Paper, signal: AbortSignal) => Promise<Detail>
+}
+const catalog: ReadingSources = {
+  stats: (signal) => get('stats=1', signal),
+  retrieve: (step, signal) =>
+    step.translate
+      ? get(
+          new URLSearchParams({ q: step.query, method: step.method, translate: step.translate }).toString(),
+          signal,
+        )
+      : search({ ...initial, q: step.query, method: step.method }, 0, signal),
+  detail: (paper, signal) => get('id=' + encodeURIComponent(paper.id), signal),
+}
+
+async function collect<T, V>(items: T[], operation: (item: T) => Promise<V>, signal: AbortSignal) {
+  const done: V[] = []
+  for (let i = 0; i < items.length; i += 2) {
+    signal.throwIfAborted()
+    const pair = await Promise.allSettled(items.slice(i, i + 2).map(operation))
+    signal.throwIfAborted()
+    for (const attempt of pair) if (attempt.status === 'fulfilled') done.push(attempt.value)
+  }
+  return done
+}
+
+export async function researchCatalog(
+  question: string,
+  signal: AbortSignal,
+  onStage: (stage: DeepStage) => void,
+  provider: ReadingSources = catalog,
+): Promise<DeepResult> {
+  const start = performance.now()
+  signal.throwIfAborted()
+  onStage('plan')
+  const stats = await provider.stats(signal)
+  signal.throwIfAborted()
+  const plan = planReading(question, stats)
+  const preview = Boolean(stats.preview)
+  const limitations = [
+    'Die Auswahl beruht auf Metadaten. Prüfe Studiendesign und Ergebnisse in den Originalarbeiten.',
+  ]
+  onStage('retrieve')
+  const groups = await collect(
+    plan,
+    async (step): Promise<HitList> => {
+      const data = await provider.retrieve(step, signal)
+      if (data.size !== stats.size || (preview ? data.method !== 'sample' : data.method !== step.method))
+        throw Error('Der Katalog hat sich geändert.')
+      const translated = data.translatedQuery
+      if (step.translate && (!translated?.trim() || translated.length > 256))
+        throw Error('Fehlende Übersetzung.')
+      return {
+        step: {
+          query: (step.translate && translated) || step.query,
+          method: preview ? 'sample' : step.method,
+          found: data.total,
+          ...(step.translate ? { translated: true } : {}),
+        },
+        items: data.items.slice(0, 12),
+      }
+    },
+    signal,
+  )
+  if (!groups.length)
+    throw Error('Die Suche war nicht verfügbar. Bitte versuche es erneut oder verkürze deine Frage.')
+  if (groups.length < plan.length)
+    limitations.push('Ein Teil der geplanten Suchläufe ist ausgefallen. Die Auswahl ist unvollständig.')
+  if (groups.some((g) => g.step.translated))
+    limitations.push(
+      'Die englische Suchfrage wurde lokal übersetzt. Fachbegriffe können dabei ihre Bedeutung verändern.',
+    )
+  if (preview) limitations.push('Diese Vorschau umfasst nur eine kleine Auswahl aus OpenAlex.')
+  const { candidates, papers } = selectPapers(groups, question)
+  if (!papers.length)
+    throw Error(
+      'Keine passenden Publikationen im verfügbaren Katalog. Versuche ein englisches Fachwort oder eine DOI.',
+    )
+  onStage('cite')
+  const seeds = papers.slice(0, 3)
+  const details = await collect(
+    seeds,
+    async (p) => {
+      const detail = await provider.detail(p, signal)
+      if (
+        detail.paper.id !== p.id ||
+        Boolean(detail.preview) !== preview ||
+        !Array.isArray(detail.references) ||
+        !Array.isArray(detail.citedBy)
+      )
+        throw Error('Abweichender Datensatz.')
+      return detail
+    },
+    signal,
+  )
+  onStage('review')
+  signal.throwIfAborted()
+  const links = traceLinks(papers, details)
+  if (details.length < seeds.length)
+    limitations.push('Das Zitationsnetz konnte nur teilweise geladen werden.')
+  limitations.push(
+    links.length
+      ? 'Eine Zitation belegt einen Verweis. Sie lässt offen, ob die Autoren eine Aussage stützen oder ihr widersprechen.'
+      : 'Für die geprüften Titel konnten keine lokalen Zitationspfade angezeigt werden. Das Netz enthält nur einen Teil aller Verweise.',
+  )
+  const years = papers.map((p) => p.year).filter(Boolean)
+  const open = papers.filter((p) => p.openAccess).length
+  const fields = new Set(papers.map((p) => p.field).filter(Boolean)).size
+  const unique = [...new Set(years)].sort((a, b) => a - b)
+  const span = !unique.length
+    ? ''
+    : unique.length === 1
+      ? ' · ' + unique[0]
+      : ' · ' + unique[0] + '–' + unique[unique.length - 1]
+  const summary = [
+    papers.length === 1 ? 'Eine Publikation' : papers.length + ' Publikationen',
+    fields ? ' aus ' + fields + (fields === 1 ? ' Fachgebiet' : ' Fachgebieten') : '',
+    span,
+    '. ',
+    open ? open + ' mit Open-Access-Kennzeichnung.' : 'Keine ist im Katalog als frei zugänglich markiert.',
+  ].join('')
+  return {
+    question,
+    preview,
+    size: stats.size,
+    candidates,
+    papers,
+    links,
+    summary,
+    searches: groups.map((g) => g.step),
+    limitations,
+    elapsedMs: Math.round(performance.now() - start),
+  }
+}
+
+function plain(text: string) {
+  return text.replace(/[\s\p{Cc}]+/gu, ' ').replace(/([\\\[\]<>_*#~|`])/g, '\\$1')
+}
+export function readingPapers(result: DeepResult) {
+  const works = [...result.papers, ...result.links.flatMap(({ from, to }) => [from, to])]
+  return [...new Map(works.map((work) => [paperKey(work), work])).values()]
+}
+export function readingMarkdown(result: DeepResult) {
+  const papers = readingPapers(result)
+  const position = (paper: Paper) => 1 + papers.findIndex((p) => paperKey(p) === paperKey(paper))
+  return [
+    '# ' + plain(result.question),
+    '',
+    'Abundance DeepSearch · OpenAlex · ' +
+      number(result.size) +
+      ' Publikationen' +
+      (result.preview ? ' · Vorschau' : ''),
+    '',
+    result.summary,
+    '',
+    '## Suchprotokoll',
+    '',
+    ...result.searches.map(
+      (s) =>
+        '- ' +
+        s.method +
+        (s.translated ? ' (lokal übersetzt)' : '') +
+        ' · ' +
+        plain(s.query) +
+        ' · ' +
+        number(s.found) +
+        ' Treffer',
+    ),
+    '',
+    '## Leseauswahl',
+    '',
+    ...papers.map((p, i) => i + 1 + '. ' + plain(citation(p))),
+    ...(result.links.length
+      ? [
+          '',
+          '## Zitationspfade',
+          '',
+          ...result.links.map(
+            (link) => '- [' + position(link.from) + '] zitiert [' + position(link.to) + ']',
+          ),
+        ]
+      : []),
+    '',
+    '## Grenzen',
+    '',
+    ...result.limitations.map((limit) => '- ' + plain(limit)),
+    '',
+  ].join('\n')
+}

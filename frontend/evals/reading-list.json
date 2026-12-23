@@ -1,0 +1,1764 @@
+{
+  "digest": "50061f834f1fb863e94a6b30ad05bdbc9ca4bab190c2ec6eff0233ab74586118",
+  "questions": 24,
+  "slots": 120,
+  "direct": {
+    "titles": 13,
+    "questions": 10
+  },
+  "translated": {
+    "titles": 42,
+    "questions": 15
+  },
+  "reading": {
+    "titles": 42,
+    "questions": 15
+  },
+  "rows": [
+    {
+      "id": "AB01",
+      "english": "How does artificial light affect pollination at night?",
+      "direct": {
+        "ids": [
+          "W4322738342",
+          "W3092599428",
+          "W2055134456",
+          "W7139979069",
+          "W3143165176"
+        ],
+        "titles": [
+          "Impact de l’exposition à la faible luminosité durant la nuit affecte-t-elle la faim et la satiété au cours du petit déjeuner ?",
+          "A meta-analysis of biological impacts of artificial light at night",
+          "Bestimmung der Absorption des rothen Lichts in farbigen Flüssigkeiten",
+          "The rhythm of the night: night work and the destabilisation of social reproduction",
+          "Analysis of Light Pollution of the Night Sky in Toruń (Poland)"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W3092599428",
+          "W3142255002",
+          "W3142221682",
+          "W4391346157",
+          "W3013971698"
+        ],
+        "titles": [
+          "A meta-analysis of biological impacts of artificial light at night",
+          "The effect of artificial lights on the growth and quality of hydroponic cultivated barley (Hordeum vulgare L.) sprouts",
+          "Effects of dim artificial light at night on locomotor activity, cardiovascular physiology, and circadian clock genes in a diurnal songbird",
+          "Why flying insects gather at artificial light",
+          "Artificial Light at Night (ALAN) Is the Main Driver of Nocturnal Feral Pigeon (Columba livia f. domestica) Foraging in Urban Areas"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W3092599428",
+          "W3143165176",
+          "W3142255002",
+          "W3142221682",
+          "W4391346157"
+        ],
+        "titles": [
+          "A meta-analysis of biological impacts of artificial light at night",
+          "Analysis of Light Pollution of the Night Sky in Toruń (Poland)",
+          "The effect of artificial lights on the growth and quality of hydroponic cultivated barley (Hordeum vulgare L.) sprouts",
+          "Effects of dim artificial light at night on locomotor activity, cardiovascular physiology, and circadian clock genes in a diurnal songbird",
+          "Why flying insects gather at artificial light"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB02",
+      "english": "How does the soil seal change the surface discharge?",
+      "direct": {
+        "ids": [
+          "W1574764789",
+          "W2332192363",
+          "W1921349093",
+          "W1753564972",
+          "W3156225626"
+        ],
+        "titles": [
+          "Veränderungen der Ackerböden unter dem Einfluß der Bodenerosion",
+          "Volker Schweikle, Gefügeeigenschaften von Tonböden. Quellung und Schrumpfung als gefügeprägende Prozesse in Pelosolen (und Vertisolen). Hohenheimer Arb., R. Pflanzliche Produktion, H. 117. 80 S., 16 Abb., 14 Tab. Verlag Eugen Ulmer. Stuttgart, 1982. Preis: Kart. DM 15,—",
+          "Bodenbelastung durch Mechanisierungsverfahren in der Rübenernte",
+          "Empfehlung Oberflächennahe Geothermie - Planung, Bau, Betrieb und Überwachung - EA Geothermie",
+          "The changing state of porous materials"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4399418304",
+          "W4393223895",
+          "W2761924869",
+          "W2322937720",
+          "W4408282316"
+        ],
+        "titles": [
+          "CHANGE IN CELLULASIC ACTIVITY OF SOIL UNDER THE INFLUENCE OF OIL POLLUTION",
+          "Soil phosphorus transformation and plant uptake driven by phosphate-solubilizing microorganisms",
+          "Seasonal changes in background levels of deuterium and oxygen-18 proves water drinking by harp seals, which affects the use of the DLW method",
+          "Hydraulic conductance and soil water potential at the soil-root interface of Pinus pinaster seedlings inoculated with different dikaryons of Pisolithus sp.",
+          "The key role of biochar in amending acidic soil: reducing soil acidity and improving soil acid buffering capacity"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4399418304",
+          "W4393223895",
+          "W2761924869",
+          "W2322937720",
+          "W4408282316"
+        ],
+        "titles": [
+          "CHANGE IN CELLULASIC ACTIVITY OF SOIL UNDER THE INFLUENCE OF OIL POLLUTION",
+          "Soil phosphorus transformation and plant uptake driven by phosphate-solubilizing microorganisms",
+          "Seasonal changes in background levels of deuterium and oxygen-18 proves water drinking by harp seals, which affects the use of the DLW method",
+          "Hydraulic conductance and soil water potential at the soil-root interface of Pinus pinaster seedlings inoculated with different dikaryons of Pisolithus sp.",
+          "The key role of biochar in amending acidic soil: reducing soil acidity and improving soil acid buffering capacity"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB03",
+      "english": "What does acidification of the oceans mean for coral reefs?",
+      "direct": {
+        "ids": [
+          "W2000912651",
+          "W2127019573",
+          "W2606011993",
+          "W2520569745",
+          "W2000027749"
+        ],
+        "titles": [
+          "Ueber die Entwicklung von Sauerstoff aus grünen Pflanzen unter ausgekochtem Wasser im Sonnenlichte",
+          "Über die Gallmilbe, Oxypleurites carinatus Nal., ihren Schaden und ihre Bekämpfung",
+          "Über die Korrelation des Entgiftungsvermögens der Organismen mit dem Oxydationsmechanismus",
+          "Korornare Revaskularisation nach Myokardinfarkt in vulnerablen Versichertengruppen – ein kasssenübergreifende Analyse von GKV-Routinedaten",
+          "Der Einfluss des Wirtes in der Massenzucht auf die Qualität des EiparasitenTrichogramma evanescens bei der Bekämpfung des Maiszünslers,Ostrinia nubilalis"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2123920115",
+          "W2075421824",
+          "W2594406066",
+          "W2145406894",
+          "W2921728743"
+        ],
+        "titles": [
+          "Coral Reefs Under Rapid Climate Change and Ocean Acidification",
+          "Projecting Coral Reef Futures Under Global Warming and Ocean Acidification",
+          "Functional genomic analysis of corals from natural CO 2 ‐seeps reveals core molecular responses involved in acclimatization to ocean acidification",
+          "Ocean acidification causes bleaching and productivity loss in coral reef builders",
+          "Socio-economic tools to mitigate the impacts of ocean acidification on economies and communities reliant on coral reefs — a framework for prioritization"
+        ],
+        "hits": [
+          1,
+          2,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2123920115",
+          "W2075421824",
+          "W2594406066",
+          "W2145406894",
+          "W2921728743"
+        ],
+        "titles": [
+          "Coral Reefs Under Rapid Climate Change and Ocean Acidification",
+          "Projecting Coral Reef Futures Under Global Warming and Ocean Acidification",
+          "Functional genomic analysis of corals from natural CO 2 ‐seeps reveals core molecular responses involved in acclimatization to ocean acidification",
+          "Ocean acidification causes bleaching and productivity loss in coral reef builders",
+          "Socio-economic tools to mitigate the impacts of ocean acidification on economies and communities reliant on coral reefs — a framework for prioritization"
+        ],
+        "hits": [
+          1,
+          2,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "AB04",
+      "english": "How does the crop rotation affect the carbon stock in the soil?",
+      "direct": {
+        "ids": [
+          "W2290590350",
+          "W1574764789",
+          "W2013050095",
+          "W2000912651",
+          "W3001596053"
+        ],
+        "titles": [
+          "Einfluss pyrogener Kohle auf den Stoffhaushalt tropischer Böden in Mosambik",
+          "Veränderungen der Ackerböden unter dem Einfluß der Bodenerosion",
+          "Neuere Erkenntnisse auf dem Gebiet der Synthese von Kohlenwasserstoffen aus CO und H2",
+          "Ueber die Entwicklung von Sauerstoff aus grünen Pflanzen unter ausgekochtem Wasser im Sonnenlichte",
+          "A meta-analysis of global cropland soil carbon changes due to cover cropping"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4390542171",
+          "W7212334978",
+          "W4391842402",
+          "W2105315145",
+          "W2061297384"
+        ],
+        "titles": [
+          "Diversifying crop rotation increases food production, reduces net greenhouse gas emissions and improves soil health",
+          "Does soil carbon stock change affecting soil microbial diversity under different beech stand structures?",
+          "Cover crops improve soil structure and change organic carbon distribution in macroaggregate fractions",
+          "Effects of crop rotation and fallow residue management on maize growth, yield and soil carbon in a savannah-forest transition zone of Ghana",
+          "Changes in mineral soil organic carbon stocks in the croplands of European Russia and the Ukraine, 1990–2070; comparison of three models and implications for climate mitigation"
+        ],
+        "hits": [
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4390542171",
+          "W7212334978",
+          "W4391842402",
+          "W2105315145",
+          "W2290590350"
+        ],
+        "titles": [
+          "Diversifying crop rotation increases food production, reduces net greenhouse gas emissions and improves soil health",
+          "Does soil carbon stock change affecting soil microbial diversity under different beech stand structures?",
+          "Cover crops improve soil structure and change organic carbon distribution in macroaggregate fractions",
+          "Effects of crop rotation and fallow residue management on maize growth, yield and soil carbon in a savannah-forest transition zone of Ghana",
+          "Einfluss pyrogener Kohle auf den Stoffhaushalt tropischer Böden in Mosambik"
+        ],
+        "hits": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "AB05",
+      "english": "What is the relationship between porosity and thermal conductivity?",
+      "direct": {
+        "ids": [
+          "W2054686852",
+          "W4401766603",
+          "W7133238985",
+          "W2090067336",
+          "W1944915281"
+        ],
+        "titles": [
+          "Ueber die Wärmeleitungsfähigkeit von Flüssigkeiten",
+          "Impact of Porosity on Underground Structure - A Review",
+          "Parametric Study of Heating Temperature Non-Uniformity at Porous Burner Outlet: Impacts of Volumetric Flow Rate, Equivalence Ratio, Surface Emissivity, and Thermal Conductivity",
+          "Elektrische Vorhof-Aktivität während des Cardioplegie-induzierten Herzstillstandes: Ein Vergleich der Potentiale im Oberflächen-EKG versus Ösophagus-EKG",
+          "Die Abhängigkeit der Viscosität von der Temperatur bie unterkühlten Flüssigkeiten"
+        ],
+        "hits": [
+          3
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2046346871",
+          "W3081295952",
+          "W2495778352",
+          "W2063518084",
+          "W4413152064"
+        ],
+        "titles": [
+          "The porosity dependence of the thermal conductivity for nuclear fuels",
+          "Influence of porosity on anisotropic thermal conductivity of SiC fiber reinforced SiC matrix composite: A microscopic modeling study",
+          "Thermal Conductivity of Porous Media",
+          "Atomistic study of porosity impact on phonon driven thermal conductivity: Application to uranium dioxide",
+          "The quaternary relationship between pore structure-hydration products-compressive strength-thermal conductivity of Autoclaved Aerated Concrete-a review"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3081295952",
+          "W7133238985",
+          "W2046346871",
+          "W2495778352",
+          "W2063518084"
+        ],
+        "titles": [
+          "Influence of porosity on anisotropic thermal conductivity of SiC fiber reinforced SiC matrix composite: A microscopic modeling study",
+          "Parametric Study of Heating Temperature Non-Uniformity at Porous Burner Outlet: Impacts of Volumetric Flow Rate, Equivalence Ratio, Surface Emissivity, and Thermal Conductivity",
+          "The porosity dependence of the thermal conductivity for nuclear fuels",
+          "Thermal Conductivity of Porous Media",
+          "Atomistic study of porosity impact on phonon driven thermal conductivity: Application to uranium dioxide"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "AB06",
+      "english": "How does icing affect the operation of wind turbines?",
+      "direct": {
+        "ids": [
+          "W2025269962",
+          "W2134843786",
+          "W2313120556",
+          "W2014677458",
+          "W4406325199"
+        ],
+        "titles": [
+          "Will climate change impact on wind power development in the UK?",
+          "Modelling and measurements of power losses and turbulence intensity in wind turbine wakes at Middelgrunden offshore wind farm",
+          "Über die hygienische Beurteilung der Wirkung von “Luftduschen” als arbeitsklimatische Verbesserung an heißen Arbeitsplätzen",
+          "Why offshore wind energy?",
+          "System impacts of wind energy developments: Key research challenges and opportunities"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W7155082191",
+          "W2025269962",
+          "W4401500360",
+          "W3194612059",
+          "W2266047962"
+        ],
+        "titles": [
+          "Hidden Markov Models for Bounded, Inflated Time Series: Forecasting Icing on Wind Turbine Blades",
+          "Will climate change impact on wind power development in the UK?",
+          "Future sea ice weakening amplifies wind-driven trends in surface stress and Arctic Ocean spin-up",
+          "Investigate aerodynamic performance of wind turbine blades with vortex generators at the transition area",
+          "Characteristics of Icing Phenomenon on Injector in a Liquid Phase LPG Injection SI Engine"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2025269962",
+          "W7155082191",
+          "W4401500360",
+          "W3194612059",
+          "W2266047962"
+        ],
+        "titles": [
+          "Will climate change impact on wind power development in the UK?",
+          "Hidden Markov Models for Bounded, Inflated Time Series: Forecasting Icing on Wind Turbine Blades",
+          "Future sea ice weakening amplifies wind-driven trends in surface stress and Arctic Ocean spin-up",
+          "Investigate aerodynamic performance of wind turbine blades with vortex generators at the transition area",
+          "Characteristics of Icing Phenomenon on Injector in a Liquid Phase LPG Injection SI Engine"
+        ],
+        "hits": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "AB07",
+      "english": "What do transmission spectra reveal about exoplanets?",
+      "direct": {
+        "ids": [
+          "W3100615289",
+          "W4400487526",
+          "W2761986865",
+          "W3103070207",
+          "W4294328538"
+        ],
+        "titles": [
+          "The nature of the TRAPPIST-1 exoplanets",
+          "Transmission Spectroscopy of the Habitable Zone Exoplanet LHS 1140 b with JWST/NIRISS",
+          "Transiting Exoplanet Survey Satellite",
+          "Testing the isotropy of the dark energy Survey's extreme trans-neptunian objects",
+          "Observing transiting planets with JWST"
+        ],
+        "hits": [
+          2
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4400487526",
+          "W2887707884",
+          "W2137861933",
+          "W4396599097",
+          "W4409215395"
+        ],
+        "titles": [
+          "Transmission Spectroscopy of the Habitable Zone Exoplanet LHS 1140 b with JWST/NIRISS",
+          "Retrieval of planetary and stellar properties in transmission spectroscopy with Aura",
+          "Observed Properties of Exoplanets: Masses, Orbits, and Metallicities",
+          "The mass-radius relation of exoplanets revisited",
+          "The Transmission Spectrum of the Potentially Rocky Planet L 98-59 c"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4400487526",
+          "W2137861933",
+          "W3100615289",
+          "W4396599097",
+          "W4409215395"
+        ],
+        "titles": [
+          "Transmission Spectroscopy of the Habitable Zone Exoplanet LHS 1140 b with JWST/NIRISS",
+          "Observed Properties of Exoplanets: Masses, Orbits, and Metallicities",
+          "The nature of the TRAPPIST-1 exoplanets",
+          "The mass-radius relation of exoplanets revisited",
+          "The Transmission Spectrum of the Potentially Rocky Planet L 98-59 c"
+        ],
+        "hits": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "AB08",
+      "english": "How can dyes be degraded by photocatalysis?",
+      "direct": {
+        "ids": [
+          "W1490886868",
+          "W2566202566",
+          "W4318014840",
+          "W2794942920",
+          "W7208198339"
+        ],
+        "titles": [
+          "Photokatalysatoren auf Graphenbasis für die Produktion von Solarbrennstoffen",
+          "Ti3C2 MXene co-catalyst on metal sulfide photo-absorbers for enhanced visible-light photocatalytic hydrogen production",
+          "Constructing recyclable photocatalytic BiOBr/Ag nanowires/cotton fabric for efficient dye degradation under visible light",
+          "CdS-Based photocatalysts",
+          "Strongly Reducing (Diarylamino)anthracene Catalyst for Metal-Free Visible-Light Photocatalytic Fluoroalkylation"
+        ],
+        "hits": [
+          3
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W3200508606",
+          "W2036740046",
+          "W2033483681",
+          "W4407818264",
+          "W2099159254"
+        ],
+        "titles": [
+          "Photocatalysis: an effective tool for photodegradation of dyes—a review",
+          "Parameters affecting the photocatalytic degradation of dyes using TiO2-based photocatalysts: A review",
+          "Fundamental principles and application of heterogeneous photocatalytic degradation of dyes in solution",
+          "Photocatalysis of dyes: Operational parameters, mechanisms, and degradation pathway",
+          "Photocatalytic degradation of various types of dyes (Alizarin S, Crocein Orange G, Methyl Red, Congo Red, Methylene Blue) in water by UV-irradiated titania"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3200508606",
+          "W2036740046",
+          "W2033483681",
+          "W4407818264",
+          "W2099159254"
+        ],
+        "titles": [
+          "Photocatalysis: an effective tool for photodegradation of dyes—a review",
+          "Parameters affecting the photocatalytic degradation of dyes using TiO2-based photocatalysts: A review",
+          "Fundamental principles and application of heterogeneous photocatalytic degradation of dyes in solution",
+          "Photocatalysis of dyes: Operational parameters, mechanisms, and degradation pathway",
+          "Photocatalytic degradation of various types of dyes (Alizarin S, Crocein Orange G, Methyl Red, Congo Red, Methylene Blue) in water by UV-irradiated titania"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "AB09",
+      "english": "How does hydraulic fracking relate to earthquakes?",
+      "direct": {
+        "ids": [
+          "W3135166342",
+          "W7161562847",
+          "W4386170615",
+          "W2122891192",
+          "W3034557646"
+        ],
+        "titles": [
+          "Hydraulic Fracturing",
+          "A Study on Hydro-Thermo–Mechanical Coupled Numerical Simulation of Hydraulic Fracture Propagation Behaviour in Unconventional Oil and Gas Reservoirs",
+          "Numerical investigation of hydraulic fracture propagation interacting with bedding planes",
+          "A review of fracturing fluid systems used for hydraulic fracturing of oil and gas wells",
+          "Hydraulic Fracturing‐Induced Seismicity"
+        ],
+        "hits": [
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W3034557646",
+          "W7161562847",
+          "W7162477262",
+          "W4210364301",
+          "W2522709683"
+        ],
+        "titles": [
+          "Hydraulic Fracturing‐Induced Seismicity",
+          "A Study on Hydro-Thermo–Mechanical Coupled Numerical Simulation of Hydraulic Fracture Propagation Behaviour in Unconventional Oil and Gas Reservoirs",
+          "Hydro-GBM Modelling of Hydraulic Fracturing of Crystalline Rocks with Fluids of Different Viscosity::Grain-Scale Cracking, Induced Seismicity, and Energy Partition",
+          "Post shut-in hazard for hydraulic-fracturing-induced earthquakes: analysis using data from the Guy-Greenbrier earthquake sequence",
+          "Experimental Investigation about Influence of Natural Fracture on Hydraulic Fracture Propagation under Different Fracturing Parameters"
+        ],
+        "hits": [
+          1,
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W7161562847",
+          "W3034557646",
+          "W2319804670",
+          "W7162477262",
+          "W7161695431"
+        ],
+        "titles": [
+          "A Study on Hydro-Thermo–Mechanical Coupled Numerical Simulation of Hydraulic Fracture Propagation Behaviour in Unconventional Oil and Gas Reservoirs",
+          "Hydraulic Fracturing‐Induced Seismicity",
+          "Analysis of the Propagation Path for Hydraulicfracture Intersecting Natural Fracture",
+          "Hydro-GBM Modelling of Hydraulic Fracturing of Crystalline Rocks with Fluids of Different Viscosity::Grain-Scale Cracking, Induced Seismicity, and Energy Partition",
+          "Warum? Das Erdbeben von Lissabon und die Theodizee-Frage bis heute"
+        ],
+        "hits": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "AB10",
+      "english": "How does salt stress change the germination of seeds?",
+      "direct": {
+        "ids": [
+          "W3043053580",
+          "W1984819685",
+          "W2617459346",
+          "W3043851678",
+          "W3179644396"
+        ],
+        "titles": [
+          "How Plant Hormones Mediate Salt Stress Responses",
+          "Samenkonservierung und hormonelle Beeinflussung der Samenqualitat beim Kamel",
+          "Die Wirkung von Inhibitoren des Protein- und Nukleinsäurestoffwechsels auf die Betacyan- und RNS-Biosynthese der Keimlinge von Amaranthus caudatus L.",
+          "How Does Proline Treatment Promote Salt Stress Tolerance During Crop Plant Development?",
+          "Tissue-specificity of ROS-induced K+ and Ca2+ fluxes in succulent stems of the perennial halophyte Sarcocornia quinqueflora in the context of salinity stress tolerance"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2962815332",
+          "W2175399556",
+          "W3011858270",
+          "W2093739006",
+          "W3043053580"
+        ],
+        "titles": [
+          "Exogenous salicylic acid improves the germination of Limonium bicolor seeds under salt stress",
+          "Seed germination, salt-stress tolerance, and the effect of nitrate on three Tyrrhenian coastal species of the Silene mollissima aggregate (Caryophyllaceae)",
+          "Comparative Transcriptome Analysis Provides Insights into the Seed Germination in Cotton in Response to Chilling Stress",
+          "Protein dynamics during seed germination under copper stress in Arabidopsis over-expressing Potentilla superoxide dismutase",
+          "How Plant Hormones Mediate Salt Stress Responses"
+        ],
+        "hits": [
+          1,
+          2
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2962815332",
+          "W3043053580",
+          "W3043851678",
+          "W2175399556",
+          "W3011858270"
+        ],
+        "titles": [
+          "Exogenous salicylic acid improves the germination of Limonium bicolor seeds under salt stress",
+          "How Plant Hormones Mediate Salt Stress Responses",
+          "How Does Proline Treatment Promote Salt Stress Tolerance During Crop Plant Development?",
+          "Seed germination, salt-stress tolerance, and the effect of nitrate on three Tyrrhenian coastal species of the Silene mollissima aggregate (Caryophyllaceae)",
+          "Comparative Transcriptome Analysis Provides Insights into the Seed Germination in Cotton in Response to Chilling Stress"
+        ],
+        "hits": [
+          1,
+          4
+        ]
+      }
+    },
+    {
+      "id": "AB11",
+      "english": "What role does sleep play in strengthening memories?",
+      "direct": {
+        "ids": [
+          "W2102656701",
+          "W2076327464",
+          "W4413780186",
+          "W3089501437",
+          "W2086162146"
+        ],
+        "titles": [
+          "About Sleep's Role in Memory",
+          "The memory function of sleep",
+          "Sleep’s contribution to memory formation",
+          "Neurologische Erkrankungen und schlafbezogene Atmungsstörungen – Obstruktive Schlafapnoe als Risikofaktor für cerebrale Ischämien und vaskuläre Demenz",
+          "Sleep-dependent memory consolidation"
+        ],
+        "hits": [
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4413780186",
+          "W4310763338",
+          "W3004437557",
+          "W4362638468",
+          "W4284675681"
+        ],
+        "titles": [
+          "Sleep’s contribution to memory formation",
+          "Reactivating Positive Personality Traits During Sleep Impacts Self-Evaluative Memories",
+          "Promoting memory consolidation during sleep: A meta-analysis of targeted memory reactivation.",
+          "Sleep—A brain-state serving systems memory consolidation",
+          "Memory-enhancing properties of sleep depend on the oscillatory amplitude of norepinephrine"
+        ],
+        "hits": [
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4413780186",
+          "W3004437557",
+          "W4362638468",
+          "W2102656701",
+          "W2086162146"
+        ],
+        "titles": [
+          "Sleep’s contribution to memory formation",
+          "Promoting memory consolidation during sleep: A meta-analysis of targeted memory reactivation.",
+          "Sleep—A brain-state serving systems memory consolidation",
+          "About Sleep's Role in Memory",
+          "Sleep-dependent memory consolidation"
+        ],
+        "hits": [
+          2,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "AB12",
+      "english": "How does the use of social media relate to loneliness?",
+      "direct": {
+        "ids": [
+          "W3135452059",
+          "W3101126289",
+          "W2141093480",
+          "W4307559973",
+          "W4200057038"
+        ],
+        "titles": [
+          "Social media use, social anxiety, and loneliness: A systematic review",
+          "How Adolescents Use Social Media to Cope with Feelings of Loneliness and Anxiety During COVID-19 Lockdown",
+          "How Emotions Regulate Social Life: The Emotions as Social Information (EASI) Model",
+          "Social Media and Mental Health",
+          "Besteht ein Zusammenhang zwischen dem Besuch eines inklusiven Bildungssettings und dem Selbstwertgefühl von Schüler:innen ohne sonderpädagogischen Förderbedarf?"
+        ],
+        "hits": [
+          1,
+          2
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4390583024",
+          "W3135452059",
+          "W3111058100",
+          "W7128736357",
+          "W3101126289"
+        ],
+        "titles": [
+          "The relationship between loneliness and problematic social media usage in Chinese university students: a longitudinal study",
+          "Social media use, social anxiety, and loneliness: A systematic review",
+          "Facing Loneliness and Anxiety During the COVID-19 Isolation: The Role of Excessive Social Media Use in a Sample of Italian Adults",
+          "Digital social contacts predict reduced loneliness in chronic depression: an exploratory longitudinal study",
+          "How Adolescents Use Social Media to Cope with Feelings of Loneliness and Anxiety During COVID-19 Lockdown"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3135452059",
+          "W3101126289",
+          "W4390583024",
+          "W3111058100",
+          "W7128736357"
+        ],
+        "titles": [
+          "Social media use, social anxiety, and loneliness: A systematic review",
+          "How Adolescents Use Social Media to Cope with Feelings of Loneliness and Anxiety During COVID-19 Lockdown",
+          "The relationship between loneliness and problematic social media usage in Chinese university students: a longitudinal study",
+          "Facing Loneliness and Anxiety During the COVID-19 Isolation: The Role of Excessive Social Media Use in a Sample of Italian Adults",
+          "Digital social contacts predict reduced loneliness in chronic depression: an exploratory longitudinal study"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "AB13",
+      "english": "What influence does feedback have on learning performance?",
+      "direct": {
+        "ids": [
+          "W3015282629",
+          "W4400870936",
+          "W4390414972",
+          "W7214576668",
+          "W2744509821"
+        ],
+        "titles": [
+          "The role of feedback in teacher mentoring: how coaches, peers, and students affect teacher change",
+          "The influences of international master's students' feedback seeking behaviour on their feedback literacy and feedback contexts: An ecological perspective",
+          "Using LLMs to bring evidence-based feedback into the classroom: AI-generated feedback increases secondary students’ text revision, motivation, and positive emotions",
+          "Didaktische Modellierung automatisierten adaptiven Feedbacks zu argumentativen Lerner*innentexten",
+          "Effects of Feedback on Self‐Evaluations and Self‐Regulation in Elementary School"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W3092614683",
+          "W4237246706",
+          "W3015282629",
+          "W4400870936",
+          "W4317815059"
+        ],
+        "titles": [
+          "Performance feedback and organizational learning: the role of regulatory focus",
+          "How do Managerial Perceptions of Performance Feedback affect Innovation?",
+          "The role of feedback in teacher mentoring: how coaches, peers, and students affect teacher change",
+          "The influences of international master's students' feedback seeking behaviour on their feedback literacy and feedback contexts: An ecological perspective",
+          "Effects of positive social comparative feedback on motor sequence learning and performance expectancies"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W3015282629",
+          "W4400870936",
+          "W4237246706",
+          "W3092614683",
+          "W3038648614"
+        ],
+        "titles": [
+          "The role of feedback in teacher mentoring: how coaches, peers, and students affect teacher change",
+          "The influences of international master's students' feedback seeking behaviour on their feedback literacy and feedback contexts: An ecological perspective",
+          "How do Managerial Perceptions of Performance Feedback affect Innovation?",
+          "Performance feedback and organizational learning: the role of regulatory focus",
+          "Students’ perceptions of, and emotional responses to, personalised learning analytics-based feedback: an exploratory study of four courses"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB14",
+      "english": "How do minimum wages affect employment?",
+      "direct": {
+        "ids": [
+          "W2942870997",
+          "W2784826941",
+          "W3008632805",
+          "W1866762622",
+          "W2944743192"
+        ],
+        "titles": [
+          "The Effect of Minimum Wages on Low-Wage Jobs",
+          "The short-run employment effects of the German minimum wage reform",
+          "Reallocation Effects of the Minimum Wage",
+          "The impact of a wage increase on mental health: Evidence from the UK minimum wage",
+          "Impact of Increasing Minimum Wage on Homeownership and Home Equity Loans"
+        ],
+        "hits": [
+          2
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4409630924",
+          "W4406662259",
+          "W3008632805",
+          "W2030923614",
+          "W2942870997"
+        ],
+        "titles": [
+          "The effects of minimum wage increases on the macro economy, income distribution, and informal wages",
+          "Minimum Wage Effects on Gender Wage Gap in Türkiye",
+          "Reallocation Effects of the Minimum Wage",
+          "MINIMUM WAGE, INTERNATIONAL MIGRATION AND THEIR EFFECTS ON WELFARE",
+          "The Effect of Minimum Wages on Low-Wage Jobs"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4409630924",
+          "W3008632805",
+          "W2942870997",
+          "W4406662259",
+          "W1866762622"
+        ],
+        "titles": [
+          "The effects of minimum wage increases on the macro economy, income distribution, and informal wages",
+          "Reallocation Effects of the Minimum Wage",
+          "The Effect of Minimum Wages on Low-Wage Jobs",
+          "Minimum Wage Effects on Gender Wage Gap in Türkiye",
+          "The impact of a wage increase on mental health: Evidence from the UK minimum wage"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB15",
+      "english": "How does work in the home office relate to job satisfaction?",
+      "direct": {
+        "ids": [
+          "W2328799818",
+          "W2986411036",
+          "W1888598554",
+          "W7221671645",
+          "W3109592608"
+        ],
+        "titles": [
+          "Fragebogenstudie zur Erfassung von Zusammenhängen zwischen Zufriedenheit mit der Hirnschrittmachertherapie und subjektiven Faktoren bei Patienten mit M. Parkinson",
+          "Does Employee Happiness Have an Impact on Productivity?",
+          "Entwicklung und Validierung eines Kurzfragebogens zur Erfassung von allgemeiner und facettenspezifischer Arbeitszufriedenheit",
+          "Zufriedenheit mit dem Wohnumfeld in Großstädten – eine Frage des Wohnorts?",
+          "A rapid review of mental and physical health effects of working at home: how do we optimise health?"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2089568859",
+          "W7143746843",
+          "W7216570541",
+          "W3209414832",
+          "W3021024837"
+        ],
+        "titles": [
+          "What is job satisfaction?",
+          "Factors Contributing to Job Satisfaction for Home Helpers",
+          "EMPLOYEE PERFORMANCE MEDIATED QUALITY OF WORK LIFE RELATIONSHIP SATISFACTION ON THE JOB AND ORGANIZATIONAL COMMITMENT",
+          "How Relationships Impact Teacher Job Satisfaction",
+          "Teacher Autonomy: How Does It Relate to Job Satisfaction and Retention?"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W7143746843",
+          "W3109592608",
+          "W2089568859",
+          "W7216570541",
+          "W3209414832"
+        ],
+        "titles": [
+          "Factors Contributing to Job Satisfaction for Home Helpers",
+          "A rapid review of mental and physical health effects of working at home: how do we optimise health?",
+          "What is job satisfaction?",
+          "EMPLOYEE PERFORMANCE MEDIATED QUALITY OF WORK LIFE RELATIONSHIP SATISFACTION ON THE JOB AND ORGANIZATIONAL COMMITMENT",
+          "How Relationships Impact Teacher Job Satisfaction"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB16",
+      "english": "What are the consequences of voting for turnout?",
+      "direct": {
+        "ids": [
+          "W7151802186",
+          "W4300789871",
+          "W7215994790",
+          "W2031485535",
+          "W7112961020"
+        ],
+        "titles": [
+          "Lappenwahl und Komplikationsrate",
+          "Media and campaign effects on vote choice at national elections in Europe: A review of a multilingual research landscape Medien- und Kampagneneffekte auf Wahlentscheidungen bei nationalen Hauptwahlen in Europa: Literaturbericht über eine vielsprachige Forschungslandschaft",
+          "Überfachlicher Wahlpflichtbereich für andere Masterstudiengänge",
+          "Selection by Consequences",
+          "Keine Zeit zu wählen: Lange und sozial unverträgliche Arbeitszeiten beeinträchtigen die politische Teilhabe"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W3121277230",
+          "W4409328064",
+          "W3023816341",
+          "W4306410030",
+          "W2988367635"
+        ],
+        "titles": [
+          "Schooling and Voter Turnout: Is There an American Exception?",
+          "Vote buying, turnout and trust: democratic consequences of electoral clientelism in the Polish 2023 election",
+          "The partisan consequences of turnout revisited",
+          "Mitigating the Turnout Effects of Bad Weather With Early Voting: 1948–2016",
+          "Turnout and voting behaviour in constitutional referendums: a regional analysis of the Italian case"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W3121277230",
+          "W4409328064",
+          "W3023816341",
+          "W4306410030",
+          "W2988367635"
+        ],
+        "titles": [
+          "Schooling and Voter Turnout: Is There an American Exception?",
+          "Vote buying, turnout and trust: democratic consequences of electoral clientelism in the Polish 2023 election",
+          "The partisan consequences of turnout revisited",
+          "Mitigating the Turnout Effects of Bad Weather With Early Voting: 1948–2016",
+          "Turnout and voting behaviour in constitutional referendums: a regional analysis of the Italian case"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB17",
+      "english": "What role does gentrification play in the displacement of residents?",
+      "direct": {
+        "ids": [
+          "W4407122368",
+          "W2734973016",
+          "W7118131884",
+          "W2096568374",
+          "W2942228936"
+        ],
+        "titles": [
+          "Gentrification, urban revitalization, and social equity: challenges and solutions",
+          "Gentrification, Displacement, and the Role of Public Investment",
+          "Effect of Gentrification and Residential Mobility on Associations Between Historical Redlining and Life Expectancy at Birth",
+          "Gentrification as global habitat: a process of class formation or corporate creation?",
+          "Migration, Nation und transnationale Gesellschaft. Erfordernisse fuer neue zuwanderungspolitische Leitlinien"
+        ],
+        "hits": [
+          2,
+          3
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2734973016",
+          "W3112380490",
+          "W4407122368",
+          "W2109968678",
+          "W7118131884"
+        ],
+        "titles": [
+          "Gentrification, Displacement, and the Role of Public Investment",
+          "Re-placing displacement in gentrification studies: Temporality and multi-dimensionality in rural gentrification displacement",
+          "Gentrification, urban revitalization, and social equity: challenges and solutions",
+          "‘We're a Rich City with Poor People’: Municipal Strategies of New-Build Gentrification in Rotterdam and Glasgow",
+          "Effect of Gentrification and Residential Mobility on Associations Between Historical Redlining and Life Expectancy at Birth"
+        ],
+        "hits": [
+          1,
+          2,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2734973016",
+          "W4407122368",
+          "W7118131884",
+          "W2096568374",
+          "W2109968678"
+        ],
+        "titles": [
+          "Gentrification, Displacement, and the Role of Public Investment",
+          "Gentrification, urban revitalization, and social equity: challenges and solutions",
+          "Effect of Gentrification and Residential Mobility on Associations Between Historical Redlining and Life Expectancy at Birth",
+          "Gentrification as global habitat: a process of class formation or corporate creation?",
+          "‘We're a Rich City with Poor People’: Municipal Strategies of New-Build Gentrification in Rotterdam and Glasgow"
+        ],
+        "hits": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "AB18",
+      "english": "How does bilingualism affect the word call?",
+      "direct": {
+        "ids": [
+          "W2075928828",
+          "W4405746336",
+          "W4389895152",
+          "W2152372549",
+          "W2804563419"
+        ],
+        "titles": [
+          "Überwindung der Metaphysik durch logische Analyse der Sprache",
+          "Willingness to Communicate in a Second Language",
+          "How does language assessment impart for the Teaching of English as Second Language!",
+          "The Influence of Attitudes and Affect on Willingness to Communicate and Second Language Communication",
+          "Connectives in second language acquisition."
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4221118232",
+          "W7131321712",
+          "W2979039735",
+          "W3049630895",
+          "W2922197522"
+        ],
+        "titles": [
+          "How does bilingualism modify cognitive function? Attention to the mechanism",
+          "Early bilingualism induces the hemispheric rebalance of resources when processing complex phonological stimuli",
+          "Interactional context mediates the consequences of bilingualism for language and cognition.",
+          "The effect of bilingualism on the processing of clustering and switching in verbal fluency tasks",
+          "Why do bilinguals code-switch when emotional? Insights from immigrant parent–child interactions."
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4221118232",
+          "W7131321712",
+          "W2979039735",
+          "W3049630895",
+          "W2922197522"
+        ],
+        "titles": [
+          "How does bilingualism modify cognitive function? Attention to the mechanism",
+          "Early bilingualism induces the hemispheric rebalance of resources when processing complex phonological stimuli",
+          "Interactional context mediates the consequences of bilingualism for language and cognition.",
+          "The effect of bilingualism on the processing of clustering and switching in verbal fluency tasks",
+          "Why do bilinguals code-switch when emotional? Insights from immigrant parent–child interactions."
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB19",
+      "english": "What role did printing play in the Reformation?",
+      "direct": {
+        "ids": [
+          "W1976716557",
+          "W2329561445",
+          "W7221550978",
+          "W3126363296",
+          "W2330648799"
+        ],
+        "titles": [
+          "J. Szidat: Historischer Kommentar zu Ammianus Marcellinus, Buck xx–xxi, Teil II: Die Verhandlung sphase. (Historia Einzelschriften, 38.) Pp. vii+102; 2 maps. Wiesbaden: Franz Steiner, 1981. Paper, DM. 32.",
+          "Auf den Spuren der Reformation",
+          "Ein Liber animarum der Pfarrei Detfurth aus dem Jahre 1695",
+          "Gottes Wort : verführerisch süß : die Bibel als Geschmacksschule",
+          "Christliche Druckereien in Japan (1590-1614)."
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4376254789",
+          "W595456062",
+          "W4302348883",
+          "W2774038676",
+          "W4301207758"
+        ],
+        "titles": [
+          "A Sutra as a Notebook? Printing and Repurposing Scriptures in Medieval Japan",
+          "Printing in Spain, 1501-1520 : with a note on the early editions of the 'Celestina'",
+          "Printed Commonplace-Books and the Structuring of Renaissance Thought",
+          "The Eclipse of Sacramental Realism in the Age of Reform: Re‐thinking Luther's Gutenberg Galaxy in a Post‐Digital Age",
+          "Manuscript, Print, and the English Renaissance Lyric"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4376254789",
+          "W595456062",
+          "W4302348883",
+          "W2774038676",
+          "W4301207758"
+        ],
+        "titles": [
+          "A Sutra as a Notebook? Printing and Repurposing Scriptures in Medieval Japan",
+          "Printing in Spain, 1501-1520 : with a note on the early editions of the 'Celestina'",
+          "Printed Commonplace-Books and the Structuring of Renaissance Thought",
+          "The Eclipse of Sacramental Realism in the Age of Reform: Re‐thinking Luther's Gutenberg Galaxy in a Post‐Digital Age",
+          "Manuscript, Print, and the English Renaissance Lyric"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB20",
+      "english": "How can previous diets be reconstructed using isotope analysis?",
+      "direct": {
+        "ids": [
+          "W2425461139",
+          "W1981855536",
+          "W2023354811",
+          "W3213069991",
+          "W2609430345"
+        ],
+        "titles": [
+          "Das Verhalten einiger wichtiger Stoffwechselparameter und des Insulinspiegels bei 7tägiger totaler parenteraler Ernährung unter prä- und postoperativen Bedingungen",
+          "Untersuchungen eines aus römischen Zeiten stammenden Fettproduktes",
+          "Untersuchung von Lebensmitteln",
+          "A preliminary study on enrichment of stable isotope from diets by mud crab ( Scylla paramamosain )",
+          "Über den Einfluß der Zubereitung von Pflanzenextrakten auf die Aktivitäten einiger Enzyme und den Gehalt an Eiweiß"
+        ],
+        "hits": [
+          4
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W3213069991",
+          "W2091552516",
+          "W2127558577",
+          "W2030396314",
+          "W2097733530"
+        ],
+        "titles": [
+          "A preliminary study on enrichment of stable isotope from diets by mud crab ( Scylla paramamosain )",
+          "Variation in discrimination factors (Δ 15 N and Δ 13 C): the effect of diet isotopic values and applications for diet reconstruction",
+          "Cancer chemoprevention with dietary isothiocyanates mature for clinical translational research",
+          "Isotopic studies on the reconstitution of insulin under normal and at high pressure. Exchange and adsorption of alanine to insulin",
+          "Reconstructing northern Chinese Neolithic subsistence practices by isotopic analysis"
+        ],
+        "hits": [
+          1,
+          2,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3213069991",
+          "W2097733530",
+          "W1993764335",
+          "W2091552516",
+          "W2127558577"
+        ],
+        "titles": [
+          "A preliminary study on enrichment of stable isotope from diets by mud crab ( Scylla paramamosain )",
+          "Reconstructing northern Chinese Neolithic subsistence practices by isotopic analysis",
+          "Predicting diet, trophic level and palaeoecology from bone stable isotope analysis: a comparative study of five red deer populations",
+          "Variation in discrimination factors (Δ 15 N and Δ 13 C): the effect of diet isotopic values and applications for diet reconstruction",
+          "Cancer chemoprevention with dietary isothiocyanates mature for clinical translational research"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "AB21",
+      "english": "How can neural networks be reduced by pruning?",
+      "direct": {
+        "ids": [
+          "W3010156474",
+          "W3037787879",
+          "W3199494145",
+          "W4308147376",
+          "W3034877463"
+        ],
+        "titles": [
+          "What is the State of Neural Network Pruning?",
+          "How synaptic pruning shapes neural wiring during development and, possibly, in disease",
+          "Mechanisms governing activity-dependent synaptic pruning in the developing mammalian CNS",
+          "Synaptic pruning through glial synapse engulfment upon motor learning",
+          "Pruning neural networks without any data by iteratively conserving synaptic flow"
+        ],
+        "hits": [
+          1,
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W3010156474",
+          "W1772605559",
+          "W4409557345",
+          "W3022581078",
+          "W3034877463"
+        ],
+        "titles": [
+          "What is the State of Neural Network Pruning?",
+          "Constructive and pruning methods for neural network design",
+          "A comparative study of neural network pruning strategies for industrial applications",
+          "Loss-Driven Channel Pruning of Convolutional Neural Networks",
+          "Pruning neural networks without any data by iteratively conserving synaptic flow"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3010156474",
+          "W1772605559",
+          "W3034877463",
+          "W4409557345",
+          "W3022581078"
+        ],
+        "titles": [
+          "What is the State of Neural Network Pruning?",
+          "Constructive and pruning methods for neural network design",
+          "Pruning neural networks without any data by iteratively conserving synaptic flow",
+          "A comparative study of neural network pruning strategies for industrial applications",
+          "Loss-Driven Channel Pruning of Convolutional Neural Networks"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "AB22",
+      "english": "What are the methods for dyeing planar graphs?",
+      "direct": {
+        "ids": [
+          "W2135469785",
+          "W3175099705",
+          "W3037464148",
+          "W1490886868",
+          "W4417537463"
+        ],
+        "titles": [
+          "Verfahren zur Darstellung der Graphitsäure",
+          "The generation of surface plasmon-polaritons by using hybrid opto-plasmonic scheme with quantum dots in the proximity of graphene",
+          "Graphene plasmonics",
+          "Photokatalysatoren auf Graphenbasis für die Produktion von Solarbrennstoffen",
+          "Black phosphorus/graphene hybrid metasurface enabled by plasmon-induced reflectivity for slow-light and sensing applications"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2049344348",
+          "W4238712009",
+          "W4408083438",
+          "W2963913562",
+          "W2073591271"
+        ],
+        "titles": [
+          "On the 9-total-colorability of planar graphs with maximum degree 8 and without intersecting triangles",
+          "Planar diagrams",
+          "List Packing and Correspondence Packing of Planar Graphs",
+          "Multiple list colouring triangle free planar graphs",
+          "On uniquely 3-colorable planar graphs"
+        ],
+        "hits": [
+          1,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2049344348",
+          "W2135469785",
+          "W4238712009",
+          "W4408083438",
+          "W2963913562"
+        ],
+        "titles": [
+          "On the 9-total-colorability of planar graphs with maximum degree 8 and without intersecting triangles",
+          "Verfahren zur Darstellung der Graphitsäure",
+          "Planar diagrams",
+          "List Packing and Correspondence Packing of Planar Graphs",
+          "Multiple list colouring triangle free planar graphs"
+        ],
+        "hits": [
+          1,
+          5
+        ]
+      }
+    },
+    {
+      "id": "AB23",
+      "english": "How do bike paths affect the risk of accidents?",
+      "direct": {
+        "ids": [
+          "W2006996097",
+          "W4366253648",
+          "W4403842383",
+          "W3199001107",
+          "W601930635"
+        ],
+        "titles": [
+          "The Influence of the Infrastructure Characteristics in Urban road Accidents Occurrence",
+          "Was sind die Grundlagen der Bemessung und Einschätzung von Unfallfolgen?",
+          "Safety and bicycle route choice: To what extent do accident risk and perceived safety influence bicycle route choice?",
+          "Influence of built environment and roadway characteristics on the frequency of vehicle crashes caused by driver inattention: A comparison between rural roads and urban roads",
+          "Was bewirken Tangentiallinien? Ihr Einfluss auf Netzgestaltung und Angebotsqualitaet / Results of Tangential Traffic Flows"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4403842383",
+          "W2006996097",
+          "W2111155665",
+          "W3137201511",
+          "W3214340169"
+        ],
+        "titles": [
+          "Safety and bicycle route choice: To what extent do accident risk and perceived safety influence bicycle route choice?",
+          "The Influence of the Infrastructure Characteristics in Urban road Accidents Occurrence",
+          "PAEDIATRIC MOTORBIKE INJURIES: DO CHILDREN RIDING MOTORBIKES GET THE SAME INJURIES AS THOSE RIDING BICYCLES?",
+          "Causes of pedelec (pedal electric cycle) single accidents and their influence on injury severity",
+          "Spatiotemporal Variation in Bicycle Road Crashes and Traffic Volume in Berlin: Implications for Future Research, Planning, and Network Design"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4403842383",
+          "W2006996097",
+          "W4388593247",
+          "W2111155665",
+          "W3137201511"
+        ],
+        "titles": [
+          "Safety and bicycle route choice: To what extent do accident risk and perceived safety influence bicycle route choice?",
+          "The Influence of the Infrastructure Characteristics in Urban road Accidents Occurrence",
+          "Features of road accident risk assessment in vehicle transportation",
+          "PAEDIATRIC MOTORBIKE INJURIES: DO CHILDREN RIDING MOTORBIKES GET THE SAME INJURIES AS THOSE RIDING BICYCLES?",
+          "Causes of pedelec (pedal electric cycle) single accidents and their influence on injury severity"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "AB24",
+      "english": "What questions about data protection arises the face recognition?",
+      "direct": {
+        "ids": [
+          "W3024064518",
+          "W4408351438",
+          "W2411793510",
+          "W3215312254",
+          "W3127799509"
+        ],
+        "titles": [
+          "Face re-identification challenge: Are face recognition models good enough?",
+          "Psychiatrische Vorsorgedokumente – schafft Digitalisierung die erhoffte Akzeptanz? – Kontra",
+          "Les questions d’identité",
+          "Ethics of AI: Do the Face Detection Models Act with Prejudice?",
+          "Videobasierte Unterrichtsforschung: Aufnahmen mit zwei Kameras – und dann?"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4400303997",
+          "W3024064518",
+          "W3215312254",
+          "W2132467081",
+          "W1810026057"
+        ],
+        "titles": [
+          "Beyond surveillance: privacy, ethics, and regulations in face recognition technology",
+          "Face re-identification challenge: Are face recognition models good enough?",
+          "Ethics of AI: Do the Face Detection Models Act with Prejudice?",
+          "Sparse representation or collaborative representation: Which helps face recognition?",
+          "Protecting Personal Information in the Era of Identity Theft: Just how Safe is our Personal Information from Identity Thieves?"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3024064518",
+          "W3215312254",
+          "W1810026057",
+          "W4400303997",
+          "W2132467081"
+        ],
+        "titles": [
+          "Face re-identification challenge: Are face recognition models good enough?",
+          "Ethics of AI: Do the Face Detection Models Act with Prejudice?",
+          "Protecting Personal Information in the Era of Identity Theft: Just how Safe is our Personal Information from Identity Thieves?",
+          "Beyond surveillance: privacy, ethics, and regulations in face recognition technology",
+          "Sparse representation or collaborative representation: Which helps face recognition?"
+        ],
+        "hits": [
+          4
+        ]
+      }
+    }
+  ],
+  "knownHits": 12,
+  "known": [
+    {
+      "top": [
+        "W2791901613",
+        "W7221551286",
+        "W4390971553",
+        "W4412671145",
+        "W4390610765"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W2147574427",
+        "W4235073904",
+        "W4390723527",
+        "W4408231555",
+        "W4396787071"
+      ],
+      "hits": [
+        "W4235073904"
+      ]
+    },
+    {
+      "top": [
+        "W4281716326",
+        "W2942610007",
+        "W3048152017",
+        "W1978066824",
+        "W2066666056"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W4396698517",
+        "W3094793347",
+        "W4405757638",
+        "W3117813115",
+        "W7220220344"
+      ],
+      "hits": [
+        "W3094793347"
+      ]
+    },
+    {
+      "top": [
+        "W2030617758",
+        "W2033283500",
+        "W1977822381",
+        "W2142069711",
+        "W4402675822"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W4400212341",
+        "W2011408137",
+        "W1987000520",
+        "W4391646979",
+        "W4388983732"
+      ],
+      "hits": [
+        "W4400212341"
+      ]
+    },
+    {
+      "top": [
+        "W2109364787",
+        "W1786686177",
+        "W4318705083",
+        "W2165299997",
+        "W3004252447"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W3193931390",
+        "W3092419658",
+        "W3203243032",
+        "W3127240394",
+        "W2068264290"
+      ],
+      "hits": [
+        "W3092419658"
+      ]
+    },
+    {
+      "top": [
+        "W4399999792",
+        "W4402822822",
+        "W2632424531",
+        "W4401993055",
+        "W4387710435"
+      ],
+      "hits": [
+        "W4401993055"
+      ]
+    },
+    {
+      "top": [
+        "W3132280960",
+        "W4413523434",
+        "W4206973253",
+        "W4404313027",
+        "W3093925037"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W4409523018",
+        "W4400948294",
+        "W4392517661",
+        "W4394866292",
+        "W4323345726"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W4401546613",
+        "W4391693949",
+        "W2153633066",
+        "W4404552223",
+        "W4393112985"
+      ],
+      "hits": [
+        "W4391693949"
+      ]
+    },
+    {
+      "top": [
+        "W4310155374",
+        "W2982689699",
+        "W3215858193",
+        "W4318828437",
+        "W4396820723"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W4399919539",
+        "W4282959404",
+        "W4392791727",
+        "W3174766837",
+        "W4390848454"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W4298086991",
+        "W1550534467",
+        "W2006711104",
+        "W4403222438",
+        "W4200152973"
+      ],
+      "hits": [
+        "W4298086991"
+      ]
+    },
+    {
+      "top": [
+        "W1661544713",
+        "W2035572849",
+        "W2084006363",
+        "W4409187241",
+        "W3028510355"
+      ],
+      "hits": [
+        "W1661544713"
+      ]
+    },
+    {
+      "top": [
+        "W3129596738",
+        "W2099213797",
+        "W4400605923",
+        "W4391772684",
+        "W2022113741"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W2149199519",
+        "W4417103366",
+        "W4400481576",
+        "W2010824638",
+        "W2135046866"
+      ],
+      "hits": [
+        "W2135046866"
+      ]
+    },
+    {
+      "top": [
+        "W2774797999",
+        "W4396228206",
+        "W2073556554",
+        "W2753802370",
+        "W4200277761"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W3165442994",
+        "W4401447660",
+        "W605176161",
+        "W4410971270",
+        "W3093903285"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W7165618829",
+        "W4388378672",
+        "W4405187788",
+        "W2891800836",
+        "W2111819007"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W2018170152",
+        "W44078951",
+        "W182402747",
+        "W1461025179",
+        "W3160821839"
+      ],
+      "hits": [
+        "W44078951"
+      ]
+    },
+    {
+      "top": [
+        "W4410636511",
+        "W4394029306",
+        "W4411501121",
+        "W4404374474",
+        "W4412068747"
+      ],
+      "hits": [
+        "W4410636511",
+        "W4394029306"
+      ]
+    },
+    {
+      "top": [
+        "W2152336442",
+        "W2107986348",
+        "W4313856175",
+        "W2134049139",
+        "W2179683524"
+      ],
+      "hits": [
+        "W2134049139"
+      ]
+    },
+    {
+      "top": [
+        "W2067404301",
+        "W7221285162",
+        "W2284386481",
+        "W2560150188",
+        "W608574129"
+      ],
+      "hits": []
+    },
+    {
+      "top": [
+        "W2096752227",
+        "W2059155507",
+        "W2085329742",
+        "W2994050969",
+        "W1900321812"
+      ],
+      "hits": []
+    }
+  ]
+}

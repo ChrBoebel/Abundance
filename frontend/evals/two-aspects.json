@@ -1,0 +1,1023 @@
+{
+  "version": "1.0",
+  "metric": {
+    "name": "Zwei-Aspekt-Titelabdeckung@5",
+    "k": 5,
+    "rules": [
+      "Pro Frage wird die unveränderte deutsche Frage einmal an die Suche übergeben. Die Aspektlisten dienen ausschließlich der Auswertung. Für alle Fragen dieselbe Suchkonfiguration verwenden.",
+      "Bewertet werden ausschließlich die ursprünglichen Titel der ersten fünf Treffer in ihrer gelieferten Reihenfolge. Keine Übersetzung, kein Abstract, kein Snippet und keine weiteren Metadaten für die Wortsuche verwenden.",
+      "Titel und Suchausdrücke identisch normalisieren. Unicode-Kleinschreibung, ß durch ss ersetzen, Unicode-NFKD anwenden, alle Zeichen der Unicode-Kategorie M entfernen, Folgen von Zeichen außerhalb der Unicode-Kategorien L und N durch je ein Leerzeichen ersetzen und Randabstände entfernen.",
+      "Jeder Aspekt ist erfüllt, wenn mindestens ein normalisierter Ausdruck seiner englischen oder deutschen Liste als zusammenhängende Teilzeichenkette im normalisierten Titel vorkommt. Wortgrenzen sind unerheblich. Keine zusätzlichen Synonyme oder Wortstammverfahren anwenden.",
+      "Ein Rangplatz zählt genau einen Punkt, wenn beide Aspekte im selben Titel vorkommen. Eine Wiederholung desselben normalisierten Titels innerhalb einer Frage zählt ab dem zweiten Vorkommen null. Leere und fehlende Titel oder Rangplätze zählen null. Keine Treffer nachrücken lassen.",
+      "Der Wert pro Frage ist die Summe ihrer Punkte geteilt durch fünf. Der Gesamtwert ist der ungewichtete Mittelwert aller 24 Fragen, entsprechend der Gesamtpunktzahl geteilt durch 120. Technisch fehlgeschlagene Anfragen separat ausweisen und vor der endgültigen Auswertung unter identischen Bedingungen wiederholen. Unvollständige Läufe als solche kennzeichnen.",
+      "Die Kennzahl misst ausschließlich die lexikalische Abdeckung zweier Aspekte im Titel. Sie prüft weder die Beziehung zwischen den Aspekten noch fachliche Richtigkeit oder Vollständigkeit. Kurze Teilzeichenketten können Fehlertreffer erzeugen und ungenannte Umschreibungen können fehlen."
+    ]
+  },
+  "items": [
+    {
+      "id": "AB01",
+      "field": "Ökologie",
+      "question": "Wie beeinflusst künstliches Licht in der Nacht die Bestäubung?",
+      "a": {
+        "label": "Nächtliche Beleuchtung",
+        "en": [
+          "light pollution",
+          "light at night",
+          "artificial light",
+          "night lighting",
+          "nighttime lighting",
+          "nocturnal light",
+          "street light",
+          "streetlight"
+        ],
+        "de": [
+          "lichtverschmutz",
+          "lichtimmission",
+          "künstliches licht",
+          "künstlicher beleuchtung",
+          "künstliche beleuchtung",
+          "nachtbeleuchtung",
+          "nächtliche beleuchtung",
+          "licht bei nacht",
+          "straßenbeleucht",
+          "künstlichem licht",
+          "künstlichen licht"
+        ]
+      },
+      "b": {
+        "label": "Bestäubung",
+        "en": [
+          "pollinat",
+          "pollen transfer"
+        ],
+        "de": [
+          "bestäub",
+          "bestaeub",
+          "pollenübertrag",
+          "pollenverbreit"
+        ]
+      }
+    },
+    {
+      "id": "AB02",
+      "field": "Hydrologie",
+      "question": "Wie verändert die Bodenversiegelung den Oberflächenabfluss?",
+      "a": {
+        "label": "Versiegelung",
+        "en": [
+          "impervious",
+          "impermeable surface",
+          "soil sealing",
+          "land sealing",
+          "sealed surface",
+          "paved surface"
+        ],
+        "de": [
+          "versiegel",
+          "wasserundurchlässig",
+          "befestigte fläch"
+        ]
+      },
+      "b": {
+        "label": "Oberflächenabfluss",
+        "en": [
+          "runoff",
+          "run off",
+          "overland flow",
+          "surface flow",
+          "stormwater discharge"
+        ],
+        "de": [
+          "oberflächenabfluss",
+          "niederschlagsabfluss",
+          "regenwasserabfluss",
+          "abflussbildung",
+          "direktabfluss"
+        ]
+      }
+    },
+    {
+      "id": "AB03",
+      "field": "Meeresbiologie",
+      "question": "Was bedeutet die Versauerung der Ozeane für Korallenriffe?",
+      "a": {
+        "label": "Versauerung",
+        "en": [
+          "acidifi",
+          "acidic seawater",
+          "reduced ph",
+          "lowered ph",
+          "low ph"
+        ],
+        "de": [
+          "versauer",
+          "ansäuer",
+          "niedriger ph",
+          "sinkender ph",
+          "abnehmender ph",
+          "ph wert senkung"
+        ]
+      },
+      "b": {
+        "label": "Korallenriffe",
+        "en": [
+          "coral reef",
+          "reef coral",
+          "reef building coral",
+          "coral assemblage",
+          "coral communit"
+        ],
+        "de": [
+          "korallenriff",
+          "riffkorall",
+          "riffbildende korall",
+          "korallengemeinschaft"
+        ]
+      }
+    },
+    {
+      "id": "AB04",
+      "field": "Agrarwissenschaft",
+      "question": "Wie wirkt sich die Fruchtfolge auf den Kohlenstoffvorrat im Boden aus?",
+      "a": {
+        "label": "Fruchtfolge",
+        "en": [
+          "crop rotation",
+          "crop sequence",
+          "cropping sequence",
+          "cropping rotation",
+          "rotational cropping",
+          "rotations of crops"
+        ],
+        "de": [
+          "fruchtfolg",
+          "fruchtwechsel",
+          "anbaufolg",
+          "anbaurotation"
+        ]
+      },
+      "b": {
+        "label": "Bodenkohlenstoff",
+        "en": [
+          "soil carbon",
+          "soil c stock",
+          "soil organic c",
+          "carbon sequestration in soil",
+          "soil c sequestration",
+          "carbon stocks in soil"
+        ],
+        "de": [
+          "bodenkohlenstoff",
+          "kohlenstoff im boden",
+          "kohlenstoffvorrat im boden",
+          "kohlenstoffspeicherung im boden",
+          "humusgehalt",
+          "humusvorrat"
+        ]
+      }
+    },
+    {
+      "id": "AB05",
+      "field": "Werkstoffkunde",
+      "question": "Welcher Zusammenhang besteht zwischen Porosität und Wärmeleitfähigkeit?",
+      "a": {
+        "label": "Porosität",
+        "en": [
+          "poros",
+          "porous",
+          "pore volume",
+          "void fraction",
+          "void ratio"
+        ],
+        "de": [
+          "poroes",
+          "porös",
+          "porenvolumen",
+          "porenanteil",
+          "hohlraumanteil"
+        ]
+      },
+      "b": {
+        "label": "Wärmeleitfähigkeit",
+        "en": [
+          "thermal conduct",
+          "heat conduct",
+          "thermal transport",
+          "heat transport"
+        ],
+        "de": [
+          "wärmeleit",
+          "wärmetransport",
+          "thermische leitfähigkeit",
+          "thermischen leitfähigkeit"
+        ]
+      }
+    },
+    {
+      "id": "AB06",
+      "field": "Energietechnik",
+      "question": "Wie wirkt sich Vereisung auf den Betrieb von Windkraftanlagen aus?",
+      "a": {
+        "label": "Vereisung",
+        "en": [
+          "ice accret",
+          "ice formation",
+          "ice buildup",
+          "ice build up",
+          "blade ice",
+          "ice load",
+          "turbine icing",
+          "icing of wind",
+          "icing on wind",
+          "atmospheric icing",
+          "in cloud icing",
+          "icing conditions",
+          "icing detection",
+          "icing prediction",
+          "icing effects",
+          "anti icing",
+          "de icing",
+          "deicing",
+          "antiicing"
+        ],
+        "de": [
+          "vereis",
+          "eisansatz",
+          "eisbildung",
+          "eisablager",
+          "eislast",
+          "eisanhaft"
+        ]
+      },
+      "b": {
+        "label": "Windkraftanlagen",
+        "en": [
+          "wind turbine",
+          "wind farm",
+          "wind power plant",
+          "wind energy converter",
+          "wind power generator"
+        ],
+        "de": [
+          "windkraftanlag",
+          "windenergieanlag",
+          "windturbine",
+          "windpark",
+          "windrad"
+        ]
+      }
+    },
+    {
+      "id": "AB07",
+      "field": "Astronomie",
+      "question": "Was verraten Transmissionsspektren über Exoplaneten?",
+      "a": {
+        "label": "Transmissionsspektren",
+        "en": [
+          "transmission spectr",
+          "transit spectr",
+          "spectra in transmission"
+        ],
+        "de": [
+          "transmissionsspektr",
+          "transitspektr"
+        ]
+      },
+      "b": {
+        "label": "Exoplaneten",
+        "en": [
+          "exoplanet",
+          "extrasolar planet",
+          "extra solar planet",
+          "hot jupiter",
+          "warm neptune",
+          "sub neptune",
+          "super earth",
+          "transiting planet"
+        ],
+        "de": [
+          "exoplanet",
+          "extrasolare",
+          "heiße jupiter",
+          "supererde",
+          "super erde",
+          "subneptun"
+        ]
+      }
+    },
+    {
+      "id": "AB08",
+      "field": "Chemie",
+      "question": "Wie lassen sich Farbstoffe durch Photokatalyse abbauen?",
+      "a": {
+        "label": "Photokatalyse",
+        "en": [
+          "photocatal",
+          "photo catal"
+        ],
+        "de": [
+          "photokatal",
+          "fotokatal"
+        ]
+      },
+      "b": {
+        "label": "Farbstoffe",
+        "en": [
+          "dye",
+          "methylene blue",
+          "rhodamine",
+          "methyl orange",
+          "congo red",
+          "crystal violet"
+        ],
+        "de": [
+          "farbstoff",
+          "methylenblau",
+          "rhodamin",
+          "methylorange",
+          "kongorot",
+          "kristallviolett"
+        ]
+      }
+    },
+    {
+      "id": "AB09",
+      "field": "Geophysik",
+      "question": "Wie hängt hydraulisches Fracking mit Erdbeben zusammen?",
+      "a": {
+        "label": "Fracking",
+        "en": [
+          "hydraulic fractur",
+          "hydrofractur",
+          "hydro fractur",
+          "fracking",
+          "fracing",
+          "hydraulic stimulat"
+        ],
+        "de": [
+          "fracking",
+          "hydraulische fraktur",
+          "hydraulischen fraktur",
+          "hydraulische stimulation",
+          "hydraulischen stimulation",
+          "hydraulische rissbildung"
+        ]
+      },
+      "b": {
+        "label": "Erdbeben",
+        "en": [
+          "seismic",
+          "earthquake",
+          "earth quake",
+          "earth tremor"
+        ],
+        "de": [
+          "seism",
+          "erdbeben",
+          "bodenerschütter",
+          "erdstoß"
+        ]
+      }
+    },
+    {
+      "id": "AB10",
+      "field": "Botanik",
+      "question": "Wie verändert Salzstress die Keimung von Samen?",
+      "a": {
+        "label": "Salzstress",
+        "en": [
+          "salinity",
+          "salt stress",
+          "salt tolerance",
+          "saline",
+          "sodium chloride",
+          "nacl",
+          "salt concentration"
+        ],
+        "de": [
+          "salzstress",
+          "salinität",
+          "salzgehalt",
+          "salztoleranz",
+          "natriumchlorid",
+          "nacl",
+          "salzkonzentration"
+        ]
+      },
+      "b": {
+        "label": "Keimung",
+        "en": [
+          "germinat",
+          "seedling emergence",
+          "seed emergence",
+          "seed sprouting"
+        ],
+        "de": [
+          "keimung",
+          "keimfähigkeit",
+          "keimrate",
+          "keimverhalten",
+          "keimkraft",
+          "feldaufgang"
+        ]
+      }
+    },
+    {
+      "id": "AB11",
+      "field": "Neurowissenschaft",
+      "question": "Welche Rolle spielt Schlaf bei der Festigung von Erinnerungen?",
+      "a": {
+        "label": "Schlaf",
+        "en": [
+          "sleep",
+          "napping",
+          "daytime nap",
+          "nocturnal rest"
+        ],
+        "de": [
+          "schlaf",
+          "nickerchen",
+          "nachtruhe"
+        ]
+      },
+      "b": {
+        "label": "Gedächtniskonsolidierung",
+        "en": [
+          "memory consolidat",
+          "consolidation of memor",
+          "consolidation of declarative",
+          "consolidation of procedural",
+          "memory retention",
+          "memory stabilization",
+          "memory stabilisation",
+          "memory reactivation",
+          "memory processing"
+        ],
+        "de": [
+          "gedächtniskonsolid",
+          "gedächtnisfestig",
+          "konsolidierung von gedächtnis",
+          "konsolidierung von erinner",
+          "gedächtnisstabil",
+          "gedächtnisreaktiv",
+          "gedächtnisbildung"
+        ]
+      }
+    },
+    {
+      "id": "AB12",
+      "field": "Medienpsychologie",
+      "question": "Wie hängt die Nutzung sozialer Medien mit Einsamkeit zusammen?",
+      "a": {
+        "label": "Soziale Medien",
+        "en": [
+          "social media",
+          "social network",
+          "social platform",
+          "facebook",
+          "instagram",
+          "tiktok"
+        ],
+        "de": [
+          "soziale medien",
+          "sozialen medien",
+          "sozialer medien",
+          "soziale netzwerk",
+          "sozialen netzwerk",
+          "sozialer netzwerk",
+          "social media",
+          "facebook",
+          "instagram",
+          "tiktok"
+        ]
+      },
+      "b": {
+        "label": "Einsamkeit",
+        "en": [
+          "loneliness",
+          "lonely",
+          "perceived social isolation"
+        ],
+        "de": [
+          "einsam",
+          "wahrgenommene soziale isolation",
+          "gefühlte isolation"
+        ]
+      }
+    },
+    {
+      "id": "AB13",
+      "field": "Bildungsforschung",
+      "question": "Welchen Einfluss hat Feedback auf die Lernleistung?",
+      "a": {
+        "label": "Feedback",
+        "en": [
+          "feedback",
+          "feed back",
+          "formative comment"
+        ],
+        "de": [
+          "feedback",
+          "rückmeldung",
+          "leistungsrückmeld",
+          "lernkommentar"
+        ]
+      },
+      "b": {
+        "label": "Lernleistung",
+        "en": [
+          "learning outcome",
+          "learning gain",
+          "learning performance",
+          "academic performance",
+          "academic achievement",
+          "student achievement",
+          "student performance",
+          "educational achievement",
+          "test score",
+          "exam performance",
+          "learning achievement",
+          "learning effectiveness"
+        ],
+        "de": [
+          "lernleistung",
+          "lernerfolg",
+          "lernergebnis",
+          "lernzuwachs",
+          "schulleistung",
+          "schulische leistung",
+          "studienleistung",
+          "prüfungsleistung",
+          "testergebnis"
+        ]
+      }
+    },
+    {
+      "id": "AB14",
+      "field": "Arbeitsökonomie",
+      "question": "Wie wirken sich Mindestlöhne auf die Beschäftigung aus?",
+      "a": {
+        "label": "Mindestlohn",
+        "en": [
+          "minimum wage",
+          "minimum pay",
+          "wage floor",
+          "wage minima"
+        ],
+        "de": [
+          "mindestlohn",
+          "lohnuntergrenz",
+          "mindestentgelt"
+        ]
+      },
+      "b": {
+        "label": "Beschäftigung",
+        "en": [
+          "employment",
+          "job creation",
+          "job loss",
+          "labor demand",
+          "labour demand",
+          "job growth",
+          "hiring",
+          "job flows"
+        ],
+        "de": [
+          "beschäftig",
+          "erwerbstätig",
+          "arbeitslos",
+          "arbeitsnachfrage",
+          "arbeitsplätz",
+          "einstellungseffekt"
+        ]
+      }
+    },
+    {
+      "id": "AB15",
+      "field": "Organisationspsychologie",
+      "question": "Wie hängt die Arbeit im Homeoffice mit der Arbeitszufriedenheit zusammen?",
+      "a": {
+        "label": "Homeoffice",
+        "en": [
+          "telework",
+          "telecommut",
+          "remote work",
+          "working remotely",
+          "work from home",
+          "working from home",
+          "home based work",
+          "hybrid work"
+        ],
+        "de": [
+          "homeoffice",
+          "home office",
+          "telearbeit",
+          "heimarbeit",
+          "mobiles arbeiten",
+          "mobile arbeit",
+          "arbeit von zu hause",
+          "arbeit von zuhause",
+          "fernarbeit"
+        ]
+      },
+      "b": {
+        "label": "Arbeitszufriedenheit",
+        "en": [
+          "job satisfaction",
+          "work satisfaction",
+          "employee satisfaction",
+          "satisfaction at work",
+          "satisfaction with work",
+          "satisfaction with the job",
+          "workplace satisfaction"
+        ],
+        "de": [
+          "arbeitszufriedenheit",
+          "berufszufriedenheit",
+          "mitarbeiterzufriedenheit",
+          "jobzufriedenheit",
+          "zufriedenheit mit der arbeit",
+          "zufriedenheit am arbeitsplatz"
+        ]
+      }
+    },
+    {
+      "id": "AB16",
+      "field": "Politikwissenschaft",
+      "question": "Welche Folgen hat die Wahlpflicht für die Wahlbeteiligung?",
+      "a": {
+        "label": "Wahlpflicht",
+        "en": [
+          "compulsory voting",
+          "mandatory voting",
+          "obligatory voting",
+          "compulsory vote",
+          "voting obligation"
+        ],
+        "de": [
+          "wahlpflicht",
+          "pflichtwahl",
+          "obligatorische stimmabgabe",
+          "stimmpflicht"
+        ]
+      },
+      "b": {
+        "label": "Wahlbeteiligung",
+        "en": [
+          "turnout",
+          "turn out",
+          "electoral participation",
+          "voter participation",
+          "voting participation",
+          "nonvoting",
+          "abstention"
+        ],
+        "de": [
+          "wahlbeteiligung",
+          "stimmbeteiligung",
+          "nichtwähl",
+          "wahlenthaltung",
+          "wahlteilnahme"
+        ]
+      }
+    },
+    {
+      "id": "AB17",
+      "field": "Stadtsoziologie",
+      "question": "Welche Rolle spielt Gentrifizierung bei der Verdrängung von Bewohnern?",
+      "a": {
+        "label": "Gentrifizierung",
+        "en": [
+          "gentrif",
+          "neighbourhood upgrading",
+          "neighborhood upgrading"
+        ],
+        "de": [
+          "gentrif",
+          "quartiersaufwertung",
+          "wohnviertelaufwertung"
+        ]
+      },
+      "b": {
+        "label": "Verdrängung",
+        "en": [
+          "displac",
+          "residential mobility",
+          "forced move",
+          "eviction",
+          "out migration",
+          "outmigration"
+        ],
+        "de": [
+          "verdräng",
+          "verdraeng",
+          "wegzug",
+          "fortzug",
+          "zwangsumzug",
+          "zwangsräum",
+          "abwanderung"
+        ]
+      }
+    },
+    {
+      "id": "AB18",
+      "field": "Sprachwissenschaft",
+      "question": "Wie beeinflusst Zweisprachigkeit den Wortabruf?",
+      "a": {
+        "label": "Zweisprachigkeit",
+        "en": [
+          "bilingual",
+          "dual language",
+          "two languages",
+          "bilinguism"
+        ],
+        "de": [
+          "zweisprach",
+          "bilingual",
+          "zwei sprachen",
+          "zweitsprache",
+          "mehrsprach"
+        ]
+      },
+      "b": {
+        "label": "Wortabruf",
+        "en": [
+          "lexical access",
+          "lexical retrieval",
+          "word retrieval",
+          "word finding",
+          "word production",
+          "lexical selection",
+          "picture naming",
+          "word recall"
+        ],
+        "de": [
+          "wortabruf",
+          "wortfind",
+          "lexikalische zugriff",
+          "lexikalischen zugriff",
+          "lexikalischer zugriff",
+          "wortproduktion",
+          "bildbenenn",
+          "wortzugriff"
+        ]
+      }
+    },
+    {
+      "id": "AB19",
+      "field": "Geschichte",
+      "question": "Welche Rolle spielte der Buchdruck für die Reformation?",
+      "a": {
+        "label": "Buchdruck",
+        "en": [
+          "printing",
+          "print culture",
+          "print media",
+          "printed book",
+          "printed pamphlet",
+          "print revolution",
+          "movable type"
+        ],
+        "de": [
+          "buchdruck",
+          "druckerpresse",
+          "druckkunst",
+          "druckmedien",
+          "druckwesen",
+          "flugschrift",
+          "druckerzeugnis"
+        ]
+      },
+      "b": {
+        "label": "Reformation",
+        "en": [
+          "reformation",
+          "protestantism",
+          "protestant reform"
+        ],
+        "de": [
+          "reformation",
+          "reformatorisch",
+          "protestantismus"
+        ]
+      }
+    },
+    {
+      "id": "AB20",
+      "field": "Archäologie",
+      "question": "Wie lassen sich frühere Ernährungsweisen mithilfe von Isotopenanalysen rekonstruieren?",
+      "a": {
+        "label": "Isotopenanalyse",
+        "en": [
+          "isotop",
+          "δ13c",
+          "δ15n"
+        ],
+        "de": [
+          "isotop",
+          "δ13c",
+          "δ15n"
+        ]
+      },
+      "b": {
+        "label": "Ernährung",
+        "en": [
+          "diet",
+          "food consumption",
+          "foodways",
+          "subsistence",
+          "food intake",
+          "feeding habit"
+        ],
+        "de": [
+          "ernähr",
+          "nahrung",
+          "kostform",
+          "speiseplan",
+          "subsistenz",
+          "lebensmittelkonsum"
+        ]
+      }
+    },
+    {
+      "id": "AB21",
+      "field": "Maschinelles Lernen",
+      "question": "Wie lassen sich neuronale Netze durch Pruning verkleinern?",
+      "a": {
+        "label": "Pruning",
+        "en": [
+          "pruning",
+          "pruned",
+          "weight removal",
+          "neuron removal",
+          "channel removal"
+        ],
+        "de": [
+          "pruning",
+          "beschneid",
+          "ausdünn",
+          "neuronenentfernung"
+        ]
+      },
+      "b": {
+        "label": "Neuronale Netze",
+        "en": [
+          "neural net",
+          "convolutional net",
+          "deep network",
+          "deep learning",
+          "transformer model",
+          "cnns",
+          "dnns",
+          "large language model"
+        ],
+        "de": [
+          "neuronal",
+          "neuronennetz",
+          "faltungsnetz",
+          "tiefe netz",
+          "tiefen netz",
+          "große sprachmodell",
+          "großen sprachmodell"
+        ]
+      }
+    },
+    {
+      "id": "AB22",
+      "field": "Graphentheorie",
+      "question": "Welche Verfahren gibt es zum Färben planarer Graphen?",
+      "a": {
+        "label": "Planare Graphen",
+        "en": [
+          "planar graph",
+          "plane graph",
+          "planar map",
+          "planar triangulation",
+          "plane triangulation",
+          "planar bipartite graph",
+          "planar multigraph"
+        ],
+        "de": [
+          "planare graph",
+          "planaren graph",
+          "planarer graph",
+          "ebene graph",
+          "ebenen graph",
+          "ebener graph",
+          "planare triangulier",
+          "planaren triangulier"
+        ]
+      },
+      "b": {
+        "label": "Färbung",
+        "en": [
+          "coloring",
+          "colouring",
+          "colorab",
+          "colourab",
+          "chromatic number",
+          "chromatic index",
+          "color theorem",
+          "colour theorem",
+          "list chromatic"
+        ],
+        "de": [
+          "färb",
+          "faerb",
+          "chromatische zahl",
+          "chromatischen zahl",
+          "chromatischer index",
+          "chromatischen index"
+        ]
+      }
+    },
+    {
+      "id": "AB23",
+      "field": "Verkehrsforschung",
+      "question": "Wie beeinflussen Radwege das Unfallrisiko?",
+      "a": {
+        "label": "Radwege",
+        "en": [
+          "cycle track",
+          "bike lane",
+          "cycle lane",
+          "bike path",
+          "cycle path",
+          "bikeway",
+          "cycling infrastructure",
+          "bicycle infrastructure",
+          "cycleway"
+        ],
+        "de": [
+          "radweg",
+          "radfahrstreifen",
+          "radverkehrsanlag",
+          "radinfrastruktur",
+          "radverkehrsinfrastruktur",
+          "radspur"
+        ]
+      },
+      "b": {
+        "label": "Unfallrisiko",
+        "en": [
+          "crash",
+          "accident",
+          "collision",
+          "traffic safety",
+          "road safety",
+          "cycling safety",
+          "cyclist safety",
+          "bicycle safety",
+          "injury risk"
+        ],
+        "de": [
+          "unfall",
+          "kollision",
+          "verkehrssicherheit",
+          "verletzungsrisiko"
+        ]
+      }
+    },
+    {
+      "id": "AB24",
+      "field": "Datenschutzrecht",
+      "question": "Welche Fragen zum Datenschutz wirft die Gesichtserkennung auf?",
+      "a": {
+        "label": "Gesichtserkennung",
+        "en": [
+          "facial recognition",
+          "face recognition",
+          "face identification",
+          "facial identification",
+          "face matching",
+          "facial matching"
+        ],
+        "de": [
+          "gesichtserkenn",
+          "gesichtsidentifik",
+          "gesichtsabgleich",
+          "gesichtserfass"
+        ]
+      },
+      "b": {
+        "label": "Datenschutz",
+        "en": [
+          "privacy",
+          "data protection",
+          "personal data",
+          "gdpr",
+          "informational self determination"
+        ],
+        "de": [
+          "datenschutz",
+          "privatsphäre",
+          "personenbezogene daten",
+          "personenbezogener daten",
+          "dsgvo",
+          "ds gvo",
+          "informationelle selbstbestimmung"
+        ]
+      }
+    }
+  ]
+}
