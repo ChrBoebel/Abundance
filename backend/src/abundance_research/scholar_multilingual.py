@@ -59,14 +59,21 @@ def digest(path: Path) -> str:
 
 def verify_files(directory: Path, *, download: bool = False) -> None:
     """Validate tokenizer and weights before loading either artifact."""
-    for name, expected in FILES.items():
+    verify_artifacts(directory, REPOSITORY, FILES, download=download)
+
+
+def verify_artifacts(
+    directory: Path, repository: str, files: dict[str, str], *, download: bool = False
+) -> None:
+    """Verify a pinned model bundle, publishing missing artifacts only on opt-in."""
+    for name, expected in files.items():
         path = directory / name
         if not path.is_file() and download:
-            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory(dir=directory) as temp:
-                staged = Path(temp, name)
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+                staged = Path(temp, path.name)
                 with (
-                    urlopen(f"{REPOSITORY}/{name}", timeout=90) as response,
+                    urlopen(f"{repository}/{name}", timeout=90) as response,
                     staged.open("wb") as out,
                 ):
                     shutil.copyfileobj(response, out)

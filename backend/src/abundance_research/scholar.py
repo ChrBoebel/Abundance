@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import re
 import sqlite3
 import sys
@@ -20,6 +21,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from .scholar_index import build, corpus, filter_data, generation
 from .scholar_multilingual import ARRAY, NeuralIndex
+from .scholar_translation import Translator, model_directory
 from .scholar_vectors import Vectors
 
 Method = Literal["lexical", "hybrid", "semantic"]
@@ -96,6 +98,16 @@ class Scholar:
             except (OSError, ImportError, ValueError, RuntimeError):
                 logging.getLogger(__name__).warning(
                     "Multilingual search unavailable. Check model files and dependencies."
+                )
+
+        self.translator: Translator | None = None
+        if self.neural is not None and os.getenv("SCHOLAR_QUERY_TRANSLATION") == "1":
+            try:
+                self.translator = Translator(model_directory())
+            except Exception:
+                # The optional runtime can also throw native inference errors.
+                logging.getLogger(__name__).warning(
+                    "Query translation unavailable. Check model files and dependencies."
                 )
 
     def connect(self) -> sqlite3.Connection:
@@ -272,6 +284,7 @@ def scholar_router(data: Path) -> APIRouter:
     router = APIRouter(prefix="/api/v1/scholar", tags=["scholar"])
     lock = Lock()
     slots = BoundedSemaphore(4)
+    translation_slots = BoundedSemaphore(2)
     version = ""
     index: Scholar | None = None
 
@@ -299,7 +312,16 @@ def scholar_router(data: Path) -> APIRouter:
         limit: int = Query(20, ge=1, le=50),
         method: Method = "hybrid",
         profile: bool = False,
+        translate: Literal["de-en"] | None = None,
     ) -> dict[str, Any]:
+        if translate and (
+            method != "semantic"
+            or not _terms(q)
+            or _doi(q.strip())
+            or _WORK.fullmatch(q.strip())
+            or _query_terms(q, "lexical")[1]
+        ):
+            raise HTTPException(422, "Translation requires a semantic text query")
         # A DOI is a single exact lookup even if its URL contains many tokens.
         if method != "semantic" and _doi(q.strip()) is None:
             terms, _ = _query_terms(q, method)
@@ -311,9 +333,27 @@ def scholar_router(data: Path) -> APIRouter:
             service = current()
             if method == "semantic" and service.neural is None:
                 raise HTTPException(503, "Semantic index unavailable")
-            return service.search(
+            if translate:
+                if service.translator is None:
+                    raise HTTPException(503, "Query translation unavailable")
+                if not translation_slots.acquire(blocking=False):
+                    raise HTTPException(503, "Translation busy")
+                try:
+                    q = service.translator.translate(q)
+                except ValueError:
+                    raise HTTPException(
+                        422, "Could not translate this question"
+                    ) from None
+                except Exception:
+                    raise HTTPException(503, "Query translation unavailable") from None
+                finally:
+                    translation_slots.release()
+            result = service.search(
                 q, field, since, oa, sort, offset, limit, method, profile
             )
+            if translate:
+                result["translatedQuery"] = q
+            return result
         finally:
             slots.release()
 
@@ -327,6 +367,7 @@ def scholar_router(data: Path) -> APIRouter:
             return {
                 **service.statistics,
                 "semanticAvailable": service.neural is not None,
+                "translationAvailable": service.translator is not None,
             }
         finally:
             slots.release()

@@ -17,16 +17,26 @@ from abundance_research.scholar_multilingual import digest
 QUESTIONS = Path(__file__).with_name("scholar_de.json")
 
 
-def evaluate(index: Scholar, method: Method, *, details: bool = False) -> dict:
+def evaluate(
+    index: Scholar, method: Method, *, details: bool = False, translate: bool = False
+) -> dict:
     """Compare top five works with the known target IDs for each query."""
     rows = []
     for case in json.loads(QUESTIONS.read_text("utf-8")):
-        result = index.search(q=case["query"], limit=5, method=method)
+        query = case["query"]
+        if translate:
+            if not index.translator or method != "semantic":
+                raise ValueError(
+                    "Translated evaluation needs E5 and a local translator"
+                )
+            query = index.translator.translate(query)
+        result = index.search(q=query, limit=5, method=method)
         titles = [paper["id"] for paper in result["items"]]
         recall, ndcg = metrics(titles, set(case["targets"]), 5)
         rows.append(
             {
                 "query": case["query"],
+                **({"translatedQuery": query} if translate else {}),
                 "top5": titles,
                 "targets": case["targets"],
                 "recall": recall,
@@ -64,6 +74,10 @@ def main() -> None:
         "sha256": digest(args.corpus),
         **{method: evaluate(index, method, details=args.details) for method in methods},
     }
+    if index.translator is not None:
+        output["translated"] = evaluate(
+            index, "semantic", details=args.details, translate=True
+        )
     sys.stdout.write(json.dumps(output, indent=2, ensure_ascii=False) + "\n")
 
 

@@ -46,6 +46,7 @@ The three public GET routes return JSON and share four concurrent search slots p
 | `sort` | `relevance` by default, or descending `year` or `citations`. Blank queries default to descending citation count. |
 | `offset`, `limit` | Offset 0–10,000, page size 1–50. Defaults are 0 and 20. |
 | `method` | `hybrid` by default, `lexical` or `semantic`. The latter requires a built multilingual index and otherwise returns HTTP 503. |
+| `translate` | Optional `de-en` for a semantic text query when local translation is enabled. Returns the actual English input as `translatedQuery`. Unsupported modes, identifiers and quoted phrases return 422. |
 | `profile` | Set to `true` for field and year counts and the number marked open access across the filtered result set, independent of pagination. |
 
 The response includes the current page in `items`, the filtered match count in `total`, the full collection count in `size`, the list of available `fields` and the selected `method`. Each item follows the [record format](dataset.md#record-format).
@@ -56,7 +57,7 @@ Pass a local work ID of up to 80 characters. An unknown ID returns HTTP 404. The
 
 `GET /api/v1/scholar/stats`
 
-Returns the exact index size, counts with a DOI or open-access flag, locally resolved edge count, per-field and per-year histograms and `semanticAvailable`. The Next.js route `/api/scholar?stats=1` exposes the same data. The BFF strips long reference lists from neighboring papers and result rows, preserving them on the selected graph record.
+Returns the exact index size, counts with a DOI or open-access flag, locally resolved edge count, per-field and per-year histograms, `semanticAvailable` and `translationAvailable`. The Next.js route `/api/scholar?stats=1` exposes the same data. The BFF strips long reference lists from neighboring papers and result rows, preserving them on the selected graph record.
 
 ## Identifiers and phrases
 
@@ -90,6 +91,64 @@ python scholar_server.py
 The tokenizer prefixes questions with `query: ` and titles with `passage: `, truncating each to 80 tokens. Masked pooling and L2 normalization produce 384-dimensional vectors. The builder keeps reusable blocks of 4,096 titles and publishes the completed matrix atomically. For 603,095 works, the final float32 matrix uses 926 MB and the block cache about as much again. The ordinary SQLite and LSA index uses another 1.6 GB. Leave space for staged output during rebuilds.
 
 The server computes exact cosine similarity against the memory-mapped matrix. It retains up to 100 filtered neighbors with positive similarity. Exact DOI and work-ID lookups bypass nearest-neighbor scoring. A positive cosine can still be irrelevant. Counts and profiles in this mode describe the capped shortlist. In the UI, a full question on the start page can preselect KI-Suche when available. Explicit choices take precedence. Crossref is a separate external service.
+
+## Local German query translation
+
+For a separate English search, Abundance can translate a German question with
+[MarianMT](https://huggingface.co/Helsinki-NLP/opus-mt-de-en). The
+[translator](../backend/src/abundance_research/scholar_translation.py) uses a
+[pinned ONNX conversion](https://huggingface.co/Xenova/opus-mt-de-en/tree/399dfd68706739fffd503f876093e455ae268a06)
+with a quantized encoder and merged decoder, the two SentencePiece files
+and their shared vocabulary. These five files total about 109 MB. They stay
+outside Git. Prepare the E5 index first, then run from `backend/`.
+
+```bash
+python -m pip install -e ".[multilingual,translation]"
+python -m abundance_research.scholar_translation --download
+export SCHOLAR_QUERY_TRANSLATION=1
+python -m evals.multilingual_retrieval --corpus data/extended.jsonl --details
+python scholar_server.py
+```
+
+Omit `--corpus data/extended.jsonl` for the bundled sample. The installer and
+runtime check all five SHA-256 digests. Only `--download` contacts the model
+repository. Set `SCHOLAR_TRANSLATION_DIR` to change the weight location.
+The HTTP server needs both a prepared E5 index and the explicit environment
+flag. A missing or corrupt translator leaves the original search available.
+
+```bash
+curl -G 'http://127.0.0.1:8000/api/v1/scholar/search' \
+  --data-urlencode 'q=Wie funktionieren große Sprachmodelle?' \
+  -d 'method=semantic' -d 'translate=de-en' -d 'limit=5'
+```
+
+The example returned “How do large language models work?” in the local test.
+Each worker permits two translations within its four search slots. Decoding
+uses one CPU thread and keeps attention state local to a single request.
+The model accepts at most 80 source tokens including the end marker and
+takes at most 64 decoding steps. It rejects incomplete translations. A
+failure leaves the German question available for a separate search.
+
+### Fixed-target test
+
+The [evaluation](../backend/evals/multilingual_retrieval.py) compares separate
+queries against the same indexed titles. The 26 German questions and their
+target IDs predate the translation experiment. All 41 target IDs are present
+in both collections.
+
+| Index | Query supplied to E5 | Hit@5 | Recall@5 | nDCG@5 |
+| --- | --- | ---: | ---: | ---: |
+| 1,008 | German | 24/26 | 0.9103 | 0.8773 |
+| 1,008 | Machine-translated English | 25/26 | 0.9423 | 0.9095 |
+| 603,095 | German | 9/26 | 0.2628 | 0.2037 |
+| 603,095 | Machine-translated English | 13/26 | 0.3718 | 0.2461 |
+
+On the large index, English gained six queries and lost two relative to
+German. An English search can distort technical terms. For example, the
+translator rendered *Selbstwirksamkeit* as “self - effectiveness” instead of
+the established *self-efficacy*. The original remains useful. These are
+single-pass measurements with sparse reference labels. Combined reading
+lists use more than one query and need a separate evaluation.
 
 ## Reproduce the evaluation
 
