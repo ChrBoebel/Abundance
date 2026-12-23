@@ -44,6 +44,12 @@ Link percentages use all outbound reference IDs as the denominator, before the [
 
 The default API run received 192,000 records, excluded five incomplete or invalid records and found no duplicate IDs or DOIs. The 313,039,365-byte JSONL file had SHA-256 `823e060c7e047cf64f40266b130044679858822393087ddb11fc06702821c91a`. The 709,124,675-byte extended export had SHA-256 `042d94da4b23a7c3dc450c6f60d3149e2c412273e572181de86af10dca006d9b`. Updating the live API base can change both results.
 
+The [field-level audit](field-coverage.md) breaks down these counts by field,
+publication window and DOI status. **38.41%** of local citations cross field
+boundaries. Works without a DOI have higher isolation rates in all 78
+field and time groups. See the [aggregate CSV](quality/field-coverage.csv)
+for exact counts and denominators.
+
 ### Blind spots in search
 
 - **Recent work.** Publications from 2026 represent 3.42% of the API import's 2024–2026 window. The extended export raises this share to 18.66%. Median global citation counts by window, oldest first, change from 1,799, 440 and 112 to 27, 19 and 7. A ranking that favors highly cited works can still bury recent papers.
