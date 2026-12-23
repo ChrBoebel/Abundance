@@ -1,0 +1,106 @@
+[
+  {
+    "query": "Welche Berichte geben einen Überblick über die weltweite Ernährungssicherheit und die Ernährungslage?",
+    "targets": ["W3188465708", "W4400915542"]
+  },
+  {
+    "query": "Welche Rolle spielen Sprechakte in der Sprachphilosophie?",
+    "targets": ["W4235073904"]
+  },
+  {
+    "query": "Wie lassen sich unterschiedliche Arten von Messdaten aus einzelnen Zellen gemeinsam auswerten?",
+    "targets": ["W3164692211"]
+  },
+  {
+    "query": "Welche Strategien gibt es für den Einsatz künstlicher Intelligenz im Marketing?",
+    "targets": ["W3094793347", "W4394605410", "W4405400150"]
+  },
+  {
+    "query": "Welche Verfahren eignen sich, um aus Biomasse Kraftstoffe oder andere Chemikalien zu gewinnen?",
+    "targets": ["W2120446525", "W1998321859"]
+  },
+  {
+    "query": "Wie funktioniert die Photokatalyse und welche Reaktionen lassen sich damit auslösen?",
+    "targets": ["W4400212341", "W4390539886"]
+  },
+  {
+    "query": "Wie funktioniert die Optimierung mit einem Partikelschwarm?",
+    "targets": ["W2152195021"]
+  },
+  {
+    "query": "Welche methodischen Empfehlungen gibt es für die Durchführung eines Scoping-Reviews?",
+    "targets": ["W3092419658", "W7239204963"]
+  },
+  {
+    "query": "Wie hängt das Mikrobiom im Mund mit der Gesundheit des gesamten Körpers zusammen?",
+    "targets": ["W4401993055"]
+  },
+  {
+    "query": "Wie lässt sich das Wetter weltweit für die kommenden Tage mit maschinellem Lernen vorhersagen?",
+    "targets": ["W4388654737", "W4383218913"]
+  },
+  {
+    "query": "Welche Auswirkungen könnten große Sprachmodelle auf den Arbeitsmarkt haben?",
+    "targets": ["W4399848789"]
+  },
+  {
+    "query": "Wie wird grüner Wasserstoff durch alkalische Wasserelektrolyse erzeugt?",
+    "targets": ["W4391693949"]
+  },
+  {
+    "query": "Was zeichnet einen digitalen Zwilling aus und welche Technologien ermöglichen ihn?",
+    "targets": ["W3012041784", "W2982936646"]
+  },
+  {
+    "query": "Welche Untersuchungen gibt es zu Mikroplastik in menschlichen Organen?",
+    "targets": ["W3109968655", "W4407087473"]
+  },
+  {
+    "query": "Welche Übersichtsarbeiten und Leitlinien befassen sich mit der Vorbeugung von Stürzen im Alter?",
+    "targets": ["W4298086991", "W4393234617", "W4399113648"]
+  },
+  {
+    "query": "Welche Rolle spielen dendritische Zellen bei der Steuerung der Immunantwort?",
+    "targets": ["W1661544713"]
+  },
+  {
+    "query": "Wie lassen sich Hydrogele gleichzeitig fest und zäh machen?",
+    "targets": ["W4396694120"]
+  },
+  {
+    "query": "Wie kann man mit der Lasso-Methode Variablen für ein Regressionsmodell auswählen?",
+    "targets": ["W2135046866"]
+  },
+  {
+    "query": "Welche Arbeiten untersuchen die Ursachen und Risiken von Antibiotikaresistenzen?",
+    "targets": ["W2189116376"]
+  },
+  {
+    "query": "Welche Rolle spielen Entzündungsprozesse im Gehirn bei der Alzheimer-Krankheit?",
+    "targets": ["W3111509171", "W4405187546"]
+  },
+  {
+    "query": "Wie kann die Pflege dazu beitragen, gesundheitliche Chancengleichheit zu erreichen?",
+    "targets": ["W3201207281"]
+  },
+  {
+    "query": "Wie lässt sich die Freisetzung von Wirkstoffen aus Arzneimitteln kontrollieren?",
+    "targets": ["W3203381395", "W44078951"]
+  },
+  {
+    "query": "Wie lassen sich kosmologische Parameter durch Messungen baryonischer akustischer Oszillationen eingrenzen?",
+    "targets": ["W4394029306", "W4410636511"]
+  },
+  {
+    "query": "Welche Rolle spielt die Selbstwirksamkeit dabei, das eigene Verhalten zu ändern?",
+    "targets": ["W2134049139"]
+  },
+  {
+    "query": "Welche Ansätze der qualitativen Inhaltsanalyse gibt es?",
+    "targets": ["W2142225512"]
+  },
+  {
+    "query": "Welche Leitfäden beschreiben die Haltung und Versorgung von Versuchstieren?",
+    "targets": ["W2955504961", "W4300904188"]
+  }
+]
