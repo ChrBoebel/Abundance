@@ -1,0 +1,283 @@
+"""Verify an OpenAlex export against its manifest and report search coverage offline."""
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import median
+from typing import Any, BinaryIO
+from urllib.parse import quote
+
+SAMPLE = Path(__file__).resolve().parents[1] / "data/sample.jsonl"
+WINDOWS = ("1800-2019", "2020-2023", "2024-2026")
+WORK_ID = re.compile(r"W[0-9]+")
+KEYS = set(
+    "id title authors year venue doi url citations field references openAccess source keywords".split()
+)
+
+
+def _validate(work: dict[str, Any]) -> None:
+    if not isinstance(work, dict) or work.keys() != KEYS:
+        raise ValueError("unexpected record schema")
+    key, doi, year = work["id"], work["doi"], work["year"]
+    if not isinstance(key, str) or not WORK_ID.fullmatch(key):
+        raise ValueError("invalid work ID")
+    if type(year) is not int or not 1800 <= year <= 2026:
+        raise ValueError("year outside import windows")
+    if not isinstance(doi, str) or (
+        doi and (doi != doi.lower() or not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi))
+    ):
+        raise ValueError("invalid normalized DOI")
+    url = (
+        "https://doi.org/" + quote(doi, safe="/:;()")
+        if doi
+        else f"https://openalex.org/{key}"
+    )
+    if work["url"] != url or work["source"] != "OpenAlex":
+        raise ValueError("inconsistent source or URL")
+    for name in ("title", "field", "venue"):
+        value = work[name]
+        if name == "venue" and value == "":
+            continue
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"invalid {name}")
+    for name in ("authors", "keywords"):
+        values = work[name]
+        if not isinstance(values, list) or not all(
+            isinstance(v, str) and v.strip() for v in values
+        ):
+            raise ValueError(f"invalid {name}")
+    cites, oa = work["citations"], work["openAccess"]
+    if cites is not None and (type(cites) is not int or cites < 0):
+        raise ValueError("invalid citation count")
+    if oa is not None and not isinstance(oa, bool):
+        raise ValueError("invalid openAccess flag")
+    refs = work["references"]
+    if (
+        not isinstance(refs, list)
+        or not all(isinstance(r, str) and WORK_ID.fullmatch(r) for r in refs)
+        or key in refs
+        or len(set(refs)) != len(refs)
+    ):
+        raise ValueError("invalid, self or duplicate reference")
+
+
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return result
+
+
+def _scan(stream: BinaryIO, base: tuple[int, str] | None) -> tuple[set[str], str]:
+    ids: set[str] = set()
+    dois: set[str] = set()
+    digest = hashlib.sha256()
+    for number, line in enumerate(stream, 1):
+        digest.update(line)
+        try:
+            if base and number == base[0] and digest.hexdigest() != base[1]:
+                raise ValueError("snapshot base SHA-256 mismatch")
+            work = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_keys)
+            _validate(work)
+            if work["id"] in ids:
+                raise ValueError("duplicate work ID")
+            ids.add(work["id"])
+            if doi := work["doi"]:
+                if doi in dois:
+                    raise ValueError("duplicate DOI")
+                dois.add(doi)
+        except ValueError as exc:
+            raise ValueError(f"line {number}: {exc}") from exc
+    if not ids:
+        raise ValueError("empty corpus")
+    return ids, digest.hexdigest()
+
+
+def _profile(stream: BinaryIO, ids: set[str]) -> dict[str, Any]:
+    totals: Counter[str] = Counter()
+    years: Counter[str] = Counter()
+    by_field: dict[str, Counter[str]] = defaultdict(Counter)
+    by_doi: dict[str, Counter[str]] = defaultdict(Counter)
+    by_window = {w: Counter[str]() for w in WINDOWS}
+    fields = {w: Counter[str]() for w in WINDOWS}
+    citations: dict[str, list[int]] = defaultdict(list)
+    titles: Counter[tuple[str, int]] = Counter()
+    incoming: set[str] = set()
+    outgoing: set[str] = set()
+    for line in stream:
+        row = json.loads(line)
+        year, field = row["year"], row["field"]
+        window = (
+            WINDOWS[0] if year <= 2019 else WINDOWS[1] if year <= 2023 else WINDOWS[2]
+        )
+        years[str(year)] += 1
+        fields[window][field] += 1
+        titles[row["title"].casefold(), year] += 1
+        if row["citations"] is not None:
+            citations[window].append(row["citations"])
+        targets = ids.intersection(row["references"])
+        if targets:
+            incoming.update(targets)
+            outgoing.add(row["id"])
+        counts = {
+            "works": 1,
+            "with_doi": bool(row["doi"]),
+            "open_access": row["openAccess"] is True,
+            "unknown_access": row["openAccess"] is None,
+            "unknown_citations": row["citations"] is None,
+            "uncited": row["citations"] == 0,
+            "without_authors": not row["authors"],
+            "without_venue": not row["venue"],
+            "without_keywords": not row["keywords"],
+            "without_references": not row["references"],
+            "only_external_references": bool(row["references"]) and not targets,
+            "references": len(row["references"]),
+            "local_links": len(targets),
+            "with_local_references": bool(targets),
+        }
+        doi_group = "present" if row["doi"] else "absent"
+        for group in (totals, by_field[field], by_window[window], by_doi[doi_group]):
+            for name, count in counts.items():
+                group[name] += count
+
+    return {
+        "totals": totals,
+        "years": years,
+        "by_field": by_field,
+        "by_doi": by_doi,
+        "by_window": {
+            w: {
+                **by_window[w],
+                "fields": fields[w],
+                "median_citations": median(citations[w]) if citations[w] else None,
+            }
+            for w in WINDOWS
+        },
+        "locally_cited": len(incoming),
+        "isolated": len(ids - incoming - outgoing),
+        "works_sharing_title_and_year": sum(n for n in titles.values() if n > 1),
+    }
+
+
+def _snapshot_base(manifest: dict[str, Any]) -> tuple[int, str]:
+    """Reconcile the supplement counts and identify the original export prefix."""
+    try:
+        snapshot, totals = manifest["snapshot"], manifest["totals"]
+        keys = ("added", "filtered", "duplicates", "invalid")
+        for part in snapshot["shards"]:
+            if part["received"] != sum(part[k] for k in keys):
+                raise ValueError("snapshot mismatch: input rows")
+        for key in keys:
+            if totals[key] != sum(part[key] for part in snapshot["shards"]):
+                raise ValueError(f"snapshot mismatch: {key}")
+        for key in ("types", "languages"):
+            if totals["added"] != sum(snapshot[key].values()):
+                raise ValueError(f"snapshot mismatch: {key}")
+        if not 0 < totals["added"] < totals["works"]:
+            raise ValueError("invalid number of snapshot additions")
+        return totals["works"] - totals["added"], manifest["base"]["sha256"]
+    except (KeyError, AttributeError, TypeError) as exc:
+        raise ValueError("invalid snapshot provenance") from exc
+
+
+def audit(path: Path) -> dict[str, Any]:
+    """Validate both artifacts, resolving forward links without storing every edge."""
+    manifest = json.loads(
+        path.with_suffix(".manifest.json").read_text("utf-8"),
+        object_pairs_hook=_unique_keys,
+    )
+    if not isinstance(manifest, dict):
+        raise ValueError("invalid manifest")
+    base = _snapshot_base(manifest) if path.name == "extended.jsonl" else None
+    with path.open("rb") as stream:
+        ids, digest = _scan(stream, base)
+        stream.seek(0)
+        report = _profile(stream, ids)
+
+    expected = {
+        "schema_version": 1,
+        "source": "https://api.openalex.org/works",
+        "license": "CC0-1.0",
+        "file": path.name,
+        "sha256": digest,
+        "years": report["years"],
+        "fields": {k: v["works"] for k, v in report["by_field"].items()},
+    }
+    if path.name in ("sample.jsonl", "works.jsonl", "extended.jsonl"):
+        expected["sample"] = path.name == "sample.jsonl"
+    if path.name == "extended.jsonl":
+        expected["source"] = "https://openalex.org/"
+    for key, value in expected.items():
+        if manifest.get(key) != value:
+            raise ValueError(f"manifest mismatch: {key}")
+    totals = manifest.get("totals")
+    if not isinstance(totals, dict) or any(
+        type(n) is not int or n < 0 for n in totals.values()
+    ):
+        raise ValueError("invalid manifest totals")
+    for key in (
+        "works",
+        "with_doi",
+        "open_access",
+        "references",
+        "without_authors",
+        "without_venue",
+        "without_references",
+    ):
+        if totals.get(key) != report["totals"][key]:
+            raise ValueError(f"manifest mismatch: totals.{key}")
+    accounted = sum(
+        totals.get(k, 0)
+        for k in ("works", "duplicates", "invalid", "outside_sample", "filtered")
+    )
+    if totals.get("received") != accounted:
+        raise ValueError("manifest mismatch: totals.received")
+    return {"file": path.name, "sha256": digest, **report}
+
+
+def main() -> None:
+    """Emit deterministic JSON and fail CI on drift or a coverage regression."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "path",
+        nargs="?",
+        type=Path,
+        default=SAMPLE,
+        help="JSONL export beside its manifest (default: sample.jsonl)",
+    )
+    parser.add_argument(
+        "--min-works", type=int, default=1, help="Minimum number of distinct works"
+    )
+    parser.add_argument(
+        "--min-local-links",
+        type=int,
+        default=0,
+        help="Minimum directed links with both endpoints in this export",
+    )
+    args = parser.parse_args()
+    if args.min_works < 0 or args.min_local_links < 0:
+        parser.error("minimum counts must be nonnegative")
+    try:
+        report = audit(args.path)
+        for window, data in report["by_window"].items():
+            if len(data["fields"]) != 26 or len(report["by_field"]) != 26:
+                raise ValueError(f"expected all 26 fields in {window}")
+        for key, minimum in (
+            ("works", args.min_works),
+            ("local_links", args.min_local_links),
+        ):
+            actual = report["totals"][key]
+            if actual < minimum:
+                raise ValueError(f"{key}: {actual} below minimum {minimum}")
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"{args.path}: {exc}\n")
+    json.dump(report, sys.stdout, sort_keys=True, indent=2)
+    sys.stdout.write("\n")
+
+
+if __name__ == "__main__":
+    main()

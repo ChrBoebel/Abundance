@@ -1,0 +1,7 @@
+/.openalex*/
+/works.jsonl
+/works.manifest.json
+/extended.jsonl
+/extended.manifest.json
+/*.tmp
+/*.partial
