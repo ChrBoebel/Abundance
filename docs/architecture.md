@@ -34,7 +34,7 @@ bound work per process. Memory-mapped arrays share file-backed pages. Exact
 work-ID and DOI lookups bypass fuzzy ranking. The result profile is calculated
 before pagination. Counts for semantic search describe up to 100 candidates.
 
-If the backend is offline, the frontend can serve a labeled 253-work selection.
+If the backend is offline, the frontend can serve a labeled 1,008-work selection.
 It cannot provide multilingual ranking or a new saved-search comparison.
 A local PDF stays in memory in the browser. The evidence matrix groups the
 reader's own notes using matching claims and metrics. The application never

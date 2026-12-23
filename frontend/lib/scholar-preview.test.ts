@@ -44,3 +44,12 @@ it('resolves percent-encoded DOI paths without double decoding literal percent s
   expect(previewMatcher(work.doi)(work)).toBe(true)
   expect(previewMatcher('https://doi.org/10.1234/%ax')(work)).toBe(false)
 })
+
+it('ships the complete sample and every local edge with no dangling targets', () => {
+  const keys = new Set(sample.map((p) => p.id))
+  expect(keys.size).toBe(1008)
+  const refs = sample.flatMap((p) => p.references)
+  expect(refs).toHaveLength(1600)
+  expect(refs.every((id) => keys.has(id))).toBe(true)
+  expect(new Set(sample.map((p) => p.field)).size).toBe(26)
+})

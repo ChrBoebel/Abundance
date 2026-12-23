@@ -15,7 +15,7 @@ npm run dev
 Open [localhost:4290](http://localhost:4290/). The server first looks for a
 [local catalog](../backend/README.md#local-catalog) at the configured backend
 URL. Without a running catalog, the application clearly labels its bundled
-253-work selection. The fallback matches all input terms as substrings.
+1,008-work selection. The fallback matches all input terms as substrings.
 It supports local library and citation browsing. Semantic search and saved
 search monitoring require a compatible backend.
 

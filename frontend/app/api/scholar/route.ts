@@ -4,6 +4,7 @@ import sample from '@/lib/sample.json'
 import { previewMatcher } from '@/lib/scholar-preview'
 
 const works: Paper[] = sample
+const byCitations = (a: Paper, b: Paper) => (b.citations ?? 0) - (a.citations ?? 0)
 const fields = [...new Set(works.map((w) => w.field))].sort()
 function previewStats(records = works): CatalogStats {
   const counts = (key: 'year' | 'field') => {
@@ -29,6 +30,9 @@ export async function GET(request: Request) {
   const stats = p.has('stats')
   if (id && !/^W\d{1,20}$/.test(id)) return new Response(null, { status: 400 })
   const query = readQuery(p)
+  const translate = p.get('translate')
+  if (translate !== null && (translate !== 'de-en' || query.method !== 'semantic' || id || stats))
+    return new Response(null, { status: 400 })
   const limit = 12
   const offset = Number(p.get('offset') || 0)
   if (
@@ -48,6 +52,7 @@ export async function GET(request: Request) {
         offset: String(offset),
         limit: String(limit),
         profile: 'true',
+        ...(translate ? { translate } : {}),
         ...(query.oa ? { oa: 'true' } : {}),
         ...(query.since ? { since: query.since } : {}),
         ...(query.field ? { field: query.field } : {}),
@@ -80,12 +85,16 @@ export async function GET(request: Request) {
   if (id) {
     const paper = works.find((w) => w.id === id)
     if (!paper) return new Response(null, { status: 404 })
+    const references = works.filter((w) => paper.references.includes(w.id)).sort(byCitations)
+    const citedBy = works.filter((w) => w.references.includes(id)).sort(byCitations)
     return Response.json({
       paper,
       preview: true,
-      references: works.filter((w) => paper.references.includes(w.id)),
-      citedBy: works.filter((w) => w.references.includes(id)),
-      related: works.filter((w) => w.id !== id && w.field === paper.field),
+      referenceCount: references.length,
+      citedByCount: citedBy.length,
+      references: references.slice(0, 40),
+      citedBy: citedBy.slice(0, 40),
+      related: works.filter((w) => w.id !== id && w.field === paper.field).slice(0, 10),
     })
   }
   const match = previewMatcher(query.q)
@@ -96,7 +105,13 @@ export async function GET(request: Request) {
       w.year >= Number(query.since) &&
       match(w),
   )
-  matches.sort((a, b) => (query.sort === 'year' ? b.year - a.year : (b.citations ?? 0) - (a.citations ?? 0)))
+  const phrase = query.q.toLowerCase().trim()
+  const exact = (work: Paper) => Number(work.title.toLowerCase().trim() === phrase)
+  matches.sort((a, b) => {
+    if (query.sort === 'year') return b.year - a.year || byCitations(a, b)
+    if (query.sort === 'relevance' && phrase) return exact(b) - exact(a) || byCitations(a, b)
+    return byCitations(a, b)
+  })
   return Response.json({
     items: matches.slice(offset, offset + limit),
     size: works.length,

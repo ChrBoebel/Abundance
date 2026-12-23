@@ -18,11 +18,11 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:4290](http://localhost:4290/). The standalone frontend includes a
-253-work selection, the recorded search comparison and three editorial reports.
+Open [localhost:4290](http://localhost:4290/). The standalone frontend includes the full
+1,008-work sample, the recorded search comparison and three editorial reports.
 No login, API keys or paid model calls are required.
 
-For a **1,008-work index** with BM25, hybrid ranking and local citation traversal,
+For **indexed search** over the same sample with BM25 and hybrid ranking,
 run `docker compose -f compose.demo.yml up --build` from the repository root
 instead. The [Python catalog](backend/README.md#local-catalog) also runs without
 Docker alongside the frontend. The screenshot shows the optional local

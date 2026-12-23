@@ -1,15 +1,10 @@
-// A small standalone fallback, also used to test the reader without FastAPI.
+// Keep every bundled work but resolve references to local IDs only.
+// The Next.js route imports this artifact exclusively on the server.
 import { readFileSync, writeFileSync } from 'node:fs'
-const fields = new Map()
 const works = readFileSync('../backend/data/sample.jsonl', 'utf8')
   .trim()
   .split('\n')
   .map((line) => JSON.parse(line))
-  .filter((work) => {
-    const count = fields.get(work.field) || 0
-    fields.set(work.field, count + 1)
-    return count % 4 === 1 || work.id === 'W2064675550'
-  })
 const ids = new Set(works.map((w) => w.id))
 writeFileSync(
   'lib/sample.json',

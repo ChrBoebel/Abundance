@@ -21,6 +21,7 @@ export type Result = {
   size: number
   fields: string[]
   method: string
+  translatedQuery?: string
   semanticAvailable?: boolean
   profile?: Pick<CatalogStats, 'years' | 'fields' | 'openAccess'>
 }
@@ -32,6 +33,7 @@ export type CatalogStats = {
   fields: Record<string, number>
   years: Record<string, number>
   semanticAvailable: boolean
+  translationAvailable?: boolean
   preview?: boolean
 }
 export type Detail = {
