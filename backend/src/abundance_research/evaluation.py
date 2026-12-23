@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from enum import Enum
-from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
@@ -14,7 +13,7 @@ from abundance_research.domain import (
     ResearchReport,
 )
 
-EVALUATION_SCHEMA_VERSION = "1.0"
+EVALUATION_SCHEMA_VERSION = "1.1"
 
 
 class MetricComparator(str, Enum):
@@ -108,9 +107,10 @@ def evaluate_report(report: ResearchReport) -> ReportEvaluation:
         elif claim.confidence is Confidence.HIGH:
             unsupported_high_confidence_claims += 1
         broken_links += len(claim.evidence_ids) - len(valid_links)
-        if claim.counter_evidence:
-            challenged_claims += 1
+        challenged = False
         for counter_evidence in claim.counter_evidence:
+            if not counter_evidence.summary.strip():
+                continue
             valid_counter_links = [
                 evidence_id
                 for evidence_id in counter_evidence.evidence_ids
@@ -120,12 +120,14 @@ def evaluate_report(report: ResearchReport) -> ReportEvaluation:
             valid_links_count += len(valid_counter_links)
             referenced_evidence_ids.update(valid_counter_links)
             broken_links += len(counter_evidence.evidence_ids) - len(valid_counter_links)
+            challenged |= bool(valid_counter_links)
+        challenged_claims += challenged
 
     primary_sources = sum(record.assessment.is_primary for record in report.evidence)
     source_domains = {
         hostname
         for record in report.evidence
-        if (hostname := urlsplit(record.url).hostname)
+        if (hostname := record.source_host)
     }
     return ReportEvaluation(
         total_claims=len(report.claims),

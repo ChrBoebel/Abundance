@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+from bisect import bisect_left
+from collections import Counter
 from collections.abc import Sequence
 
 from abundance_research.application.evidence_assessment import (
@@ -19,6 +21,59 @@ from abundance_research.domain import (
     ResearchReport,
     VerificationStatus,
 )
+
+_TERM = re.compile(
+    r"\d+(?:[.,]\d+)?(?:[ \t]*(?:%|percent\b|prozent\b))?|[^\W\d_]{4,}",
+    re.IGNORECASE,
+)
+
+
+def _search_term(value: str) -> str:
+    term = value.casefold()
+    if term[0].isdigit():
+        # German claims often cite English measurements. Normalize only the
+        # matching key, never the text shown to the verifier.
+        return re.sub(r"\s*(?:%|percent|prozent)$", "%", term.replace(",", "."))
+    return term
+
+
+def verification_excerpt(statement: str, excerpt: str, *, limit: int) -> str:
+    """Choose one contiguous verbatim window, retaining context around matches."""
+    if len(excerpt) <= limit:
+        return excerpt
+    terms = {_search_term(match[0]) for match in _TERM.finditer(statement)}
+    hits = [
+        (match.start(), match.end(), term)
+        for match in _TERM.finditer(excerpt)
+        if (term := _search_term(match[0])) in terms
+    ]
+    if not hits:
+        return excerpt[:limit]
+    # Score distinct terms once per window. Repeated boilerplate carries less
+    # weight than a specific measurement. Do not rank by predicted agreement.
+    counts = Counter(term for _, _, term in hits)
+    weights = {
+        term: (6 if term.endswith("%") else 2 if term[0].isdigit() else 1) / count
+        for term, count in counts.items()
+    }
+
+    def score(start: int) -> float:
+        end = start + limit
+        positions: dict[str, int] = {}
+        index = bisect_left(hits, start, key=lambda hit: hit[0])
+        while index < len(hits):
+            left, right, term = hits[index]
+            if right > end:
+                break
+            margin = min(left - start, end - right)
+            positions[term] = max(positions.get(term, 0), margin)
+            index += 1
+        return sum((limit + margin) * weights[term] for term, margin in positions.items())
+
+    last = len(excerpt) - limit
+    starts = [*range(0, last, max(1, limit // 4)), last]
+    best = max(starts, key=score)
+    return excerpt[best : best + limit]
 
 
 def claim_content_sha256(claim: Claim) -> str:
@@ -62,6 +117,15 @@ def summarize_claim_verifications(
     verifications: Sequence[ClaimEvidenceVerification],
 ) -> ClaimVerificationSummary:
     """Aggregate only unique, valid claim/citation pairs into privacy-safe metrics."""
+    _, summary = evaluate_claim_verifications(report, verifications)
+    return summary
+
+
+def evaluate_claim_verifications(
+    report: ResearchReport,
+    verifications: Sequence[ClaimEvidenceVerification],
+) -> tuple[list[ClaimEvidenceVerification], ClaimVerificationSummary]:
+    """Keep the same bound verdicts in the checkpoint and the public aggregates."""
     claims = {claim.id: claim for claim in report.claims}
     evidence = {record.id: record for record in report.evidence}
     expected_pairs = {
@@ -82,6 +146,11 @@ def summarize_claim_verifications(
         if verification.evidence_sha256 != evidence_content_sha256(record):
             continue
         if verification.quote != bind_exact_quote(record, verification.quote):
+            continue
+        if verification.quote is None and verification.verdict in {
+            ClaimVerificationVerdict.SUPPORTS,
+            ClaimVerificationVerdict.CONTRADICTS,
+        }:
             continue
         bound[pair] = verification
 
@@ -110,7 +179,7 @@ def summarize_claim_verifications(
         if verified_pair_count == len(expected_pairs)
         else VerificationStatus.PARTIAL
     )
-    return ClaimVerificationSummary(
+    return list(bound.values()), ClaimVerificationSummary(
         status=status,
         claim_count=len(report.claims),
         cited_claim_count=len(cited_claim_ids),

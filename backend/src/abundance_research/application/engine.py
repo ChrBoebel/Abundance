@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncGenerator, Sequence
-from typing import Any
+from contextlib import aclosing
+from typing import Any, cast
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -94,7 +95,9 @@ class AbundanceResearchEngine:
             "configurable": {"thread_id": command.run_id},
             "run_name": "Abundance research",
             "tags": ["abundance", f"mode:{command.mode.value}"],
-            "metadata": {"run_id": command.run_id},
+            # LangGraph reserves metadata.run_id for resuming a checkpoint.
+            # A command always starts an independent run.
+            "metadata": {"research_run_id": command.run_id},
         }
         artifacts = [
             ArtifactRevision(
@@ -135,51 +138,57 @@ class AbundanceResearchEngine:
         )
         self.workflow.begin_run(command.run_id, policy.limits.max_concurrency)
 
+        def drain_usage() -> ModelUsage:
+            usage = ModelUsage()
+            for reporter in self._usage_reporters:
+                try:
+                    usage = usage.add(reporter.drain_usage(command.inquiry.id))
+                except Exception:
+                    logger.warning(
+                        "Could not collect model usage", extra={"run_id": command.run_id}
+                    )
+            return usage
+
         def finish_metrics(
             outcome: RunOutcome,
             *,
             failure_code: str | None = None,
         ) -> RunMetrics:
-            usage = ModelUsage()
-            for reporter in self._usage_reporters:
-                usage = usage.add(reporter.drain_usage(command.inquiry.id))
             return telemetry.finish(
                 outcome,
-                usage=usage,
+                usage=drain_usage(),
                 failure_code=failure_code,
             )
 
+        report: ResearchEvent | None = None
+        completed: ResearchEvent | None = None
         try:
-            async for chunk in self.workflow.compiled.astream(
-                initial_state,
-                config=config,
-                stream_mode="custom",
-                version="v2",
-            ):
-                if chunk.get("type") != "custom":
-                    continue
-                payload = chunk["data"]
-                operation_span = parse_operation_signal(payload)
-                if operation_span is not None:
-                    telemetry.record_operation(operation_span)
-                    continue
-                event = ResearchEvent.model_validate(payload)
-                telemetry.record_event(event)
-                if event.type == "run.completed":
-                    metrics = finish_metrics(RunOutcome.COMPLETED)
-                    logger.info(
-                        "Research run completed",
-                        extra={"run_id": command.run_id, "duration_ms": metrics.duration_ms},
-                    )
-                    yield ResearchEvent(
-                        type="run.metrics",
-                        message="Laufmetriken erfasst",
-                        data={
-                            "run_id": command.run_id,
-                            "metrics": metrics.model_dump(mode="json"),
-                        },
-                    )
-                yield event
+            chunks = self.workflow.compiled.astream(
+                initial_state, config=config, stream_mode="custom", version="v2"
+            )
+            # astream is an async generator, typed as AsyncIterator by LangGraph.
+            # Close it synchronously with the consumer even when paused at yield.
+            async with aclosing(cast(AsyncGenerator[dict[str, Any], None], chunks)):
+                async for chunk in chunks:
+                    if chunk.get("type") != "custom":
+                        continue
+                    payload = chunk["data"]
+                    operation_span = parse_operation_signal(payload)
+                    if operation_span is not None:
+                        telemetry.record_operation(operation_span)
+                        continue
+                    event = ResearchEvent.model_validate(payload)
+                    # The final checkpoint can still fail after the node writes
+                    # both events. Publish only once the graph exits cleanly.
+                    if event.type == "report.completed":
+                        report = event
+                    elif event.type == "run.completed":
+                        completed = event
+                    else:
+                        telemetry.record_event(event)
+                        yield event
+            if report is None or completed is None:
+                raise RuntimeError("Research graph omitted its terminal events")
         except asyncio.CancelledError:
             cancelled_metrics = (
                 finish_metrics(RunOutcome.CANCELLED)
@@ -215,14 +224,18 @@ class AbundanceResearchEngine:
                 message=exc.public_message,
                 data={"run_id": command.run_id, **exc.public_data(command.run_id)},
             )
-        except Exception:
+        except Exception as exc:
             metrics = finish_metrics(RunOutcome.FAILED, failure_code=FailureCode.INTERNAL.value)
             yield ResearchEvent(
                 type="run.metrics",
                 message="Laufmetriken erfasst",
                 data={"run_id": command.run_id, "metrics": metrics.model_dump(mode="json")},
             )
-            logger.exception("Unexpected research failure", extra={"run_id": command.run_id})
+            logger.error(
+                "Unexpected research failure (%s)",
+                type(exc).__name__,
+                extra={"run_id": command.run_id},
+            )
             failure = ResearchFailure(
                 FailureCode.INTERNAL,
                 "Die Recherche konnte nicht abgeschlossen werden.",
@@ -232,8 +245,22 @@ class AbundanceResearchEngine:
                 message=failure.public_message,
                 data={"run_id": command.run_id, **failure.public_data(command.run_id)},
             )
+        else:
+            telemetry.record_event(report)
+            telemetry.record_event(completed)
+            metrics = finish_metrics(RunOutcome.COMPLETED)
+            logger.info(
+                "Research run completed",
+                extra={"run_id": command.run_id, "duration_ms": metrics.duration_ms},
+            )
+            yield report
+            yield ResearchEvent(
+                type="run.metrics",
+                message="Laufmetriken erfasst",
+                data={"run_id": command.run_id, "metrics": metrics.model_dump(mode="json")},
+            )
+            yield completed
         finally:
-            if not telemetry.finished:
-                for reporter in self._usage_reporters:
-                    reporter.drain_usage(command.inquiry.id)
             self.workflow.finish_run(command.run_id)
+            if not telemetry.finished:
+                drain_usage()

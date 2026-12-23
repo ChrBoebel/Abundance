@@ -1,0 +1,251 @@
+import pytest
+
+from abundance_research.application.rendering import (
+    finalize_report,
+    public_report_payload,
+)
+from abundance_research.domain import (
+    Claim,
+    Confidence,
+    CounterEvidence,
+    EvidenceRecord,
+    EvidenceRelation,
+    ResearchReport,
+)
+from abundance_research.evaluation import evaluate_report
+
+
+def source(key: str, **kwargs: object) -> EvidenceRecord:
+    return EvidenceRecord.model_validate(
+        {
+            "id": key,
+            "title": f"Source {key}",
+            "url": f"https://{key}.example.org/results",
+            "excerpt": f"Observation {key}",
+            **kwargs,
+        }
+    )
+
+
+def draft(*claims: Claim) -> ResearchReport:
+    return ResearchReport(
+        inquiry_id="inquiry",
+        title="Results",
+        summary="The effect is certain.",
+        confidence=Confidence.HIGH,
+        claims=list(claims),
+    )
+
+
+@pytest.mark.parametrize(
+    "claims",
+    [
+        [],
+        [Claim(statement="  ", evidence_ids=["a"], confidence=Confidence.HIGH)],
+        [
+            Claim(
+                statement="Unsupported",
+                evidence_ids=["unknown"],
+                confidence=Confidence.HIGH,
+            )
+        ],
+        [
+            Claim(
+                statement="No support",
+                counter_evidence=[
+                    CounterEvidence(summary="Opposes", evidence_ids=["a"])
+                ],
+            )
+        ],
+    ],
+)
+def test_no_support_withholds_the_unbound_summary(claims: list[Claim]) -> None:
+    report = finalize_report(draft(*claims), evidence=[source("a")], language="de-DE")
+    assert report.confidence is Confidence.LOW
+    assert all(claim.confidence is Confidence.LOW for claim in report.claims)
+    assert "Die Frage bleibt offen." in report.summary
+    assert "The effect is certain" not in report.markdown
+    assert "**Konfidenz:** Niedrig" in report.markdown
+    assert evaluate_report(report).claim_evidence_coverage == 0
+
+
+@pytest.mark.parametrize(
+    "evidence, expected",
+    [
+        ([source("a")], Confidence.MEDIUM),
+        (
+            [source("a"), source("b", url="https://www.a.example.org/other")],
+            Confidence.MEDIUM,
+        ),
+        ([source("a"), source("b", excerpt="  OBSERVATION  a ")], Confidence.MEDIUM),
+        (
+            [source("a"), source("b", assessment={"relevance": "low"})],
+            Confidence.MEDIUM,
+        ),
+        ([source("a", assessment={"credibility": "low"})], Confidence.LOW),
+        (
+            [
+                source(
+                    "a",
+                    assessment={
+                        "is_primary": True,
+                        "credibility": "high",
+                        "relevance": "low",
+                    },
+                )
+            ],
+            Confidence.LOW,
+        ),
+        (
+            [source("a", assessment={"is_primary": True, "credibility": "high"})],
+            Confidence.HIGH,
+        ),
+        (
+            [source("a"), source("b", relation=EvidenceRelation.CHALLENGES)],
+            Confidence.HIGH,
+        ),
+    ],
+)
+def test_confidence_uses_distinct_usable_citations_and_ignores_search_direction(
+    evidence: list[EvidenceRecord], expected: Confidence
+) -> None:
+    claim = Claim(
+        statement="Effect observed",
+        confidence=Confidence.HIGH,
+        evidence_ids=["a", "a", "b", "missing"],
+    )
+    report = finalize_report(draft(claim), evidence=evidence)
+    assert report.claims[0].confidence is report.confidence is expected
+    assert report.claims[0].evidence_ids == [record.id for record in evidence]
+    assert bool(report.claims[0].uncertainty_notes) is (expected is not Confidence.HIGH)
+    assert report == finalize_report(report)
+    assert claim.confidence is Confidence.HIGH
+
+
+def test_only_cited_objections_with_a_summary_count_as_counterevidence() -> None:
+    claim = Claim(
+        statement="Effect observed",
+        confidence=Confidence.HIGH,
+        evidence_ids=["a", "b"],
+        counter_evidence=[
+            CounterEvidence(
+                summary="Potential confounder",
+                evidence_ids=["missing"],
+                impact=Confidence.HIGH,
+            ),
+            CounterEvidence(summary=" ", evidence_ids=["c"], impact=Confidence.HIGH),
+        ],
+    )
+    evidence = [source("a"), source("b"), source("c")]
+    raw = draft(claim)
+    raw.evidence = evidence
+    assert evaluate_report(raw).challenged_claim_ratio == 0
+    assert evaluate_report(raw).broken_evidence_links == 1
+    report = finalize_report(raw, language="de")
+    assert report.confidence is Confidence.HIGH
+    assert report.claims[0].counter_evidence == []
+    assert report.claims[0].uncertainty_notes == [
+        "Einwand ohne Quellenbeleg — Potential confounder"
+    ]
+    assert evaluate_report(report).challenged_claim_ratio == 0
+    assert "**Gegenbelege:**" not in report.markdown
+
+    claim.counter_evidence.append(
+        CounterEvidence(
+            summary="The trial failed",
+            evidence_ids=["c", "missing", "c"],
+            impact=Confidence.HIGH,
+        )
+    )
+    report = finalize_report(draft(claim), evidence=evidence, language="de")
+    assert report.confidence is report.claims[0].confidence is Confidence.MEDIUM
+    assert evaluate_report(report).challenged_claim_ratio == 1
+    assert report.claims[0].counter_evidence[0].evidence_ids == ["c"]
+    assert "The trial failed [3]" in report.markdown
+    assert "missing" not in str(public_report_payload(report))
+
+
+def test_mixed_report_cannot_be_high_and_lower_draft_confidence_is_preserved() -> None:
+    strong = Claim(
+        statement="Corroborated", evidence_ids=["a", "b"], confidence=Confidence.HIGH
+    )
+    weak = Claim(statement="Unsupported", confidence=Confidence.HIGH)
+    report = draft(strong, weak)
+    evidence = [source("a"), source("b")]
+    mixed = finalize_report(report, evidence=evidence)
+    assert mixed.confidence is Confidence.MEDIUM
+    assert [c.confidence for c in mixed.claims] == [Confidence.HIGH, Confidence.LOW]
+    report.confidence = Confidence.LOW
+    strong.confidence = Confidence.MEDIUM
+    conservative = finalize_report(report, evidence=evidence)
+    assert conservative.confidence is Confidence.LOW
+    assert conservative.claims[0].confidence is Confidence.MEDIUM
+
+
+@pytest.mark.parametrize(
+    "first,second",
+    [
+        (
+            "https://arxiv.org/pdf/2507.09089",
+            "https://ar5iv.labs.arxiv.org/html/2507.09089",
+        ),
+        (
+            "https://arxiv.org/abs/2507.09089v2",
+            "https://doi.org/10.48550/arXiv.2507.09089",
+        ),
+        (
+            "https://arxiv.org/pdf/cs/0401001v1.pdf",
+            "https://export.arxiv.org/abs/cs/0401001",
+        ),
+        (
+            "https://dx.doi.org/10.1234/AB%28c%29",
+            "https://doi.org/10.1234/ab(c)#results",
+        ),
+    ],
+)
+def test_paper_versions_remain_citable_but_do_not_corroborate_each_other(first, second):
+    claim = Claim(
+        statement="Effect", evidence_ids=["a", "b"], confidence=Confidence.HIGH
+    )
+    evidence = [source("a", url=first), source("b", url=second)]
+    report = finalize_report(draft(claim), evidence=evidence)
+    assert report.claims[0].evidence_ids == ["a", "b"]
+    assert [r.url for r in report.evidence] == [first, second]
+    assert report.confidence is Confidence.MEDIUM
+    assert evaluate_report(report).total_sources == 2
+    assert evaluate_report(report).evidence_utilization == 1
+
+
+def test_corroboration_requires_one_pair_to_meet_all_checks_together():
+    title = "The effect of software tools in existing projects"
+    evidence = [
+        source("a", title=title),
+        source("b", title="[PDF] THE EFFECT OF SOFTWARE TOOLS — IN EXISTING PROJECTS."),
+        # Same host as a and exactly the same excerpt as b.
+        source("c", url="https://a.example.org/other", excerpt="Observation b"),
+    ]
+    claim = Claim(
+        statement="Effect", evidence_ids=["a", "b", "c"], confidence=Confidence.HIGH
+    )
+    assert (
+        finalize_report(draft(claim), evidence=evidence).confidence is Confidence.MEDIUM
+    )
+    claim.evidence_ids.append("d")
+    evidence.append(source("d", title="Independent follow-up"))
+    assert (
+        finalize_report(draft(claim), evidence=evidence).confidence is Confidence.HIGH
+    )
+
+
+def test_distinct_preprint_ids_may_corroborate_and_urls_are_not_matched_by_substring():
+    a = source("a", url="https://arxiv.org/abs/2507.09089")
+    claim = Claim(
+        statement="Effect", evidence_ids=["a", "b"], confidence=Confidence.HIGH
+    )
+    for other in (
+        "https://doi.org/10.48550/arXiv.2507.09088",
+        "https://arxiv.org.example.net/pdf/2507.09089",
+        "https://example.net/review?paper=2507.09089",
+    ):
+        report = finalize_report(draft(claim), evidence=[a, source("b", url=other)])
+        assert report.confidence is Confidence.HIGH

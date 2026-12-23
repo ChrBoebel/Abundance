@@ -1,4 +1,4 @@
-.env
+.env*
 .git
 .mypy_cache
 .pytest_cache
@@ -6,3 +6,7 @@
 .venv
 __pycache__
 tests
+data/.openalex*
+data/works*
+evals/results/
+data/extended*

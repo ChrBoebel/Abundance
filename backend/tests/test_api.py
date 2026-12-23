@@ -1,10 +1,14 @@
+import logging
+import runpy
 from collections.abc import AsyncIterator
 
+import uvicorn
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from abundance_research.application.contracts import ResearchCommand
 from abundance_research.events import ResearchEvent
+from abundance_research.observability import JsonLogFormatter
 from abundance_research.persistence import InMemoryResearchRunRepository
 from abundance_research.settings import AbundanceSettings
 from backend_server import create_app
@@ -38,7 +42,7 @@ def test_stream_api_uses_domain_contract_and_monotonic_event_ids() -> None:
 
     response = client.post(
         "/api/v1/research-runs/stream",
-        json={"inquiry": "What does the evidence show?", "model": "mercury"},
+        json={"inquiry": "What does the evidence show?"},
     )
 
     assert response.status_code == 200
@@ -84,7 +88,7 @@ def test_stream_api_enforces_configured_internal_token() -> None:
     token = "service-token-with-at-least-32-characters"
     settings = AbundanceSettings(internal_api_token=SecretStr(token))
     client = TestClient(create_app(lambda: FakeEngine(), settings=settings))
-    payload = {"inquiry": "What does the evidence show?", "model": "mercury"}
+    payload = {"inquiry": "What does the evidence show?"}
 
     unauthorized = client.post("/api/v1/research-runs/stream", json=payload)
     authorized = client.post(
@@ -112,3 +116,50 @@ def test_readiness_returns_safe_configuration_failure() -> None:
         "code": "configuration_error",
         "message": "Provider setup is incomplete",
     }
+
+
+def test_http_logs_never_include_url_parameters_or_unmatched_paths(caplog) -> None:
+    client = TestClient(create_app(lambda: FakeEngine()))
+    marker = "synthetic-identifier-for-log-test"
+    with caplog.at_level(logging.INFO):
+        assert client.get(f"/api/v1/shared/{marker}").status_code == 404
+        assert client.get(f"/unknown/{marker}").status_code == 404
+        assert client.get(f"/health?example={marker}").status_code == 200
+        logging.getLogger("uvicorn.access").info("example request %s", marker)
+
+    formatter = JsonLogFormatter()
+    assert all(marker not in formatter.format(record) for record in caplog.records)
+    assert [
+        (record.path, record.status_code)
+        for record in caplog.records
+        if record.name == "backend_server"
+    ] == [
+        ("/api/v1/shared/{token}", 404),
+        ("<unmatched>", 404),
+        ("/health", 200),
+    ]
+
+
+def test_http_error_log_uses_template_without_exception_payload(caplog) -> None:
+    class FailingRepository(InMemoryResearchRunRepository):
+        async def get_shared(self, token: str):
+            raise RuntimeError(f"Failed lookup for {token}")
+
+    client = TestClient(
+        create_app(lambda: FakeEngine(), repository=FailingRepository()),
+        raise_server_exceptions=False,
+    )
+    marker = "synthetic-identifier-for-log-test"
+    assert client.get(f"/api/v1/shared/{marker}").status_code == 500
+    error = next(record for record in caplog.records if record.name == "backend_server")
+    assert error.path == "/api/v1/shared/{token}"
+    assert error.status_code == 500
+    assert error.levelno == logging.ERROR
+    assert marker not in JsonLogFormatter().format(error)
+
+
+def test_server_entrypoint_disables_duplicate_access_logs(monkeypatch) -> None:
+    options = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: options.update(kwargs))
+    runpy.run_module("backend_server", run_name="__main__")
+    assert options["access_log"] is False

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -135,6 +136,15 @@ class EvidenceRecord(BaseModel):
     published_at: datetime | None = None
     assessment: SourceAssessment = Field(default_factory=SourceAssessment)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @property
+    def source_host(self) -> str:
+        """Group common host aliases for diversity checks, ignoring malformed URLs."""
+        try:
+            host = urlsplit(self.url).hostname
+        except ValueError:
+            return ""
+        return (host or "").casefold().rstrip(".").removeprefix("www.")
 
 
 class EvidenceAssessment(BaseModel):

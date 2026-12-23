@@ -41,6 +41,7 @@ from abundance_research.persistence import (
     RunFeedback,
 )
 from abundance_research.runtime import open_runtime
+from abundance_research.scholar import scholar_router
 from abundance_research.settings import AbundanceSettings
 
 EngineFactory = Callable[[], Any]
@@ -53,7 +54,7 @@ class ResearchRunRequest(BaseModel):
     """Public request contract for a new Abundance research run."""
 
     inquiry: str = Field(min_length=3, max_length=8000)
-    model: str = "mercury"
+    model: str = ModelCatalog.DEFAULT_ALIAS
     mode: ResearchMode = ResearchMode.BALANCED
 
     @field_validator("inquiry")
@@ -174,6 +175,12 @@ def create_app(
     """Create an API instance with an injectable application composition root."""
     runtime = settings or AbundanceSettings.from_environment()
     configure_logging(runtime.log_level)
+    # These request loggers include full URLs, including query strings and
+    # capability links. Keep warnings and the structured middleware log below.
+    for name in ("uvicorn.access", "httpx", "httpx2"):
+        request_logger = logging.getLogger(name)
+        if request_logger.getEffectiveLevel() < logging.WARNING:
+            request_logger.setLevel(logging.WARNING)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -191,6 +198,7 @@ def create_app(
         version=__version__,
         lifespan=lifespan,
     )
+    application.include_router(scholar_router(backend_root / "data"))
     application.state.engine = None
     application.state.repository = repository or InMemoryResearchRunRepository()
     application.add_middleware(
@@ -208,32 +216,26 @@ def create_app(
         supplied = request.headers.get("x-request-id", "")
         request_id = supplied if _REQUEST_ID.fullmatch(supplied) else f"req-{uuid4().hex}"
         request.state.request_id = request_id
+        status = 500
         try:
             response = await call_next(request)
-        except Exception:
-            logger.exception(
-                "HTTP request failed",
+            response.headers["X-Request-ID"] = request_id
+            status = response.status_code
+            return response
+        finally:
+            # Use only the server-defined template, even on errors and redirects.
+            route = request.scope.get("route")
+            logger.log(
+                logging.ERROR if status >= 500 else logging.INFO,
+                "HTTP request failed" if status >= 500 else "HTTP request completed",
                 extra={
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": getattr(route, "path", "<unmatched>"),
                     "duration_ms": int((time.perf_counter() - started) * 1000),
-                    "status_code": 500,
+                    "status_code": status,
                 },
             )
-            raise
-        response.headers["X-Request-ID"] = request_id
-        logger.info(
-            "HTTP request completed",
-            extra={
-                "request_id": request_id,
-                "method": request.method,
-                "path": request.url.path,
-                "duration_ms": int((time.perf_counter() - started) * 1000),
-                "status_code": response.status_code,
-            },
-        )
-        return response
 
     @application.post("/api/v1/research-runs/stream")
     async def research_run_stream(payload: ResearchRunRequest, request: Request):
@@ -355,4 +357,4 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.getenv("PORT", "8000"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host="0.0.0.0", port=port, access_log=False)

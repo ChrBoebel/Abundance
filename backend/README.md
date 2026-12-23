@@ -1,8 +1,33 @@
 # Abundance research API
 
-FastAPI service for the typed Abundance LangGraph workflow.
+FastAPI service for academic metadata retrieval and the typed Abundance
+LangGraph research workflow.
 
-## Responsibilities
+## Local catalog
+
+Start in `backend/` with Python 3.11 and SQLite FTS5. This path needs no
+provider account, environment file or PostgreSQL service.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev,snapshot]"
+python scripts/audit_corpus.py --min-works 1008 --min-local-links 1600
+python -m abundance_research.scholar
+python scholar_server.py
+```
+
+The catalog binds to `127.0.0.1:8000`. Try the
+[statistics](http://127.0.0.1:8000/api/v1/scholar/stats) and
+[search](http://127.0.0.1:8000/api/v1/scholar/search?q=deep%20learning&limit=3)
+endpoints. The default 1,008-work sample includes 26 primary fields.
+See the [dataset card](../docs/dataset.md) to expand it or
+[search guide](../docs/search.md) to enable multilingual E5 and run evaluations.
+
+The full server below includes the same public routes. Start one server at
+a time on port 8000. Only the full server supports live research and history.
+
+## Research workflow responsibilities
 
 - validate research commands and reviewed model aliases;
 - execute the bounded LangGraph plan/evidence/assessment/review/synthesis topology;
@@ -14,7 +39,7 @@ FastAPI service for the typed Abundance LangGraph workflow.
 
 ## Environment
 
-Required:
+Required for paid research runs
 
 - `OPENROUTER_API_KEY`
 - `TAVILY_API_KEY`
@@ -30,10 +55,10 @@ are the only unprefixed application secrets.
 ## Run
 
 ```bash
-cp .env.example .env
+[ -f .env ] || cp .env.example .env
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,snapshot]"
 python backend_server.py
 ```
 
@@ -54,7 +79,7 @@ missing.
 ```json
 {
   "inquiry": "Which evidence supports and challenges the proposed policy?",
-  "model": "mercury",
+  "model": "deepseek-v4.1-flash-1214",
   "mode": "balanced"
 }
 ```
@@ -95,7 +120,7 @@ same golden fixture:
 
 ```bash
 python -m abundance_research.assessment_eval_harness \
-  --model mercury \
+  --model deepseek-v4.1-flash-1214 \
   --output evals/results/evidence-assessment-candidate.json
 ```
 
@@ -123,7 +148,7 @@ baseline:
 
 ```bash
 python -m abundance_research.eval_harness \
-  --models mercury \
+  --models deepseek-v4.1-flash-1214 \
   --output evals/results/candidate.json \
   --baseline evals/results/baseline.json \
   --comparison-output evals/results/comparison.json \

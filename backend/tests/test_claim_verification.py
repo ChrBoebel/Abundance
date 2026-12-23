@@ -2,6 +2,7 @@ from abundance_research.application.claim_verification import (
     claim_content_sha256,
     summarize_claim_verifications,
     unavailable_verification_summary,
+    verification_excerpt,
 )
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.domain import (
@@ -84,6 +85,37 @@ def test_claim_hash_is_stable_across_whitespace_and_case() -> None:
     assert claim_content_sha256(first) == claim_content_sha256(second)
 
 
+def test_excerpt_selection_is_verbatim_deterministic_and_preserves_a_contradiction() -> None:
+    statement = "Die Pilotstudie 2025 ergab eine Verkürzung der Dauer um 55,8 %."
+    relevant = "The change was NOT a reduction. Duration increased by 55.8 percent."
+    source = "Pilotstudie 2025. " * 300 + relevant + " Further discussion." * 300
+
+    selected = verification_excerpt(statement, source, limit=500)
+
+    assert len(selected) == 500
+    assert selected in source
+    assert relevant in selected
+    assert selected == verification_excerpt(statement, source, limit=500)
+
+
+def test_excerpt_selection_handles_lexical_matches_and_no_matching_terms() -> None:
+    source = "A long introduction. " * 300 + "The replication lacked a control group."
+    selected = verification_excerpt("Replication and control group", source, limit=500)
+
+    assert selected == source[-500:]
+    assert verification_excerpt("Unrelated question", source, limit=500) == source[:500]
+    assert verification_excerpt("Anything", "Short text.", limit=500) == "Short text."
+
+
+def test_excerpt_selection_distinguishes_relative_percent_and_percentage_points() -> None:
+    relative = "A newsletter reported a 4% increase."
+    absolute = "The difference was 4 percentage points and was not statistically significant."
+    source = relative + " Further discussion." * 300 + absolute
+
+    assert relative in verification_excerpt("Anstieg um 4 %.", source, limit=500)
+    assert absolute in verification_excerpt("Anstieg um 4 Prozentpunkte.", source, limit=500)
+
+
 def test_summary_uses_contradiction_precedence_and_counts_unlinked_claims() -> None:
     report = report_fixture()
     results = [
@@ -142,7 +174,7 @@ def test_summary_rejects_invented_pairs_hashes_quotes_and_duplicates() -> None:
 
     summary = summarize_claim_verifications(
         report,
-        [valid, invented_pair, wrong_hash, invented_quote, duplicate],
+        [invented_pair, wrong_hash, invented_quote, valid, duplicate],
     )
 
     assert summary.status is VerificationStatus.PARTIAL
@@ -150,6 +182,32 @@ def test_summary_rejects_invented_pairs_hashes_quotes_and_duplicates() -> None:
     assert summary.supported_claim_count == 1
     assert summary.contradicted_claim_count == 0
     assert summary.high_confidence_unsubstantiated_count == 2
+
+
+def test_decisive_verdicts_require_a_quote_even_from_a_custom_verifier() -> None:
+    report = report_fixture()
+    rows = [
+        verification(
+            report,
+            claim_id="claim-mixed",
+            evidence_id="ev-support",
+            verdict=ClaimVerificationVerdict.SUPPORTS,
+            quote=None,
+        ),
+        verification(
+            report,
+            claim_id="claim-mixed",
+            evidence_id="ev-challenge",
+            verdict=ClaimVerificationVerdict.CONTRADICTS,
+            quote=None,
+        ),
+    ]
+
+    summary = summarize_claim_verifications(report, rows)
+
+    assert summary.verified_pair_count == 0
+    assert summary.unverifiable_claim_count == len(report.claims)
+    assert summary.status is VerificationStatus.PARTIAL
 
 
 def test_unavailable_summary_never_claims_semantic_support() -> None:

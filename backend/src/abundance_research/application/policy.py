@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -65,44 +66,77 @@ class ResearchCapabilityPolicy:
         ]
 
         for index, (question, purpose, relation) in enumerate(candidates):
-            normalized = " ".join(question.split()).strip()
+            normalized = " ".join(question.split())[:500].rstrip()
             identity = normalized.casefold()
             if len(normalized) < 3 or identity in seen:
                 continue
             seen.add(identity)
             units.append(
                 ResearchUnit(
-                    question=normalized[:500],
+                    question=normalized,
                     purpose=purpose,
                     relation=relation,
                     priority=max(0, 100 - index),
                 )
             )
-            if len(units) >= self.limits.max_units:
-                break
 
         if not units:
             raise ResearchFailure(
                 FailureCode.INVALID_INPUT,
                 "Der Rechercheplan enthält keine ausführbare Evidenzfrage.",
             )
-        return units
+        # Keep plan order unless filling the budget would omit all counter-searches.
+        selected = units[: self.limits.max_units]
+        if all(unit.relation is not EvidenceRelation.CHALLENGES for unit in selected):
+            challenge = next(
+                (unit for unit in units if unit.relation is EvidenceRelation.CHALLENGES),
+                None,
+            )
+            if challenge is not None:
+                selected[-1] = challenge
+        return selected
 
     def admit_evidence(self, records: list[EvidenceRecord]) -> list[EvidenceRecord]:
         """Reject invalid records, normalize URLs, and deduplicate source material."""
         admitted: list[EvidenceRecord] = []
         seen_urls: set[str] = set()
+        seen_ids: set[str] = set()
+        unit_counts: dict[str, int] = defaultdict(int)
         for record in records:
+            # Multiple adapters can answer the same unit. Charge its shared
+            # budget only for records that survive admission and deduplication.
+            unit_id = record.research_unit_id
+            if unit_id is not None and unit_counts[unit_id] >= self.limits.max_results_per_unit:
+                continue
+            if not record.id.strip() or record.id in seen_ids:
+                continue
             normalized_url = self.normalize_source_url(record.url)
             if not normalized_url or normalized_url in seen_urls:
                 continue
             if not record.excerpt.strip() or not record.title.strip():
                 continue
             seen_urls.add(normalized_url)
+            seen_ids.add(record.id)
+            if unit_id is not None:
+                unit_counts[unit_id] += 1
             admitted.append(record.model_copy(update={"url": normalized_url}))
-            if len(admitted) >= self.limits.max_total_evidence:
-                break
-        return admitted
+
+        limit = self.limits.max_total_evidence
+        if len(admitted) <= limit:
+            return admitted
+
+        # A full thorough run can produce 80 distinct hits for 60 places.
+        # Take each unit's first valid hit before any second hit, and so on.
+        # Ties follow dispatch order, independent of concurrent search latency.
+        by_unit: dict[str | None, list[EvidenceRecord]] = defaultdict(list)
+        for record in admitted:
+            by_unit[record.research_unit_id].append(record)
+        return [
+            group[rank]
+            for rank in range(max(map(len, by_unit.values())))
+            for group in by_unit.values()
+            if rank < len(group)
+        ][:limit]
 
     @staticmethod
     def normalize_source_url(url: str) -> str | None:
@@ -115,8 +149,9 @@ class ResearchCapabilityPolicy:
         if (
             parts.scheme not in {"http", "https"}
             or not parts.hostname
-            or parts.username
-            or parts.password
+            or parts.username is not None
+            or parts.password is not None
+            or any(char.isspace() or char in '<>"\\' for char in url.strip())
         ):
             return None
 
@@ -126,7 +161,9 @@ class ResearchCapabilityPolicy:
             if not key.casefold().startswith("utm_") and key.casefold() not in _TRACKING_PARAMETERS
         ]
         host = parts.hostname.casefold()
-        if port:
+        if ":" in host:
+            host = f"[{host}]"
+        if port is not None and (parts.scheme, port) not in {("http", 80), ("https", 443)}:
             host = f"{host}:{port}"
         return urlunsplit(
             (

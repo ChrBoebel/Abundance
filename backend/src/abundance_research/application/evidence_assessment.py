@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from hashlib import sha256
 
 from abundance_research.domain import (
@@ -40,15 +41,31 @@ def unavailable_assessment_summary(
 
 
 def summarize_evidence_assessments(
-    evidence: list[EvidenceRecord],
-    assessments: list[EvidenceAssessment],
+    evidence: Sequence[EvidenceRecord],
+    assessments: Sequence[EvidenceAssessment],
 ) -> EvidenceAssessmentSummary:
     """Aggregate shadow results without exposing evidence or model reasoning."""
+    _, summary = evaluate_evidence_assessments(evidence, assessments)
+    return summary
+
+
+def evaluate_evidence_assessments(
+    evidence: Sequence[EvidenceRecord],
+    assessments: Sequence[EvidenceAssessment],
+) -> tuple[list[EvidenceAssessment], EvidenceAssessmentSummary]:
+    """Keep the same bound results in the checkpoint and the public aggregates."""
     records_by_id = {record.id: record for record in evidence}
+    fingerprints = {record.id: evidence_content_sha256(record) for record in evidence}
     unique_assessments: dict[str, EvidenceAssessment] = {}
     for assessment in assessments:
-        if assessment.evidence_id in records_by_id:
-            unique_assessments.setdefault(assessment.evidence_id, assessment)
+        record = records_by_id.get(assessment.evidence_id)
+        if record is None or record.id in unique_assessments:
+            continue
+        if assessment.content_sha256 != fingerprints[record.id]:
+            continue
+        if assessment.quote != bind_exact_quote(record, assessment.quote):
+            continue
+        unique_assessments[record.id] = assessment
 
     assessed = list(unique_assessments.values())
     evidence_count = len(evidence)
@@ -65,20 +82,19 @@ def summarize_evidence_assessments(
         exact_quotes += assessment.quote is not None
         irrelevant += assessment.relation is AssessedEvidenceRelation.IRRELEVANT
 
-    fingerprints = [evidence_content_sha256(record) for record in evidence]
     status = (
         AssessmentStatus.COMPLETE
         if evidence_count > 0 and assessed_count == evidence_count
         else AssessmentStatus.PARTIAL
     )
-    return EvidenceAssessmentSummary(
+    return assessed, EvidenceAssessmentSummary(
         status=status,
         evidence_count=evidence_count,
         assessed_count=assessed_count,
         coverage_ratio=assessed_count / evidence_count if evidence_count else 0.0,
         relation_disagreement_count=relation_disagreements,
         irrelevant_count=irrelevant,
-        duplicate_content_count=len(fingerprints) - len(set(fingerprints)),
+        duplicate_content_count=evidence_count - len(set(fingerprints.values())),
         primary_status_disagreement_count=primary_disagreements,
         exact_quote_ratio=exact_quotes / assessed_count if assessed_count else 0.0,
     )

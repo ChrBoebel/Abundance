@@ -60,6 +60,35 @@ class TrackingEvidenceSource:
         ][:max_results]
 
 
+class FullPlanner:
+    async def create_plan(self, inquiry: Inquiry, *, model: str) -> ResearchPlan:
+        return ResearchPlan(
+            inquiry_id=inquiry.id,
+            objective="Compare findings",
+            research_questions=[f"Question {i}" for i in range(10)],
+            falsification_questions=["Counter"],
+        )
+
+
+class FullSource:
+    name = "full-source"
+
+    async def search(self, unit: ResearchUnit, *, max_results: int) -> list[EvidenceRecord]:
+        # Finish out of order and deliberately omit the optional unit ID.
+        await asyncio.sleep(0.01 if unit.question == "Question 0" else 0)
+        name = unit.question.split()[-1]
+        return [
+            EvidenceRecord(
+                id=f"{name}-{rank}",
+                title=unit.question,
+                url=f"https://example.org/{name}/{rank}",
+                excerpt=f"Finding {rank}",
+                relation=unit.relation,
+            )
+            for rank in range(max_results)
+        ]
+
+
 class InventingSynthesizer:
     async def synthesize(
         self,
@@ -69,6 +98,8 @@ class InventingSynthesizer:
         *,
         model: str,
     ) -> ResearchReport:
+        # A misbehaving adapter can also edit the list it was given in place.
+        evidence[0].url = "https://attacker.invalid/rewritten"
         return ResearchReport(
             inquiry_id="wrong-inquiry",
             title="Bound report",
@@ -107,6 +138,33 @@ def test_research_command_round_trips_through_json_graph_state() -> None:
 
 
 @pytest.mark.asyncio
+async def test_mismatched_plan_never_dispatches_search_or_exposes_another_inquiry() -> None:
+    class StalePlanner(FakePlanner):
+        async def create_plan(self, inquiry, *, model):
+            inquiry.id = "another-inquiry"
+            return await super().create_plan(inquiry, model=model)
+
+    source = TrackingEvidenceSource()
+    engine = AbundanceResearchEngine(StalePlanner(), [source], InventingSynthesizer())
+    events = [event async for event in engine.stream(command())]
+
+    assert [event.type for event in events] == ["inquiry.scoping", "run.metrics", "run.failed"]
+    assert events[-1].data["code"] == "model_output_invalid"
+    assert source.max_active == 0
+    assert "another-inquiry" not in str(events)
+
+
+@pytest.mark.asyncio
+async def test_full_thorough_run_keeps_counter_search_in_dispatch_order() -> None:
+    engine = AbundanceResearchEngine(FullPlanner(), [FullSource()], InventingSynthesizer())
+    events = [event async for event in engine.stream(command(ResearchMode.THOROUGH))]
+    sources = events[-3].data["report"]["evidence"]
+    assert [source["id"] for source in sources] == [
+        f"{name}-{rank}" for rank in range(6) for name in [*range(9), "Counter"]
+    ]
+
+
+@pytest.mark.asyncio
 async def test_engine_emits_domain_events_and_enforces_evidence_boundary() -> None:
     source = TrackingEvidenceSource()
     engine = AbundanceResearchEngine(FakePlanner(), [source], InventingSynthesizer())
@@ -125,13 +183,14 @@ async def test_engine_emits_domain_events_and_enforces_evidence_boundary() -> No
     assert [item["id"] for item in report["evidence"]] != ["ev-invented"]
     assert all("excerpt" not in item for item in report["evidence"])
     assert report["claims"][0]["evidence_ids"] == [report["evidence"][0]["id"]]
+    assert "attacker.invalid" not in str(report)
     assert "<script>" not in completed.data["content"]
     assert completed.data["evaluation"]["broken_evidence_links"] == 0
     assert events[-2].data["metrics"]["duration_ms"] >= 0
     assert events[-2].data["metrics"]["evidence_count"] == 4
     manifest = events[-2].data["metrics"]["manifest"]
     assert manifest["schema_version"] == "1.0"
-    assert manifest["graph_version"] == "research-graph-v4"
+    assert manifest["graph_version"] == "research-graph-v7"
     assert manifest["outcome"] == "completed"
     assert manifest["requested_model"] == "mercury"
     assert events[-2].data["metrics"]["operation_count"] == 6
@@ -258,8 +317,9 @@ async def test_shadow_assessment_failure_never_blocks_or_leaks_into_report() -> 
 class ShadowVerifier:
     name = "shadow-verifier"
 
-    def __init__(self) -> None:
+    def __init__(self, verdict: ClaimVerificationVerdict) -> None:
         self.models: list[str] = []
+        self.verdict = verdict
 
     async def verify_claims(
         self,
@@ -274,7 +334,7 @@ class ShadowVerifier:
             ClaimEvidenceVerification(
                 claim_id=claim.id,
                 evidence_id=evidence_id,
-                verdict=ClaimVerificationVerdict.SUPPORTS,
+                verdict=self.verdict,
                 quote=evidence[evidence_id].excerpt,
                 confidence=Confidence.HIGH,
                 claim_sha256=claim_content_sha256(claim),
@@ -287,8 +347,17 @@ class ShadowVerifier:
 
 
 @pytest.mark.asyncio
-async def test_shadow_claim_verification_is_measured_without_rewriting_report() -> None:
-    verifier = ShadowVerifier()
+@pytest.mark.parametrize(
+    "verdict,metric",
+    [
+        (ClaimVerificationVerdict.SUPPORTS, "supported_claim_count"),
+        (ClaimVerificationVerdict.CONTRADICTS, "contradicted_claim_count"),
+    ],
+)
+async def test_shadow_claim_verification_is_measured_without_rewriting_report(
+    verdict: ClaimVerificationVerdict, metric: str
+) -> None:
+    verifier = ShadowVerifier(verdict)
     engine = AbundanceResearchEngine(
         FakePlanner(),
         [TrackingEvidenceSource()],
@@ -304,7 +373,9 @@ async def test_shadow_claim_verification_is_measured_without_rewriting_report() 
     assert summary["status"] == "complete"
     assert summary["claim_count"] == 1
     assert summary["verified_claim_count"] == 1
-    assert summary["supported_claim_count"] == 1
+    assert summary[metric] == 1
+    assert completed.data["report"]["confidence"] == "medium"
+    assert completed.data["report"]["claims"][0]["confidence"] == "medium"
     assert summary["high_confidence_unsubstantiated_count"] == 0
     assert verifier.models == ["deepseek-v4-flash"]
     assert completed.data["report"]["claims"][0]["statement"] == (
@@ -335,6 +406,75 @@ class FailingShadowVerifier:
             retryable=True,
             cause=RuntimeError("private verification provider details"),
         )
+
+
+@pytest.mark.asyncio
+async def test_shadow_bindings_use_original_inputs_and_checkpoint_only_valid_rows() -> None:
+    class MutatingAssessor(ShadowAssessor):
+        async def assess_evidence(self, inquiry, evidence, *, model):
+            evidence[0].excerpt = "Changed by assessor"
+            rows = await super().assess_evidence(inquiry, evidence, model=model)
+            rows[1].quote = "Fabricated"
+            return [*rows, rows[-1]]
+
+    class MutatingVerifier(ShadowVerifier):
+        async def verify_claims(self, inquiry, report, *, model):
+            report.claims[0].statement = "Changed by verifier"
+            return await super().verify_claims(inquiry, report, model=model)
+
+    engine = AbundanceResearchEngine(
+        FakePlanner(),
+        [TrackingEvidenceSource()],
+        InventingSynthesizer(),
+        assessor=MutatingAssessor(),
+        verifier=MutatingVerifier(ClaimVerificationVerdict.SUPPORTS),
+        checkpointer=InMemorySaver(),
+    )
+    events = [event async for event in engine.stream(command())]
+    snapshot = await engine.workflow.compiled.aget_state(
+        {"configurable": {"thread_id": "run-test"}}
+    )
+
+    assert events[-1].type == "run.completed"
+    evaluation = events[-3].data["evaluation"]
+    assert evaluation["evidence_assessment"]["status"] == "partial"
+    assert evaluation["evidence_assessment"]["assessed_count"] == 2
+    assert evaluation["claim_verification"]["status"] == "partial"
+    assert evaluation["claim_verification"]["supported_claim_count"] == 0
+    assert len(snapshot.values["evidence_assessments"]) == 2
+    assert snapshot.values["claim_verifications"] == []
+    assert "Changed by" not in str(snapshot.values)
+    assert "Fabricated" not in str(snapshot.values)
+
+
+@pytest.mark.asyncio
+async def test_malformed_shadow_results_never_block_publication() -> None:
+    class BrokenAdapter(ShadowAssessor):
+        async def assess_evidence(self, inquiry, evidence, *, model):
+            rows = await super().assess_evidence(inquiry, evidence, model=model)
+            rows[0].limitations = ["private assessment details"] * 11
+            return rows
+
+        async def verify_claims(self, inquiry, report, *, model):
+            return [None]
+
+    adapter = BrokenAdapter()
+    engine = AbundanceResearchEngine(
+        FakePlanner(),
+        [TrackingEvidenceSource()],
+        InventingSynthesizer(),
+        assessor=adapter,
+        verifier=adapter,
+    )
+    events = [event async for event in engine.stream(command())]
+
+    assert events[-1].type == "run.completed"
+    assert events[-2].data["metrics"]["failed_operation_count"] == 2
+    for key in ("evidence_assessment", "claim_verification"):
+        summary = events[-3].data["evaluation"][key]
+        assert summary["status"] == "unavailable"
+        assert summary["failure_code"] == "model_output_invalid"
+    assert "private assessment details" not in str(events)
 
 
 @pytest.mark.asyncio
@@ -371,6 +511,20 @@ class FailingEvidenceSource:
             retryable=True,
             cause=RuntimeError("private provider details"),
         )
+
+
+@pytest.mark.asyncio
+async def test_partial_search_failure_allows_publication_with_remaining_sources() -> None:
+    engine = AbundanceResearchEngine(
+        FakePlanner(), [FailingEvidenceSource(), TrackingEvidenceSource()], InventingSynthesizer()
+    )
+    events = [event async for event in engine.stream(command(ResearchMode.QUICK))]
+
+    assert events[-1].type == "run.completed"
+    assert events[-2].data["metrics"]["failed_operation_count"] == 3
+    assert len(events[-3].data["report"]["evidence"]) == 3
+    assert sum(event.type == "evidence.search.failed" for event in events) == 3
+    assert "private provider details" not in str(events)
 
 
 @pytest.mark.asyncio
@@ -458,6 +612,92 @@ async def test_graph_checkpoint_contains_serializable_abundance_state() -> None:
     json.dumps(snapshot.values)
 
 
+@pytest.mark.asyncio
+async def test_new_command_does_not_resume_or_accumulate_old_evidence() -> None:
+    engine = AbundanceResearchEngine(
+        FakePlanner(), [TrackingEvidenceSource()], InventingSynthesizer(),
+        checkpointer=InMemorySaver(),
+    )
+    first = [event async for event in engine.stream(command())]
+    second_command = command(ResearchMode.QUICK)
+    second = [event async for event in engine.stream(second_command)]
+
+    original = first[-3].data["report"]["evidence"]
+    report = second[-3].data["report"]
+    assert report["inquiry_id"] == second_command.inquiry.id
+    assert len(report["evidence"]) == 3
+    assert not {item["id"] for item in original}.intersection(
+        item["id"] for item in report["evidence"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_failed_search_never_leaves_a_previous_report_in_current_state() -> None:
+    saver = InMemorySaver()
+    first = AbundanceResearchEngine(
+        FakePlanner(),
+        [TrackingEvidenceSource()],
+        InventingSynthesizer(),
+        assessor=ShadowAssessor(),
+        verifier=ShadowVerifier(ClaimVerificationVerdict.SUPPORTS),
+        checkpointer=saver,
+    )
+    second = AbundanceResearchEngine(
+        FakePlanner(), [FailingEvidenceSource()], InventingSynthesizer(), checkpointer=saver
+    )
+    assert [event.type async for event in first.stream(command())][-1] == "run.completed"
+    assert [event.type async for event in second.stream(command())][-1] == "run.failed"
+    snapshot = await second.workflow.compiled.aget_state(
+        {"configurable": {"thread_id": "run-test"}}
+    )
+    for key in ("evidence", "evidence_assessments", "claim_verifications", "report", "evaluation"):
+        assert not snapshot.values.get(key)
+
+
+@pytest.mark.asyncio
+async def test_final_checkpoint_failure_does_not_publish_success(caplog) -> None:
+    class FailingSaver(InMemorySaver):
+        async def aput(self, config, checkpoint, metadata, new_versions):
+            if checkpoint["channel_values"].get("evaluation"):
+                raise RuntimeError("private persistence details")
+            return await super().aput(config, checkpoint, metadata, new_versions)
+
+    engine = AbundanceResearchEngine(
+        FakePlanner(), [TrackingEvidenceSource()], InventingSynthesizer(),
+        checkpointer=FailingSaver(),
+    )
+    events = [event async for event in engine.stream(command())]
+
+    assert [event.type for event in events if event.type.startswith(("report.", "run."))] == [
+        "run.metrics",
+        "run.failed",
+    ]
+    metrics = events[-2].data["metrics"]
+    assert metrics["manifest"]["outcome"] == "failed"
+    assert metrics["event_count"] == len(events) - 2
+    assert metrics["claim_count"] == 0
+    assert events[-1].data["code"] == "internal_error"
+    assert "private persistence details" not in caplog.text
+    assert "private persistence details" not in str(events)
+
+
+@pytest.mark.asyncio
+async def test_usage_reporting_failure_preserves_run_outcome_and_releases_gate(caplog) -> None:
+    class BrokenReporter(FakePlanner):
+        def drain_usage(self, inquiry_id):
+            raise RuntimeError("private accounting details")
+
+    engine = AbundanceResearchEngine(
+        BrokenReporter(), [TrackingEvidenceSource()], InventingSynthesizer()
+    )
+    for _ in range(2):
+        events = [event async for event in engine.stream(command())]
+        assert events[-1].type == "run.completed"
+        assert events[-2].data["metrics"]["usage"]["cost_usd"] is None
+        assert "private accounting details" not in str(events)
+    assert "private accounting details" not in caplog.text
+
+
 class BlockingEvidenceSource:
     name = "blocking-source"
 
@@ -492,3 +732,20 @@ async def test_stream_cancellation_reaches_running_graph_node() -> None:
     with pytest.raises(asyncio.CancelledError):
         await task
     await asyncio.wait_for(source.cancelled.wait(), timeout=1)
+
+
+@pytest.mark.asyncio
+async def test_closing_paused_stream_awaits_search_cleanup_and_releases_gate() -> None:
+    source = BlockingEvidenceSource()
+    engine = AbundanceResearchEngine(FakePlanner(), [source], InventingSynthesizer())
+    stream = engine.stream(command(ResearchMode.QUICK))
+    async for event in stream:
+        if event.type == "evidence.search.started":
+            await asyncio.wait_for(source.started.wait(), timeout=1)
+            break
+    await stream.aclose()
+
+    assert source.cancelled.is_set()
+    restarted = engine.stream(command(ResearchMode.QUICK))
+    assert (await anext(restarted)).type == "inquiry.scoping"
+    await restarted.aclose()

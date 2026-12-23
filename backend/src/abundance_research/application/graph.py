@@ -12,10 +12,11 @@ from typing import Annotated, Any, TypedDict, TypeVar
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.types import Send, StreamWriter
+from langgraph.types import Overwrite, Send, StreamWriter
+from pydantic import BaseModel, ValidationError
 
 from abundance_research.application.claim_verification import (
-    summarize_claim_verifications,
+    evaluate_claim_verifications,
     unavailable_verification_summary,
 )
 from abundance_research.application.contracts import (
@@ -28,12 +29,11 @@ from abundance_research.application.contracts import (
 )
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.evidence_assessment import (
-    summarize_evidence_assessments,
+    evaluate_evidence_assessments,
     unavailable_assessment_summary,
 )
 from abundance_research.application.policy import ResearchCapabilityPolicy
 from abundance_research.application.rendering import (
-    enforce_report_contract,
     finalize_report,
     public_report_payload,
 )
@@ -58,8 +58,9 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v4"
+RESEARCH_GRAPH_VERSION = "research-graph-v7"
 OperationResult = TypeVar("OperationResult")
+ShadowRow = TypeVar("ShadowRow", bound=BaseModel)
 
 
 class ResearchGraphState(TypedDict, total=False):
@@ -89,6 +90,23 @@ def _component_name(component: Any, fallback: str) -> str:
     """Return a stable adapter name without leaking its concrete class."""
     name = getattr(component, "name", None)
     return name if isinstance(name, str) and name else fallback
+
+
+def _validate_shadow_rows(rows: Sequence[ShadowRow], schema: type[ShadowRow]) -> list[ShadowRow]:
+    """Contain malformed adapter responses within the optional operation."""
+    try:
+        # model_validate accepts existing instances unchanged by default.
+        # Validate a snapshot to catch in-place edits after construction.
+        return [
+            schema.model_validate(row.model_dump(warnings=False) if isinstance(row, BaseModel) else row)
+            for row in rows
+        ]
+    except (TypeError, ValidationError) as exc:
+        raise ResearchFailure(
+            FailureCode.MODEL_OUTPUT_INVALID,
+            "Die Modellprüfung lieferte ein ungültiges Ergebnis.",
+            cause=exc,
+        ) from exc
 
 
 class AbundanceResearchGraph:
@@ -241,7 +259,23 @@ class AbundanceResearchGraph:
                 data={"run_id": command.run_id},
             ),
         )
-        return {}
+        if "plan" not in state:
+            return {}
+        # A caller can reuse a checkpoint thread. Clear downstream results
+        # before any fallible work so a failed run cannot inherit a report.
+        # An empty list alone would append to unit_results via operator.add.
+        return {
+            "plan": {},
+            "units": [],
+            "unit_results": Overwrite([]),
+            "evidence": [],
+            "evidence_assessments": [],
+            "evidence_assessment_summary": {},
+            "claim_verifications": [],
+            "claim_verification_summary": {},
+            "report": {},
+            "evaluation": {},
+        }
 
     async def _create_plan(
         self,
@@ -250,6 +284,18 @@ class AbundanceResearchGraph:
     ) -> dict[str, Any]:
         command = ResearchCommand.from_payload(state["command"])
         policy = ResearchCapabilityPolicy(command.mode)
+
+        async def create_plan() -> ResearchPlan:
+            proposal = await self._planner.create_plan(
+                command.inquiry.model_copy(deep=True), model=command.model
+            )
+            if proposal.inquiry_id != command.inquiry.id:
+                raise ResearchFailure(
+                    FailureCode.MODEL_OUTPUT_INVALID,
+                    "Der Rechercheplan gehört nicht zum aktuellen Auftrag.",
+                )
+            return proposal
+
         plan = await self._observe_operation(
             writer,
             kind=OperationKind.MODEL,
@@ -257,7 +303,7 @@ class AbundanceResearchGraph:
             stage=ResearchStage.PLANNING,
             component=_component_name(self._planner, "planning-model"),
             model=command.model,
-            invoke=lambda: self._planner.create_plan(command.inquiry, model=command.model),
+            invoke=create_plan,
             count_results=lambda result: (
                 len(result.research_questions) + len(result.falsification_questions)
             ),
@@ -334,7 +380,7 @@ class AbundanceResearchGraph:
             for source in self._evidence_sources:
                 try:
                     async def search_source() -> Sequence[EvidenceRecord]:
-                        return await source.search(unit, max_results=max_results)
+                        return await source.search(unit.model_copy(), max_results=max_results)
 
                     source_records = await self._observe_operation(
                         writer,
@@ -345,7 +391,12 @@ class AbundanceResearchGraph:
                         invoke=search_source,
                         count_results=len,
                     )
-                    records.extend(source_records)
+                    # The dispatched unit owns the admission budget, even if a
+                    # provider omits its ID or returns too many results.
+                    records.extend(
+                        record.model_copy(update={"research_unit_id": unit.id})
+                        for record in source_records[:max_results]
+                    )
                 except ResearchFailure as exc:
                     _emit(
                         writer,
@@ -458,14 +509,19 @@ class AbundanceResearchGraph:
             ),
         )
         try:
-            async def assess_records() -> Sequence[EvidenceAssessment]:
-                return await assessor.assess_evidence(
+            async def assess_records() -> tuple[
+                list[EvidenceAssessment], EvidenceAssessmentSummary
+            ]:
+                rows = await assessor.assess_evidence(
                     command.inquiry,
-                    evidence,
+                    [record.model_copy(deep=True) for record in evidence],
                     model=command.model,
                 )
+                return evaluate_evidence_assessments(
+                    evidence, _validate_shadow_rows(rows, EvidenceAssessment)
+                )
 
-            assessment_result = await self._observe_operation(
+            assessments, summary = await self._observe_operation(
                 writer,
                 kind=OperationKind.MODEL,
                 operation="evidence.assess",
@@ -473,9 +529,8 @@ class AbundanceResearchGraph:
                 component=_component_name(assessor, "assessment-model"),
                 model=command.model,
                 invoke=assess_records,
-                count_results=lambda result: len(result),
+                count_results=lambda result: len(result[0]),
             )
-            assessments = list(assessment_result)
         except ResearchFailure as exc:
             summary = unavailable_assessment_summary(
                 len(evidence),
@@ -490,8 +545,6 @@ class AbundanceResearchGraph:
                 failure_code=FailureCode.PROVIDER_UNAVAILABLE.value,
             )
             assessments = []
-        else:
-            summary = summarize_evidence_assessments(evidence, assessments)
 
         _emit(
             writer,
@@ -537,19 +590,18 @@ class AbundanceResearchGraph:
             component=_component_name(self._synthesizer, "synthesis-model"),
             model=command.model,
             invoke=lambda: self._synthesizer.synthesize(
-                command.inquiry,
+                command.inquiry.model_copy(deep=True),
                 plan,
-                evidence,
+                [record.model_copy(deep=True) for record in evidence],
                 model=command.model,
             ),
             count_results=lambda result: len(result.claims),
         )
         report = finalize_report(
-            enforce_report_contract(
-                draft,
-                inquiry_id=command.inquiry.id,
-                evidence=evidence,
-            )
+            draft,
+            inquiry_id=command.inquiry.id,
+            evidence=evidence,
+            language=command.inquiry.language or "de",
         )
         return {"report": report.model_dump(mode="json")}
 
@@ -583,15 +635,19 @@ class AbundanceResearchGraph:
             ),
         )
         try:
-
-            async def verify_report() -> Sequence[ClaimEvidenceVerification]:
-                return await verifier.verify_claims(
+            async def verify_report() -> tuple[
+                list[ClaimEvidenceVerification], ClaimVerificationSummary
+            ]:
+                rows = await verifier.verify_claims(
                     command.inquiry,
-                    report,
+                    report.model_copy(deep=True),
                     model=verification_model,
                 )
+                return evaluate_claim_verifications(
+                    report, _validate_shadow_rows(rows, ClaimEvidenceVerification)
+                )
 
-            verification_result = await self._observe_operation(
+            verifications, summary = await self._observe_operation(
                 writer,
                 kind=OperationKind.MODEL,
                 operation="claim.verify",
@@ -599,9 +655,8 @@ class AbundanceResearchGraph:
                 component=_component_name(verifier, "claim-verification-model"),
                 model=verification_model,
                 invoke=verify_report,
-                count_results=lambda result: len(result),
+                count_results=lambda result: len(result[0]),
             )
-            verifications = list(verification_result)
         except ResearchFailure as exc:
             summary = unavailable_verification_summary(
                 report,
@@ -616,8 +671,6 @@ class AbundanceResearchGraph:
                 failure_code=FailureCode.PROVIDER_UNAVAILABLE.value,
             )
             verifications = []
-        else:
-            summary = summarize_claim_verifications(report, verifications)
 
         _emit(
             writer,

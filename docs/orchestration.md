@@ -1,0 +1,96 @@
+# Deep Research orchestration
+
+The private research engine runs a fixed LangGraph workflow. Four model roles
+share one [OpenRouter adapter](../backend/src/abundance_research/bootstrap.py).
+Planning, evidence assessment and synthesis use the selected model. Claim
+verification has its own model alias. Application code schedules every call,
+including parallel searches and up to two concurrent verification batches.
+
+```mermaid
+flowchart TD
+    A[scope_inquiry] --> B[create_plan]
+    B -->|Research questions| C[collect_evidence]
+    B -->|Distinct counter-questions if available| D[collect_evidence]
+    C --> E[review_evidence]
+    D --> E
+    E -->|No admissible sources| X[run.failed]
+    E -->|Admitted sources| F["assess_evidence (shadow)"]
+    F --> G["synthesize_report (bind citations and render)"]
+    G --> H["verify_claims (shadow)"]
+    H --> I["publish_report (evaluate)"]
+    I -->|Graph finishes successfully| J[Report, metrics, run.completed]
+```
+
+## What the code decides
+
+1. **Allocate the search budget.** In Quick mode, three ordinary questions
+   and one distinct counter-question become two ordinary searches and one
+   counter-search. [`authorize_plan`](../backend/src/abundance_research/application/policy.py)
+   normalizes and deduplicates questions first. A counter-search expresses
+   intent. It can return supporting evidence or nothing at all.
+   The planner writes study queries in the publication language when known.
+   The [Tavily adapter](../backend/src/abundance_research/adapters/tavily.py)
+   gives a [soft preference](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+   to scholarly repositories and journals on ordinary searches. Other sites
+   remain eligible. The counter-search runs without that preference. Academic
+   hosting alone establishes neither primary status nor peer review.
+2. **Admit evidence.** [`_dispatch_evidence_units`](../backend/src/abundance_research/application/graph.py)
+   sends one task per question. A run-local semaphore limits active searches.
+   Adapters share each question's admission budget. If too many hits qualify,
+   [`admit_evidence`](../backend/src/abundance_research/application/policy.py)
+   takes one eligible hit per question in dispatch order before the next rank.
+   This gives slow searches a turn at the cost of waiting for all tasks.
+3. **Bind the draft.** The [synthesis prompt](../backend/src/abundance_research/adapters/models.py)
+   asks for one outcome per claim and comparisons in the summary. The
+   [report contract](../backend/src/abundance_research/application/report_contract.py)
+   drops unknown citation IDs, moves uncited objections to limitations and
+   caps confidence using source quality and diversity. Markdown comes from
+   those bound fields. A valid citation can still misrepresent its source.
+   In the absence of a high-credibility primary record, high confidence
+   needs a pair of usable citations with different hosts and excerpts.
+   Versions of the same recognized arXiv work, matching DOI resolver links
+   and normalized identical titles of six words or more cannot form that
+   pair. All links remain inspectable. Reprints with different titles or
+   unrecognized links may still pass and editorial independence is unknown.
+4. **Measure semantic support.** The [assessor](../backend/src/abundance_research/application/evidence_assessment.py)
+   examines admitted excerpts. The [verifier](../backend/src/abundance_research/application/claim_verification.py)
+   checks existing claim–citation pairs. Both bind results to IDs and text
+   fingerprints. For a long source, the verifier receives one contiguous
+   passage ranked by shared terms and measurements. This can miss relevant
+   context elsewhere. Support and contradiction require a verbatim quote
+   from the passage shown for that pair.
+   These optional stages add latency and cost. Their verdicts affect metrics
+   only. A complete pass can still find contradictions.
+
+The [measurement checks](../backend/src/abundance_research/application/measurements.py)
+flag a switch between percent and percentage points for the same number, or
+a claim of zero effect paired with a report of statistical non-significance.
+The report adds cautions based on cited excerpts and asks readers to check
+original units when no citation is marked primary. The verifier applies
+these checks to its bound quote and changes `supports` to `insufficient`
+when it finds a discrepancy.
+These English and German wording checks can miss paraphrases, conflate
+different outcomes or overlook an error repeated by a secondary source.
+
+## Failure and cancellation
+
+The [streaming engine](../backend/src/abundance_research/application/engine.py)
+continues after individual search failures if any evidence survives. Failed
+shadow checks report `unavailable`, or `partial` when earlier batches survived.
+The source assessor may split one invalid batch per run into two smaller
+requests. This adds at most two model calls. It keeps earlier results and
+does not split on transport failures. The separate claim verifier retries
+invalid batches within its configured schema retry budget and can return
+successful verdicts from a concurrent batch even if its sibling failed.
+Planning and synthesis failures stop the run. The engine holds back the report
+and success event until the graph finishes pending checkpoint writes. Closing
+the stream cancels active graph work and releases the run's concurrency gate.
+
+Run the [offline regression tests](../backend/tests/test_engine.py) from the
+repository root with a configured backend virtual environment.
+
+```sh
+cd backend
+python -m pytest -q tests/test_engine.py tests/test_policy.py tests/test_report_contract.py \
+  tests/test_claim_verification.py tests/test_model_adapter.py tests/test_measurements.py
+```
