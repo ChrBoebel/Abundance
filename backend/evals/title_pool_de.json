@@ -1,0 +1,3303 @@
+{
+  "corpus_sha256": "042d94da4b23a7c3dc450c6f60d3149e2c412273e572181de86af10dca006d9b",
+  "model": "gpt-6.3-astra",
+  "rubric": "2 = title directly addresses the central subject and requested relationship or method, clearly worth screening for this question. 1 = related and potentially useful, with an important aspect missing or unclear, or an adjacent narrow application. 0 = evidently off-topic, superficial shared terms or too little evidence of a match. Never infer study findings.",
+  "cases": [
+    {
+      "query": "Welche Berichte geben einen Überblick über die weltweite Ernährungssicherheit und die Ernährungslage?",
+      "candidates": {
+        "W2005886497": {
+          "title": "Über einen die Erzeugung und Verwandlung des Lichtes betreffenden heuristischen Gesichtspunkt",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2048273788": {
+          "title": "Überblick über zusammenhänge zwischen lwr-brennstoff-eigenschaften und verfahrensablsufen bei der brennstoffproduktion",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2055509407": {
+          "title": "Mütterliche Ernährung während der Schwangerschaft und ihre Folgen für die Entwicklung der Nachkommen Eine Studie an Ratten und Menschen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2058015383": {
+          "title": "NutritionDay 2006: Einfluss von Ernährungszustand und Nahrungszufuhr auf die Liegezeit von deutschen gastroenterologischen/hepatologischen Patienten im europäischen Vergleich",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2107108209": {
+          "title": "Überblick über die biologisch-medizinische Elektronik",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2313455099": {
+          "title": "Mechanische Gleichrichter Überblick über die Meßtechnik mit mechanischen Gleichrichtern",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2772752488": {
+          "title": "Über die Aufgaben der Hydrobiologie bei der Reinigung der Gewässer von Verschmutzungen und über die Entwicklung der Biozönologie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2791901613": {
+          "title": "Nutrition and food systems: A report by the High Level Panel of Experts on Food Security and Nutrition of the Committee on World Food Security, Rome.",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2914140143": {
+          "title": "2018 Global Nutrition Report",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3092438602": {
+          "title": "Deciphering the impact of COVID-19 pandemic on food security, agriculture, and livelihoods: A review of the evidence from developing countries",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W3188465708": {
+          "title": "The State of Food Security and Nutrition in the World 2020",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4238660440": {
+          "title": "Erich Kleineidam, Universitas Studii Erffordensis: Überblick über die Geschichte der Universität Erfurt im Mittelalter 1392-1521",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4400915542": {
+          "title": "The State of Food Security and Nutrition in the World 2024",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4411248277": {
+          "title": "Ueber einen neuen jurassischen Hornschwamm und die darin ein geschlossenen Diatomeen.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2005886497",
+          "W2313455099",
+          "W2107108209",
+          "W4238660440",
+          "W2048273788"
+        ],
+        "hybrid": [
+          "W4411248277",
+          "W2005886497",
+          "W2772752488",
+          "W2313455099",
+          "W2107108209"
+        ],
+        "semantic": [
+          "W2055509407",
+          "W2914140143",
+          "W2058015383",
+          "W2791901613",
+          "W3092438602"
+        ]
+      }
+    },
+    {
+      "query": "Welche Rolle spielen Sprechakte in der Sprachphilosophie?",
+      "candidates": {
+        "W2029673229": {
+          "title": "Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der linearen Vertheilung galvanischer Ströme geführt wird",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2042187926": {
+          "title": "Die Rolle der Chemie in der Entwicklung einer Krebstherapie durch die Bor‐Neutroneneinfangreaktion",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2101731201": {
+          "title": "Über Integrale der hydrodynamischen Gleichungen, welche den Wirbelbewegungen entsprechen.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2112730527": {
+          "title": "Die entscheidende Rolle der Wasserstoffbildung bei der Sternentstehung im frühen Universum",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2147574427": {
+          "title": "The things we do with words: Ilongot speech acts and speech act theory in philosophy",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2198921150": {
+          "title": "Zur Rolle der konstruktivistischen Sichtweise in der naturwissenschaftsdidaktischen Lehr- und Lernforschung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2562972318": {
+          "title": "v. Wartburg W. Französisches Etymologisches Wörterbuch. Eine Darstellung des galloromanischen Sprachschatzes. Lief. 1 (XXXII u. 80 S., Vorwort u. a-ämaitja) und 2 (80 S., bis assis). Bonn und Leipzig, Kurt Schroeder 1922. Lex.- 8°",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3123830986": {
+          "title": "\"S Beschte wos je hets gits\" : oder wenn sich Schweizerdeutsch und Migrationssprachen treffen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4235073904": {
+          "title": "Speech Acts: An Essay in the Philosophy of Language",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4395666289": {
+          "title": "True Love: Sprache(n) der Liebe in Text und Gespräch",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7110004635": {
+          "title": "Die Rolle der intestinalen Mikrobiota in Pathophysiologie, Diagnostik und Therapie des Reizdarmsyndroms",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2029673229",
+          "W2101731201",
+          "W2112730527",
+          "W2042187926",
+          "W2198921150"
+        ],
+        "hybrid": [
+          "W7110004635",
+          "W2029673229",
+          "W2101731201",
+          "W2112730527",
+          "W2198921150"
+        ],
+        "semantic": [
+          "W4235073904",
+          "W2147574427",
+          "W3123830986",
+          "W4395666289",
+          "W2562972318"
+        ]
+      }
+    },
+    {
+      "query": "Wie lassen sich unterschiedliche Arten von Messdaten aus einzelnen Zellen gemeinsam auswerten?",
+      "candidates": {
+        "W1976775316": {
+          "title": "Wie fühlen sich Frauen nach dem Abortus?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2018373170": {
+          "title": "MO-berechnungen von massenspektren I. Mitt.: MO-modell und simulierung massenspektrometrischer zerfallsreaktionen. Testrechnungen an propan",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2079843014": {
+          "title": "Eine statistische Methode zur Bestimmung einiger Eigenschaften des Atoms und ihre Anwendung auf die Theorie des periodischen Systems der Elemente",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2131394121": {
+          "title": "Sequenzanalyse von Polypeptiden und Proteinen mit der kombinierten Gaschromatographie‐Massenspektrometrie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2171179968": {
+          "title": "Mikroelektrochemie an einzelnen Zellen",
+          "votes": [
+            0,
+            1,
+            0
+          ]
+        },
+        "W2321607006": {
+          "title": "Ergebnisse der Begutachtung von Gewebeekzemen aus dem Bereich der Hautklinik der Med. Akademie Erfurt von 1954 bis 1957",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2328836070": {
+          "title": "B-Zellen als Effektorzellen und potentielle Zielzellen bei der Behandlung von Typ I- allergischen Erkrankungen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2396894961": {
+          "title": "Anomalieerkennung basierend auf statistischer Modellierung von HADES Messdaten",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2765822422": {
+          "title": "Untersuchung zum Vergleich des Bilanzverfahrens und der Tierkörperanalyse zur Messung des Protein‐, Energie‐ und Mineralstoffansatzes von Aufzuchtferkeln",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3138415061": {
+          "title": "Lastannahmen im Brückenbau – Vergleich von Verkehrslasten für Eisenbahnbrücken aus Lastmodellen und Messdaten/Actions on bridges – A comparison of traffic loads for railway bridges from traffic load models and measured data",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3164692211": {
+          "title": "Integrated analysis of multimodal single-cell data",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4213015225": {
+          "title": "Schulzeitverkürzung und Begabtenförderung: Wie unterscheiden sich Würzburger Frühstudierende im acht- (G8) und neunjährigen (G9) Gymnasium?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4387952317": {
+          "title": "Ein neues Reportersystem zur Detektion von Zellen des kolorektalen Karzinoms anhand spezifischer Gen-Methylierungsmuster",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2171179968",
+          "W3138415061",
+          "W1976775316",
+          "W4213015225",
+          "W2396894961"
+        ],
+        "hybrid": [
+          "W2321607006",
+          "W2328836070",
+          "W3138415061",
+          "W2171179968",
+          "W1976775316"
+        ],
+        "semantic": [
+          "W2131394121",
+          "W4387952317",
+          "W2765822422",
+          "W2079843014",
+          "W2018373170"
+        ]
+      }
+    },
+    {
+      "query": "Welche Strategien gibt es für den Einsatz künstlicher Intelligenz im Marketing?",
+      "candidates": {
+        "W2328592304": {
+          "title": "Gibt es MRT-Veränderungen im Gehirn von Kindern mit Hypertyrosinämie Typ I/Typ II?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2424905638": {
+          "title": "Gibt es Prädiktoren für sexuelles Risikoverhalten bei HIV-Infizierten?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2577578978": {
+          "title": "Entwicklung und erste Überprüfung des dialog Persönlichkeitsinventars (dpi) für den Einsatz im Coaching",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3094793347": {
+          "title": "A strategic framework for artificial intelligence in marketing",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3117813115": {
+          "title": "An integrated artificial intelligence framework for knowledge creation and B2B marketing rational decision making for improving firm performance",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3172828345": {
+          "title": "Rega: Weltweit im Einsatz für Menschen in Not",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4382133639": {
+          "title": "Marketingstrategien und Mediensystem",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4384923838": {
+          "title": "Folgen der COVID-19-Pandemie: Gibt es Risikogruppen für ein verringertes subjektives Wohlbefinden nach dem ersten Lockdown?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4394605410": {
+          "title": "AI-powered marketing: What, where, and how?",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4396698517": {
+          "title": "The use of artificial intelligence in marketing strategies: Automation, personalization and forecasting",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4399131193": {
+          "title": "Wie vertrauenswürdig ist künstliche Intelligenz?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4405400150": {
+          "title": "How generative AI Is shaping the future of marketing",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2577578978",
+          "W2424905638",
+          "W4384923838",
+          "W2328592304",
+          "W3172828345"
+        ],
+        "hybrid": [
+          "W2577578978",
+          "W2424905638",
+          "W4384923838",
+          "W2328592304",
+          "W3172828345"
+        ],
+        "semantic": [
+          "W4399131193",
+          "W4396698517",
+          "W3094793347",
+          "W4382133639",
+          "W3117813115"
+        ]
+      }
+    },
+    {
+      "query": "Welche Verfahren eignen sich, um aus Biomasse Kraftstoffe oder andere Chemikalien zu gewinnen?",
+      "candidates": {
+        "W1998321859": {
+          "title": "Chemical Routes for the Transformation of Biomass into Chemicals",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2030617758": {
+          "title": "Biomass resource facilities and biomass conversion processing for fuels and chemicals",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2059825595": {
+          "title": "Telemedizinisches Disease Management: Welche Technologien sind vorhanden, um Patienten mobil zu betreuen?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2120446525": {
+          "title": "Synthesis of Transportation Fuels from Biomass: Chemistry, Catalysts, and Engineering",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2312601698": {
+          "title": "Wirbelkörperverformungen - traumatisch, degenerativ oder doch ganz anders: Ist eine radiologische Differenzierung möglich?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2748236291": {
+          "title": "Wirkt sich das Ausmaß an Beteiligung an der Behandlungsentscheidung auf die Annahme einer Weiterbehandlung nach dem qualifizierten Entzug aus?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3090021730": {
+          "title": "Handbuch der französischen und deutschen Konversations-Sprache oder vollständige Anleitung, sich im Französischen sowohl als im Deutschen vichtig und geläufig auszudrücken auch ein Vademecum für Reisende = Manuel de la conversation française et allemande ou cours pratique complet pour s'exprimer correctement et avec facilité dans les deux languages et servir de vade-mecum aux voyageurs",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3106909494": {
+          "title": "Taner Korkut, Girlanden-Ostotheken aus Kalkstein in Pamphylien und Kilikien. Untersuchungen zu Typologie, Ikonographie und Chronologie, Deutsches Archalogisches Institut Sarkophag-Studien, Band 4, Ed.: G. Koch, K. Fittschen, W. Trillmich, Mainz am Rhein, Verlag Philipp von Zabern, 2006, 107 sayfa metin, 38 adet çizim, 64 adet siyah-beyaz levha. [Kitap Tanıtımı]",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3123830986": {
+          "title": "\"S Beschte wos je hets gits\" : oder wenn sich Schweizerdeutsch und Migrationssprachen treffen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4408265703": {
+          "title": "Production of biomaterials and biochemicals from lignocellulosic biomass through sustainable approaches: current scenario and future perspectives",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4409721872": {
+          "title": "Selection of Biomass Resources with Fuzzy Multi-Criteria Decision-Making Methods: Alternatives for Sustainable Energy Production",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W7132229183": {
+          "title": "Eisenbasierter Redoxprozess zur Wasserstoffgewinnung aus Biomasse-Synthesegas (HyCS-Biomass)",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7134577844": {
+          "title": "Bereitstellung von Rohstoffen aus Biomasse für die chemische Industrie",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2059825595",
+          "W2312601698",
+          "W3123830986",
+          "W3090021730",
+          "W2748236291"
+        ],
+        "hybrid": [
+          "W2059825595",
+          "W3123830986",
+          "W3106909494",
+          "W3090021730",
+          "W2312601698"
+        ],
+        "semantic": [
+          "W7132229183",
+          "W7134577844",
+          "W4408265703",
+          "W2030617758",
+          "W4409721872"
+        ]
+      }
+    },
+    {
+      "query": "Wie funktioniert die Photokatalyse und welche Reaktionen lassen sich damit auslösen?",
+      "candidates": {
+        "W1490886868": {
+          "title": "Photokatalysatoren auf Graphenbasis für die Produktion von Solarbrennstoffen",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W1964619137": {
+          "title": "Über Die Kinetik der Reaktionen in Kristallpulvern",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2011408137": {
+          "title": "Photocatalytic H 2 Evolution Reaction from Aqueous Solutions over Band Structure-Controlled (AgIn) x Zn 2(1 - x) S 2 Solid Solution Photocatalysts with Visible-Light Response and Their Surface Nanostructures",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2165879742": {
+          "title": "Wie wirken die automatischen Stabilisatoren in der Wirtschaftskrise? Deutschland im Vergleich zu anderen EU-Staaten und den USA",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2538843472": {
+          "title": "Schlägt sich die Prinzipal-Agent-Beziehung zwischen Anlageinstitution und Bank in überhöhten Transaktionskosten nieder?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2803796038": {
+          "title": "Photocatalytic-oxidation and photo-persulfate-oxidation of sulfadiazine in a laboratory-scale reactor: Analysis of catalyst support, oxidant dosage, removal-rate and degradation pathway",
+          "votes": [
+            2,
+            1,
+            1
+          ]
+        },
+        "W4213015225": {
+          "title": "Schulzeitverkürzung und Begabtenförderung: Wie unterscheiden sich Würzburger Frühstudierende im acht- (G8) und neunjährigen (G9) Gymnasium?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4323523986": {
+          "title": "Der Stoffwechsel der ungesättigten Fettsäuren, III. Zur β-Oxydation der Mono- und Polyenfettsäuren. Der Mechanismus der enzymatischen Reaktionen an Δ3cis-Enoyl-CoA-Verbindungen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4390539886": {
+          "title": "Energy transfer photocatalysis: exciting modes of reactivity",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4391646979": {
+          "title": "Lessons learnt in photocatalysis – the influence of solvent polarity and the photostability of the photocatalyst",
+          "votes": [
+            1,
+            2,
+            1
+          ]
+        },
+        "W4400212341": {
+          "title": "Photocatalytic systems: reactions, mechanism, and applications",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4416912801": {
+          "title": "Mind the Gap! Genderspezifische Anforderungen an die Gestaltung von Verkehrsmitteln – und wie wir sie erfüllen können",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7215083292": {
+          "title": "Abt. I Bl. 1 und „Historischer Saal“: Karl Richard Lepsius definiert die Ägyptologie und separiert die Sudanarchäologie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W4213015225",
+          "W2538843472",
+          "W4416912801",
+          "W2165879742",
+          "W1964619137"
+        ],
+        "hybrid": [
+          "W4323523986",
+          "W4213015225",
+          "W2538843472",
+          "W4416912801",
+          "W7215083292"
+        ],
+        "semantic": [
+          "W2011408137",
+          "W4400212341",
+          "W4391646979",
+          "W2803796038",
+          "W1490886868"
+        ]
+      }
+    },
+    {
+      "query": "Wie funktioniert die Optimierung mit einem Partikelschwarm?",
+      "candidates": {
+        "W1786686177": {
+          "title": "Particle swarm optimization (PSO). A tutorial",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W1999985026": {
+          "title": "Risikofaktoren für die intraventrikuläre Hirnblutung bei Frühgeborenen mit einem Geburtsgewicht unter 1500 Gramm",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2109364787": {
+          "title": "A new optimizer using particle swarm theory",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2152195021": {
+          "title": "Particle swarm optimization",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2165299997": {
+          "title": "A modified particle swarm optimizer",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2273031650": {
+          "title": "Flüssigmistseparierung – Verfahrenstechnische Untersuchungen mit einem Pressschneckenseparator",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2325619550": {
+          "title": "Verbales Lernen und verbale Merkfähigkeit bei einem Patienten mit Arbeitsgedächtnisbeeinträchtigung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2543580944": {
+          "title": "Particle swarm optimization: An overview",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2805211307": {
+          "title": "Progrediente Niereninsuffizienz bei einem 55-jährigen Patienten mit Psoriasis",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4244146047": {
+          "title": "Ischämieverdächtiges EKG bei einem jungen Patienten mit grippalen Beschwerden",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4405858397": {
+          "title": "Perioperativer Umgang mit Genussmitteln wie Alkohol und Nikotin in der Endoprothetik",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W1999985026",
+          "W4405858397",
+          "W2273031650",
+          "W2325619550",
+          "W2805211307"
+        ],
+        "hybrid": [
+          "W1999985026",
+          "W4405858397",
+          "W2273031650",
+          "W2325619550",
+          "W4244146047"
+        ],
+        "semantic": [
+          "W2109364787",
+          "W2152195021",
+          "W2165299997",
+          "W1786686177",
+          "W2543580944"
+        ]
+      }
+    },
+    {
+      "query": "Welche methodischen Empfehlungen gibt es für die Durchführung eines Scoping-Reviews?",
+      "candidates": {
+        "W2013064135": {
+          "title": "Empfehlungen für die Altersdiagnostik bei Lebenden im Rentenverfahren",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2402383560": {
+          "title": "10 Thesen der Fachverbände für Menschen mit Behinderung – Warum es eine Teilhabeforschung mit sozialer Perspektive braucht",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2424905638": {
+          "title": "Gibt es Prädiktoren für sexuelles Risikoverhalten bei HIV-Infizierten?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2966148707": {
+          "title": "Barrierefreie Kommunikation in der geburtshilflichen Versorgung allophoner Migrantinnen (BRIDGE) : Empfehlungen für die Schwangerenberatung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3092419658": {
+          "title": "Updated methodological guidance for the conduct of scoping reviews",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3127240394": {
+          "title": "Updated methodological guidance for the conduct of scoping reviews",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3174501284": {
+          "title": "Scoping Review Methodology: History, Theory and Practice",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3193931390": {
+          "title": "Methodological quality, guidance, and tools in scoping reviews: a scoping review protocol",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W3203243032": {
+          "title": "Scoping reviews: reinforcing and advancing the methodology and application",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4384923838": {
+          "title": "Folgen der COVID-19-Pandemie: Gibt es Risikogruppen für ein verringertes subjektives Wohlbefinden nach dem ersten Lockdown?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4407226134": {
+          "title": "Review: Die Vorkommnisse um Dioxin in Futtermitteln in Deutschland 2011 – Gab es ein Risiko für Verbraucher?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7239204963": {
+          "title": "Scoping review: en systematisk og fleksibel metode for kunnskapsoppsummering",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W4384923838",
+          "W4407226134",
+          "W2424905638",
+          "W2402383560",
+          "W2013064135"
+        ],
+        "hybrid": [
+          "W4384923838",
+          "W4407226134",
+          "W2424905638",
+          "W2013064135",
+          "W2966148707"
+        ],
+        "semantic": [
+          "W3203243032",
+          "W3174501284",
+          "W3092419658",
+          "W3127240394",
+          "W3193931390"
+        ]
+      }
+    },
+    {
+      "query": "Wie hängt das Mikrobiom im Mund mit der Gesundheit des gesamten Körpers zusammen?",
+      "candidates": {
+        "W2074467352": {
+          "title": "Über das Schicksal der Bacillen des „Zieseltyphus” im Organismus der Flöhe",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2088297260": {
+          "title": "The subgingival microbiome in health and periodontitis and its relationship with community biomass and inflammation",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2091489183": {
+          "title": "Über den Zusammenhang des Abschlusses der Elektronengruppen im Atom mit der Komplexstruktur der Spektren",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2165879742": {
+          "title": "Wie wirken die automatischen Stabilisatoren in der Wirtschaftskrise? Deutschland im Vergleich zu anderen EU-Staaten und den USA",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2166358290": {
+          "title": "Analysis of the Upper Respiratory Tract Microbiotas as the Source of the Lung and Gastric Microbiotas in Healthy Individuals",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2397132263": {
+          "title": "Mechanik der festen Körper im plastisch- deformablen Zustand",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2966360513": {
+          "title": "Untersuchung des Einflusses der Einlaufprozedur auf das Reibungsund Verschleißverhalten von geschmierten Kontakten mit der Finite-Elemente-Methode",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4390935740": {
+          "title": "Metagenomic analysis of healthy and diseased peri-implant microbiome under different periodontal conditions: a cross-sectional study",
+          "votes": [
+            0,
+            1,
+            1
+          ]
+        },
+        "W4401993055": {
+          "title": "Oral Microbiome: A Review of Its Impact on Oral and Systemic Health",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4405858397": {
+          "title": "Perioperativer Umgang mit Genussmitteln wie Alkohol und Nikotin in der Endoprothetik",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4407556305": {
+          "title": "The Oral Microbiome and Systemic Health: Bridging the Gap Between Dentistry and Medicine",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4407693306": {
+          "title": "Somatische Gesundheit bei Menschen mit schweren psychischen Erkrankungen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7110004635": {
+          "title": "Die Rolle der intestinalen Mikrobiota in Pathophysiologie, Diagnostik und Therapie des Reizdarmsyndroms",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7214764103": {
+          "title": "Das Gräberfeld des 13. bis 15. Jahrhunderts von Stangenwalde bei Rossitten auf der Kurischen Nehrung – Auswertung der Materialien im Berliner Bestand der Prussia-Sammlung (ehemals Königsberg/Ostpreußen)",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2397132263",
+          "W4405858397",
+          "W2091489183",
+          "W4407693306",
+          "W2165879742"
+        ],
+        "hybrid": [
+          "W2074467352",
+          "W7214764103",
+          "W2091489183",
+          "W2966360513",
+          "W4405858397"
+        ],
+        "semantic": [
+          "W4390935740",
+          "W2088297260",
+          "W4407556305",
+          "W2166358290",
+          "W7110004635"
+        ]
+      }
+    },
+    {
+      "query": "Wie lässt sich das Wetter weltweit für die kommenden Tage mit maschinellem Lernen vorhersagen?",
+      "candidates": {
+        "W1967386112": {
+          "title": "Ableitung der Reihe für arc sin x, mit Zuziehung der Grenzgleichung lim.sin x = 0 und lim.cos x = 0, wo die Grenzzeichen auf das unbestimmte unendliche Wachsen von x Bezug haben.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2336294510": {
+          "title": "Public Governance durch Open Government: Zwei sich ergänzende Ansätze für die staatliche Aufgabenerfüllung der Zukunft",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2611597612": {
+          "title": "Bemerkungen über die Bestimmungen der Überführungszahlen der Ionen während der Elektrolyse ihrer Lösungen. Das Verhalten der Diaphragmen bei derselben",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3093925037": {
+          "title": "Improving machine learning-based weather forecast post-processing with clustering and transfer learning",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W3132280960": {
+          "title": "Can deep learning beat numerical weather prediction?",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4213015225": {
+          "title": "Schulzeitverkürzung und Begabtenförderung: Wie unterscheiden sich Würzburger Frühstudierende im acht- (G8) und neunjährigen (G9) Gymnasium?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4313401957": {
+          "title": "Beliefs von Lehrkräften zum Einsatz von Arbeitsmitteln im arithmetischen Anfangsunterricht für Kinder mit Förderbedarf im Bereich Lernen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4362706666": {
+          "title": "FengWu: Pushing the Skillful Global Medium-range Weather Forecast beyond 10 Days Lead",
+          "votes": [
+            2,
+            1,
+            1
+          ]
+        },
+        "W4383218913": {
+          "title": "Accurate medium-range global weather forecasting with 3D neural networks",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4388654737": {
+          "title": "Learning skillful medium-range global weather forecasting",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4392284590": {
+          "title": "The Rise of Data-Driven Weather Forecasting: A First Statistical Assessment of Machine Learning–Based Weather Forecasts in an Operational-Like Context",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W7113900204": {
+          "title": "Freies Assoziieren in Hypnose (Leben Lernen, Bd. 353) Eine bewährte Intervention für die Ressourcenarbeit neu entdecken",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W4313401957",
+          "W7113900204",
+          "W1967386112",
+          "W2336294510",
+          "W4213015225"
+        ],
+        "hybrid": [
+          "W4313401957",
+          "W1967386112",
+          "W7113900204",
+          "W2336294510",
+          "W2611597612"
+        ],
+        "semantic": [
+          "W4362706666",
+          "W4392284590",
+          "W3132280960",
+          "W3093925037",
+          "W4388654737"
+        ]
+      }
+    },
+    {
+      "query": "Welche Auswirkungen könnten große Sprachmodelle auf den Arbeitsmarkt haben?",
+      "candidates": {
+        "W2037276841": {
+          "title": "Über den Einfluß der Autoklavbehandlung auf den Zustand der Hydroxyde von Beryllium, Magnesium und Aluminium",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2037566062": {
+          "title": "Makrophagen im Plazentabett haben einen Einfluss auf die endovaskuläre Trophoblastinvasion in der ersten SS-Hälfte",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2137033502": {
+          "title": "Auswirkungen einer Pipeline-Verlegung auf das marine Benthos im Tidebecken von Baltrum-Langeoog",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2139656725": {
+          "title": "Auswirkungen einiger Milieufaktoren auf die Bildung von Haarperforationen durch Trichophyton mentagrophytes und Trichophyton rubrum",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3171394075": {
+          "title": "Auswirkungen der SARS-CoV-2-Pandemie auf die ophthalmologische Versorgung in Deutschland",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3201914291": {
+          "title": "Folgen des technologischen Wandels für den Arbeitsmarkt: Auch komplexere Tätigkeiten könnten zunehmend automatisiert werden",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4323345726": {
+          "title": "How will Language Modelers like ChatGPT Affect Occupations and Industries?",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4399848789": {
+          "title": "GPTs are GPTs: Labor market impact potential of LLMs",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4400948294": {
+          "title": "What do Large Language Models ‘think’ determines occupational prestige?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4405151092": {
+          "title": "Can Large Language Models beat wall street? Evaluating GPT-4’s impact on financial decision-making with MarketSenseAI",
+          "votes": [
+            1,
+            0,
+            0
+          ]
+        },
+        "W4409523018": {
+          "title": "Large Language Models, Small Labor Market Effects",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W3201914291",
+          "W2139656725",
+          "W2137033502",
+          "W2037566062",
+          "W3171394075"
+        ],
+        "hybrid": [
+          "W3201914291",
+          "W2139656725",
+          "W2137033502",
+          "W2037276841",
+          "W2037566062"
+        ],
+        "semantic": [
+          "W4409523018",
+          "W3201914291",
+          "W4323345726",
+          "W4400948294",
+          "W4405151092"
+        ]
+      }
+    },
+    {
+      "query": "Wie wird grüner Wasserstoff durch alkalische Wasserelektrolyse erzeugt?",
+      "candidates": {
+        "W2000912651": {
+          "title": "Ueber die Entwicklung von Sauerstoff aus grünen Pflanzen unter ausgekochtem Wasser im Sonnenlichte",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2031654262": {
+          "title": "Wie kann man durch die Injektion inkompatiblen Blutes bedingte Transfusionszwischenfälle verhindern?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2063815919": {
+          "title": "Diastereoselektive Kupplung anodisch erzeugter Radikale mit chiralen Amidgruppen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2334219776": {
+          "title": "ChemInform Abstract: ESR‐UNTERSUCHUNG DER RADIKALE, DIE BEI PHOTOLYSE VON ALPHA‐KETO‐SAEUREN UND ‐ESTERN ERZEUGT WERDEN",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3042932989": {
+          "title": "Die Expression von Immun-Checkpoint Molekülen und Liganden in Oropharyngealen Plattenepithelkarzinomen (OPSCC) hängt vom HPV Status ab und wird durch Demethylierung moduliert.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4386984973": {
+          "title": "Recent review and evaluation of green hydrogen production via water electrolysis for a sustainable and clean energy society",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4391693949": {
+          "title": "Alkaline Water Electrolysis for Green Hydrogen Production",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4401546613": {
+          "title": "Advances in green hydrogen production through alkaline water electrolysis: A comprehensive review",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4404552223": {
+          "title": "Comparative experimental study of alkaline and proton exchange membrane water electrolysis for green hydrogen production",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7133574684": {
+          "title": "Regulatorische Rahmenbedingungen in Europa: Wie wird Elektromobilität straßentauglich?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7221711398": {
+          "title": "Wie ein Modell kooperativer Sozialarbeit durch juristische Interventionen scheiterte",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W7133574684",
+          "W3042932989",
+          "W7221711398",
+          "W2031654262",
+          "W2063815919"
+        ],
+        "hybrid": [
+          "W7133574684",
+          "W3042932989",
+          "W7221711398",
+          "W2334219776",
+          "W2031654262"
+        ],
+        "semantic": [
+          "W4391693949",
+          "W4401546613",
+          "W2000912651",
+          "W4386984973",
+          "W4404552223"
+        ]
+      }
+    },
+    {
+      "query": "Was zeichnet einen digitalen Zwilling aus und welche Technologien ermöglichen ihn?",
+      "candidates": {
+        "W1967168532": {
+          "title": "Leukaemomycin‐geblockte Mutanten des Streptomyces griseus und ihre Pigmente II. Neue 7‐Hydroxy‐bisanhydro‐rhodomycinone aus der Mutante ZIMET 41707/1P",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2059825595": {
+          "title": "Telemedizinisches Disease Management: Welche Technologien sind vorhanden, um Patienten mobil zu betreuen?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2602546280": {
+          "title": "Benutzeradäquate Navigations- und Recherchetechnologien für verteilte dynamische digitale Bauwerksmodelle",
+          "votes": [
+            1,
+            1,
+            0
+          ]
+        },
+        "W2982936646": {
+          "title": "Digital Twin: Enabling Technologies, Challenges and Open Research",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3012041784": {
+          "title": "Characterising the Digital Twin: A systematic literature review",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3119791805": {
+          "title": "Die Frage der Qualifizierung in einer digitalisierten Gesellschaft",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3215858193": {
+          "title": "Digitalisierung und Geschlecht: Traditionslinien feministischer Auseinandersetzung mit neuen Technologien und gegenwärtige Herausforderungen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4309874427": {
+          "title": "Online-Meetings: Fluch und Segen eines digitalen Kommunikationsformats",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4408351438": {
+          "title": "Psychiatrische Vorsorgedokumente – schafft Digitalisierung die erhoffte Akzeptanz? – Kontra",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4411248277": {
+          "title": "Ueber einen neuen jurassischen Hornschwamm und die darin ein geschlossenen Diatomeen.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W593320633": {
+          "title": "Neue Technologien und alternative Arbeitsgestaltung : Auswirkungen des Computereinsatzes in der industriellen Produktion",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7110573871": {
+          "title": "Civic Coding Schlaglicht x BMDV Nachhaltige Mobilität für alle - wie innovative KI-Anwendungen dabei unterstützen können",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W1967168532",
+          "W2059825595",
+          "W3215858193",
+          "W593320633",
+          "W4309874427"
+        ],
+        "hybrid": [
+          "W4411248277",
+          "W1967168532",
+          "W2059825595",
+          "W3215858193",
+          "W593320633"
+        ],
+        "semantic": [
+          "W7110573871",
+          "W3119791805",
+          "W2602546280",
+          "W3215858193",
+          "W4408351438"
+        ]
+      }
+    },
+    {
+      "query": "Welche Untersuchungen gibt es zu Mikroplastik in menschlichen Organen?",
+      "candidates": {
+        "W2079731846": {
+          "title": "Elektronenmikroskopische Untersuchungen über die Erythropoese in der Leber menschlicher Embryonen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2328592304": {
+          "title": "Gibt es MRT-Veränderungen im Gehirn von Kindern mit Hypertyrosinämie Typ I/Typ II?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2424905638": {
+          "title": "Gibt es Prädiktoren für sexuelles Risikoverhalten bei HIV-Infizierten?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2612775313": {
+          "title": "Schmerzempfinden und Lebensqualität bei Wirbelsäulenpathologie: Gibt es Geschlechtsunterschiede?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2768376549": {
+          "title": "In-vitro-Untersuchungen mit Terfenadin und verschiedenen Derivanten zur Mediatorfreisetzung aus menschlichen Hautmastzellen, eosinophilen und basophilen Granulozyten.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2776544319": {
+          "title": "Airborne microplastics: Consequences to human health?",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W3109968655": {
+          "title": "Plasticenta: First evidence of microplastics in human placenta",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4384156484": {
+          "title": "Detection of Various Microplastics in Patients Undergoing Cardiac Surgery",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4384923838": {
+          "title": "Folgen der COVID-19-Pandemie: Gibt es Risikogruppen für ein verringertes subjektives Wohlbefinden nach dem ersten Lockdown?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4399919539": {
+          "title": "Microplastics in the human body: A comprehensive review of exposure, distribution, migration mechanisms, and toxicity",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4401827866": {
+          "title": "Detection of microplastics in human tissues and organs: A scoping review",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4407087473": {
+          "title": "Bioaccumulation of microplastics in decedent human brains",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7215071945": {
+          "title": "Der Löwentempel von Musawwarat es-Sufra – die Renovierung des Dachtragwerks 2014/15",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2424905638",
+          "W2612775313",
+          "W4384923838",
+          "W2768376549",
+          "W2328592304"
+        ],
+        "hybrid": [
+          "W7215071945",
+          "W2612775313",
+          "W2424905638",
+          "W4384923838",
+          "W2768376549"
+        ],
+        "semantic": [
+          "W2079731846",
+          "W4401827866",
+          "W4384156484",
+          "W4399919539",
+          "W2776544319"
+        ]
+      }
+    },
+    {
+      "query": "Welche Übersichtsarbeiten und Leitlinien befassen sich mit der Vorbeugung von Stürzen im Alter?",
+      "candidates": {
+        "W2217824550": {
+          "title": "„Structural Lag“ und Möglichkeitsräume des Alterns am Beispiel zentraler Transitionen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2415084758": {
+          "title": "Integriertes Peer Teaching klinischer und kommunikativer Kompetenzen Wie bereiten wir studentische Tutoren darauf vor?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2883394148": {
+          "title": "Der ältere Krebspatient - Herausforderungen im Krankenhaus und in der Praxis",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2919160178": {
+          "title": "Rumäniens Wirtschaft im Würgegriff der Politik: Hinter der Fassade eines modernen Institutionengefüges verbergen sich Korruption und Nepotismus",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4294712056": {
+          "title": "Das Recht der Kinder auf Religionsfreiheit – im Kontext der Rechte von Erziehungsberechtigten und staatlichen Pflichten",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4298086991": {
+          "title": "World guidelines for falls prevention and management for older adults: a global initiative",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4327934540": {
+          "title": "Entwicklung eines Punktesystems zur Vorhersage akuter hypoxämischer respiratorischer Insuffizienz und Überleben von COVID-19-Patient:innen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4393234617": {
+          "title": "Risk Assessment and Prevention of Falls in Older Community-Dwelling Adults: A Review",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4399113648": {
+          "title": "Falls in Older Adults: Approach and Prevention.",
+          "votes": [
+            1,
+            2,
+            2
+          ]
+        },
+        "W4403222438": {
+          "title": "Leitlinien im und für den Öffentlichen Gesundheitsdienst: Ergebnisse einer Onlinebefragung zu aktuellen Bedarfen aus der Praxis",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4408890054": {
+          "title": "Übersichtsarbeiten / Review Articles. Hochsensitivität – Bedeutung des Merkmals für Diagnostik und Psychotherapie mit Kindern und Jugendlichen / Sensory Processing Sensitivity – Significance of the Trait for Diagnostics and Psychotherapy with Children and Adolescents",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4413054790": {
+          "title": "Die präoperative Evaluation erwachsener thoraxchirurgischer Patientinnen und Patienten mit onkologisch resektablen Lungentumoren– eine gemeinsame Empfehlung der DGAI, DGT und DGP",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7111944995": {
+          "title": "IMK Inflationsmonitor. Inflation in Deutschland und im Euroraum nähern sich weiter der 2-Prozent-Marke: Zinssenkung überfällig",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7207946531": {
+          "title": "Steuerschulden und Steuerrückstellungen Bilanzierungsgrundsätze mit besonderer Berücksichtigung der Steuerabgrenzung bei der Vergangenheitsbemessung, der latenten Steuern bei der Aufrechnung von stillen Reserven und der Steuerrückstellung im Konzernabschluss",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W7207946531",
+          "W4403222438",
+          "W2919160178",
+          "W4408890054",
+          "W7111944995"
+        ],
+        "hybrid": [
+          "W7207946531",
+          "W4294712056",
+          "W2883394148",
+          "W4403222438",
+          "W2919160178"
+        ],
+        "semantic": [
+          "W4403222438",
+          "W2217824550",
+          "W4327934540",
+          "W2415084758",
+          "W4413054790"
+        ]
+      }
+    },
+    {
+      "query": "Welche Rolle spielen dendritische Zellen bei der Steuerung der Immunantwort?",
+      "candidates": {
+        "W1661544713": {
+          "title": "Dendritic cells and the control of immunity",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2029673229": {
+          "title": "Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der linearen Vertheilung galvanischer Ströme geführt wird",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2081183438": {
+          "title": "Die Rolle des Psychologischen Psychotherapeuten bei der Behandlung schwer neurologisch-psychiatrisch Erkrankter",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2084006363": {
+          "title": "Immature, semi-mature and fully mature dendritic cells: which signals induce tolerance or immunity?",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2112730527": {
+          "title": "Die entscheidende Rolle der Wasserstoffbildung bei der Sternentstehung im frühen Universum",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2237937973": {
+          "title": "Die Rolle von Eiche, Totholz und Efeubeeren bei der Habitatwahl des Mittelspechts",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2328836070": {
+          "title": "B-Zellen als Effektorzellen und potentielle Zielzellen bei der Behandlung von Typ I- allergischen Erkrankungen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2611597612": {
+          "title": "Bemerkungen über die Bestimmungen der Überführungszahlen der Ionen während der Elektrolyse ihrer Lösungen. Das Verhalten der Diaphragmen bei derselben",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3028510355": {
+          "title": "Dendritic Cells and Their Role in Immunotherapy",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4390972774": {
+          "title": "Bispecific dendritic-T cell engager potentiates anti-tumor immunity",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4409187241": {
+          "title": "Rorγt-positive dendritic cells are required for the induction of peripheral regulatory T cells in response to oral antigens",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7207946531": {
+          "title": "Steuerschulden und Steuerrückstellungen Bilanzierungsgrundsätze mit besonderer Berücksichtigung der Steuerabgrenzung bei der Vergangenheitsbemessung, der latenten Steuern bei der Aufrechnung von stillen Reserven und der Steuerrückstellung im Konzernabschluss",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2328836070",
+          "W2029673229",
+          "W2112730527",
+          "W2081183438",
+          "W2237937973"
+        ],
+        "hybrid": [
+          "W2328836070",
+          "W2611597612",
+          "W2029673229",
+          "W2112730527",
+          "W7207946531"
+        ],
+        "semantic": [
+          "W4409187241",
+          "W3028510355",
+          "W1661544713",
+          "W2084006363",
+          "W4390972774"
+        ]
+      }
+    },
+    {
+      "query": "Wie lassen sich Hydrogele gleichzeitig fest und zäh machen?",
+      "candidates": {
+        "W161344952": {
+          "title": "Cross-linking in Hydrogels - A Review",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W1976775316": {
+          "title": "Wie fühlen sich Frauen nach dem Abortus?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W1991705730": {
+          "title": "Anfängen — Schreiben — Machen — Helfen Zur Beziehung zwischen Arbeitsteilung und Aufgabenverständnis während einer Partnerarbeit im Mathematikunterricht",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2055258991": {
+          "title": "Bestimmung der Struktur, Zusammensetzung und Dynamiken molekularer Oberflächen unter Reaktionsbedingungen bei hohen Drücken und an der Fest‐flüssig‐Phasengrenzfläche",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2099213797": {
+          "title": "Why are double network hydrogels so tough?",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2538843472": {
+          "title": "Schlägt sich die Prinzipal-Agent-Beziehung zwischen Anlageinstitution und Bank in überhöhten Transaktionskosten nieder?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3080880534": {
+          "title": "The hydrogen solution?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3111727401": {
+          "title": "Philipp Höfele : Wollen und Lassen. Zur Ausdifferenzierung, Kritik und Rezeption des Willensparadigmas in der Philosophie Schellings",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3129596738": {
+          "title": "Strong tough hydrogels via the synergy of freeze-casting and salting out",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4213015225": {
+          "title": "Schulzeitverkürzung und Begabtenförderung: Wie unterscheiden sich Würzburger Frühstudierende im acht- (G8) und neunjährigen (G9) Gymnasium?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4396694120": {
+          "title": "Design principles for strong and tough hydrogels",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4400605923": {
+          "title": "A strategy for tough and fatigue-resistant hydrogels via loose cross-linking and dense dehydration-induced entanglements",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W4213015225",
+          "W1976775316",
+          "W2055258991",
+          "W1991705730",
+          "W2538843472"
+        ],
+        "hybrid": [
+          "W4213015225",
+          "W3111727401",
+          "W1976775316",
+          "W2055258991",
+          "W1991705730"
+        ],
+        "semantic": [
+          "W3129596738",
+          "W3080880534",
+          "W4400605923",
+          "W161344952",
+          "W2099213797"
+        ]
+      }
+    },
+    {
+      "query": "Wie kann man mit der Lasso-Methode Variablen für ein Regressionsmodell auswählen?",
+      "candidates": {
+        "W1538906887": {
+          "title": "Wie man ein Kind lieben soll",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2003725494": {
+          "title": "Tierhalter mit gezielt erhöhter „Disease Awareness“ für die Blauzungenkrankheit: Ein neuer Ansatz in der Seuchenüberwachung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2010824638": {
+          "title": "High-dimensional graphs and variable selection with the Lasso",
+          "votes": [
+            1,
+            2,
+            1
+          ]
+        },
+        "W2031654262": {
+          "title": "Wie kann man durch die Injektion inkompatiblen Blutes bedingte Transfusionszwischenfälle verhindern?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2076440824": {
+          "title": "Wie kann die „sprechende” Bodenkarte für eine Bodenbonitur ausgewertet werden?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2106398669": {
+          "title": "The Group Lasso for Logistic Regression",
+          "votes": [
+            2,
+            1,
+            1
+          ]
+        },
+        "W2135046866": {
+          "title": "Regression Shrinkage and Selection Via the Lasso",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2149199519": {
+          "title": "THE LASSO METHOD FOR VARIABLE SELECTION IN THE COX MODEL",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2402383560": {
+          "title": "10 Thesen der Fachverbände für Menschen mit Behinderung – Warum es eine Teilhabeforschung mit sozialer Perspektive braucht",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2926552068": {
+          "title": "Eine kritische Auseinandersetzung mit der theoretischen Konzeption von Angebots-Nutzungsmodellen des Unterrichts.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4400481576": {
+          "title": "On LASSO for high dimensional predictive regression",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4417103366": {
+          "title": "Thresholded Lasso for high dimensional variable selection",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2076440824",
+          "W2402383560",
+          "W2031654262",
+          "W2926552068",
+          "W2003725494"
+        ],
+        "hybrid": [
+          "W2076440824",
+          "W2402383560",
+          "W2003725494",
+          "W2031654262",
+          "W1538906887"
+        ],
+        "semantic": [
+          "W2149199519",
+          "W2010824638",
+          "W4417103366",
+          "W4400481576",
+          "W2106398669"
+        ]
+      }
+    },
+    {
+      "query": "Welche Arbeiten untersuchen die Ursachen und Risiken von Antibiotikaresistenzen?",
+      "candidates": {
+        "W1896698139": {
+          "title": "Wenn Justitia die Hand aufh�lt ? Ursachen und Folgen korrupter Justizbeh�rden",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2073556554": {
+          "title": "Antibiotic resistance and its cost: is it possible to reverse resistance?",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2086439294": {
+          "title": "�ber die Lichtzerstreuung in Quarz und festen amorphen Stoffen, welche die Gruppe SiO2 enthalten",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2101731201": {
+          "title": "Über Integrale der hydrodynamischen Gleichungen, welche den Wirbelbewegungen entsprechen.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2187384698": {
+          "title": "Implications of Antibiotic Resistance in the Management ofHelicobacter pyloriInfection: CanadianHelicobacterStudy Group",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2189116376": {
+          "title": "The antibiotic resistance crisis: part 1: causes and threats.",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2772752488": {
+          "title": "Über die Aufgaben der Hydrobiologie bei der Reinigung der Gewässer von Verschmutzungen und über die Entwicklung der Biozönologie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2796263410": {
+          "title": "Nutzen und Risiken von medikamentös beschichteten Stents",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2886662643": {
+          "title": "Prophylaktische Antibiotikatherapie zur Risikoreduktion der SBP: Eine prospektive Beobachtungsstudie im Zeitalter multiresistenter Keime",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W3010935519": {
+          "title": "Antibiotic resistance in patients with clinical features of healthcare-associated infections in an urban tertiary hospital in Sierra Leone: a cross-sectional study",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W3045801803": {
+          "title": "Feministische Aufrufe des Dekolonialen. Widerstand und Wiederaufleben in den Arbeiten von María Lugones und Leanne Betasamosake Simpson",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4396228206": {
+          "title": "Emerging challenges in antimicrobial resistance: implications for pathogenic microorganisms, novel antibiotics, and their impact on sustainability",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W1896698139",
+          "W3045801803",
+          "W2796263410",
+          "W2086439294",
+          "W2101731201"
+        ],
+        "hybrid": [
+          "W3045801803",
+          "W1896698139",
+          "W2796263410",
+          "W2086439294",
+          "W2772752488"
+        ],
+        "semantic": [
+          "W2886662643",
+          "W3010935519",
+          "W4396228206",
+          "W2073556554",
+          "W2187384698"
+        ]
+      }
+    },
+    {
+      "query": "Welche Rolle spielen Entzündungsprozesse im Gehirn bei der Alzheimer-Krankheit?",
+      "candidates": {
+        "W175006040": {
+          "title": "Verteilung Von Noradrenalin Und Dopamin (3-Hydroxytyramin) Im Gehirn Des Menschen Und Ihr Verhalten Bei Erkrankungen Des Extrapyramidalen Systems",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2029673229": {
+          "title": "Ueber die Auflösung der Gleichungen, auf welche man bei der Untersuchung der linearen Vertheilung galvanischer Ströme geführt wird",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2081183438": {
+          "title": "Die Rolle des Psychologischen Psychotherapeuten bei der Behandlung schwer neurologisch-psychiatrisch Erkrankter",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2112730527": {
+          "title": "Die entscheidende Rolle der Wasserstoffbildung bei der Sternentstehung im frühen Universum",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2320563190": {
+          "title": "Neuronale Schädigung bei autoimmuner Demyelinisierung: TRAIL-vermittelte T-Zell-abhängige Apoptose von Neuronen im Mausmodell der Multiplen Sklerose",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2325033201": {
+          "title": "Die histopathologischen Veränderungen des Gehirns bei der Lyssa",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2328592304": {
+          "title": "Gibt es MRT-Veränderungen im Gehirn von Kindern mit Hypertyrosinämie Typ I/Typ II?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3111509171": {
+          "title": "Neuroinflammation and microglial activation in Alzheimer disease: where do we go from here?",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3165442994": {
+          "title": "Acute systemic inflammation exacerbates neuroinflammation in Alzheimer's disease: IL‐1β drives amplified responses in primed astrocytes and neuronal network dysfunction",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4401447660": {
+          "title": "Taming neuroinflammation in Alzheimer's disease: The protective role of phytochemicals through the gut−brain axis",
+          "votes": [
+            1,
+            2,
+            1
+          ]
+        },
+        "W4402966636": {
+          "title": "Alzheimer’s disease-linked risk alleles elevate microglial cGAS-associated senescence and neurodegeneration in a tauopathy model",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W4405187546": {
+          "title": "Neuroinflammation in Alzheimer disease",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W605176161": {
+          "title": "Role of pro-inflammatory cytokines released from microglia in Alzheimer's disease.",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2112730527",
+          "W175006040",
+          "W2325033201",
+          "W2328592304",
+          "W2029673229"
+        ],
+        "hybrid": [
+          "W2112730527",
+          "W175006040",
+          "W2029673229",
+          "W2325033201",
+          "W2081183438"
+        ],
+        "semantic": [
+          "W605176161",
+          "W4402966636",
+          "W3165442994",
+          "W2320563190",
+          "W4401447660"
+        ]
+      }
+    },
+    {
+      "query": "Wie kann die Pflege dazu beitragen, gesundheitliche Chancengleichheit zu erreichen?",
+      "candidates": {
+        "W2031654262": {
+          "title": "Wie kann man durch die Injektion inkompatiblen Blutes bedingte Transfusionszwischenfälle verhindern?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2076440824": {
+          "title": "Wie kann die „sprechende” Bodenkarte für eine Bodenbonitur ausgewertet werden?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2165879742": {
+          "title": "Wie wirken die automatischen Stabilisatoren in der Wirtschaftskrise? Deutschland im Vergleich zu anderen EU-Staaten und den USA",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2315946554": {
+          "title": "Gesundheitsförderung für sozial Benachteiligte stärken! Die Internet-Plattform www.datenbank-gesundheitsprojekte.de",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2467664280": {
+          "title": "Soziale Ungleichheit in der medizinischen Rehabilitation",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2791045530": {
+          "title": "BEMMANN, M.: Die Felsbildstation Dadam Das. Mit Beiträgen von O. VON HINÜBER und J. NEELIS. Bearbeitung der Inschriften durch O. v. H., J. N. und N. SIMS-WILLIAMS",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2828300349": {
+          "title": "Decision Coaching durch spezialisierte Pflegefachkräfte für Frauen mit duktalem Carcinoma in situ: eine cluster-randomisiert-kontrollierte Studie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2891800836": {
+          "title": "Funktioniert Pflege als Add-On-Ausbildung?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3172537700": {
+          "title": "Ueber die Verhältnisse der Wärmeökonomie der Thiere zu ihrer Grösse",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3201207281": {
+          "title": "The Future of Nursing 2020-2030: Charting a Path to Achieve Health Equity",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7113901932": {
+          "title": "Collaborative Organization wie im kollaborativen Unternehmen Zusammenarbeit auf Augenhöhe gelingen kann",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7159550907": {
+          "title": "Entwicklung eines Best-Practice-Konzepts zur Verbesserung der fach- und zahnärztlichen Versorgung in stationären Pflegeeinrichtungen – Studienprotokoll des Projekts FAST-CARE",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2031654262",
+          "W2076440824",
+          "W2165879742",
+          "W7113901932",
+          "W2791045530"
+        ],
+        "hybrid": [
+          "W2031654262",
+          "W2076440824",
+          "W2165879742",
+          "W3172537700",
+          "W2791045530"
+        ],
+        "semantic": [
+          "W2315946554",
+          "W7159550907",
+          "W2891800836",
+          "W2828300349",
+          "W2467664280"
+        ]
+      }
+    },
+    {
+      "query": "Wie lässt sich die Freisetzung von Wirkstoffen aus Arzneimitteln kontrollieren?",
+      "candidates": {
+        "W1976775316": {
+          "title": "Wie fühlen sich Frauen nach dem Abortus?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W1993726970": {
+          "title": "Über die Haltbarkeit von Serumbestandteilen und die Zuverlässigkeit ihrer Bestimmung im Autoanalyzer SMA 12/30-Survey. Automation klinisch-chemischer Bestimmungsmethoden, II. Mitteilung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2018170152": {
+          "title": "Controlling adsorption and release of drug and small molecules by organic functionalization of mesoporous materials",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2026223851": {
+          "title": "Gaschromatographische Analyse der flüchtigen Inhaltsstoffe von Weinen, Mosten und Spirituosen",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2048000126": {
+          "title": "Was leistet die mikroskopische Sekretuntersuchung bei der Kontrolle der Prostituierten für die allgemeine Prophylaxe der Gonorrhoe?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2405693817": {
+          "title": "Ausgestaltungsvarianten und ökonomische Konsequenzen einer 4. Hürde für die Erstattung von Arzneimitteln",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2748236291": {
+          "title": "Wirkt sich das Ausmaß an Beteiligung an der Behandlungsentscheidung auf die Annahme einer Weiterbehandlung nach dem qualifizierten Entzug aus?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3203381395": {
+          "title": "Controlled Drug Delivery Systems: Current Status and Future Directions",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4213015225": {
+          "title": "Schulzeitverkürzung und Begabtenförderung: Wie unterscheiden sich Würzburger Frühstudierende im acht- (G8) und neunjährigen (G9) Gymnasium?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4307041951": {
+          "title": "Homo Ludens: Versuch einer Bestimmung des Spielelements der Kultur. Mit der Rektoratsrede von 1933 \"Über die Grenzen von Spiel und Ernst in der Kultur\". Aus dem Niederländischen von Annette Wunschel",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W44078951": {
+          "title": "Kinetic modeling on drug release from controlled drug delivery systems.",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4408284654": {
+          "title": "Kontrolliert stimuliert: Wer behält die Kontrolle über seinen ATS Konsum?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4416912801": {
+          "title": "Mind the Gap! Genderspezifische Anforderungen an die Gestaltung von Verkehrsmitteln – und wie wir sie erfüllen können",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W567696684": {
+          "title": "Die Abhängigkeit der Bruchlast vom Verbunde und die Mittel zur Erhöhung der Tragfahigkeit von Balken aus Eisenbeton",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2405693817",
+          "W2748236291",
+          "W4416912801",
+          "W1976775316",
+          "W4213015225"
+        ],
+        "hybrid": [
+          "W4307041951",
+          "W2405693817",
+          "W2748236291",
+          "W4416912801",
+          "W567696684"
+        ],
+        "semantic": [
+          "W2018170152",
+          "W2026223851",
+          "W2048000126",
+          "W4408284654",
+          "W1993726970"
+        ]
+      }
+    },
+    {
+      "query": "Wie lassen sich kosmologische Parameter durch Messungen baryonischer akustischer Oszillationen eingrenzen?",
+      "candidates": {
+        "W1976775316": {
+          "title": "Wie fühlen sich Frauen nach dem Abortus?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2156305595": {
+          "title": "The clustering of galaxies in the SDSS-III Baryon Oscillation Spectroscopic Survey: baryon acoustic oscillations in the Data Releases 10 and 11 Galaxy samples",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2336294510": {
+          "title": "Public Governance durch Open Government: Zwei sich ergänzende Ansätze für die staatliche Aufgabenerfüllung der Zukunft",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2501864044": {
+          "title": "The clustering of galaxies in the completed SDSS-III Baryon Oscillation Spectroscopic Survey: cosmological analysis of the DR12 galaxy sample",
+          "votes": [
+            1,
+            1,
+            2
+          ]
+        },
+        "W4213015225": {
+          "title": "Schulzeitverkürzung und Begabtenförderung: Wie unterscheiden sich Würzburger Frühstudierende im acht- (G8) und neunjährigen (G9) Gymnasium?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4231875596": {
+          "title": "Forschung in der Hausarztpraxis: Was ändert sich durch das neue Humanforschungsgesetz?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4394029306": {
+          "title": "DESI 2024 VI: cosmological constraints from the measurements of baryon acoustic oscillations",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4410636511": {
+          "title": "DESI DR2 results. II. Measurements of baryon acoustic oscillations and cosmological constraints",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W4411501121": {
+          "title": "Cosmology in Extended Parameter Space with DESI Data Release 2 Baryon Acoustic Oscillations: A 2 σ + Detection of Nonzero Neutrino Masses with an Update on Dynamical Dark Energy and Lensing Anomaly",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7221711398": {
+          "title": "Wie ein Modell kooperativer Sozialarbeit durch juristische Interventionen scheiterte",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W1976775316",
+          "W4213015225",
+          "W2336294510",
+          "W4231875596",
+          "W7221711398"
+        ],
+        "hybrid": [
+          "W1976775316",
+          "W4213015225",
+          "W2336294510",
+          "W4231875596",
+          "W7221711398"
+        ],
+        "semantic": [
+          "W4410636511",
+          "W4394029306",
+          "W4411501121",
+          "W2156305595",
+          "W2501864044"
+        ]
+      }
+    },
+    {
+      "query": "Welche Rolle spielt die Selbstwirksamkeit dabei, das eigene Verhalten zu ändern?",
+      "candidates": {
+        "W1976082884": {
+          "title": "Das chemische Verhalten von aktivem Stickstoff",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2049911001": {
+          "title": "Das Verhalten der Epiphysenlinie bei der Coxa Vara",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2059825595": {
+          "title": "Telemedizinisches Disease Management: Welche Technologien sind vorhanden, um Patienten mobil zu betreuen?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2107986348": {
+          "title": "The Role of Self-Efficacy in Achieving Health Behavior Change",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2134049139": {
+          "title": "Self-efficacy: Toward a unifying theory of behavioral change.",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2611597612": {
+          "title": "Bemerkungen über die Bestimmungen der Überführungszahlen der Ionen während der Elektrolyse ihrer Lösungen. Das Verhalten der Diaphragmen bei derselben",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2622329962": {
+          "title": "Die Selbstbestimmungstheorie der Motivation und ihre Bedeutung für die Pädagogik",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3005879718": {
+          "title": "Die spezifische Lehrkraft-Selbstwirksamkeitserwartung bei Lehramtsstudierenden – Eine Integration zweier Messinstrumente",
+          "votes": [
+            0,
+            1,
+            0
+          ]
+        },
+        "W3047312737": {
+          "title": "Die Mitverantwortlichkeit des Geschädigten für eigene Schadensanlage",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3108790280": {
+          "title": "Selbstregulation spielerisch fördern",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3172537700": {
+          "title": "Ueber die Verhältnisse der Wärmeökonomie der Thiere zu ihrer Grösse",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4323037159": {
+          "title": "Herzratenvariabilität und selbstverletzendes Verhalten",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W576474591": {
+          "title": "Das Cenoman und die Plenus-Zone der sudetischen Kreide",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W2611597612",
+          "W3047312737",
+          "W2059825595",
+          "W1976082884",
+          "W2049911001"
+        ],
+        "hybrid": [
+          "W2611597612",
+          "W3047312737",
+          "W576474591",
+          "W2059825595",
+          "W3172537700"
+        ],
+        "semantic": [
+          "W4323037159",
+          "W3108790280",
+          "W2622329962",
+          "W3005879718",
+          "W2107986348"
+        ]
+      }
+    },
+    {
+      "query": "Welche Ansätze der qualitativen Inhaltsanalyse gibt es?",
+      "candidates": {
+        "W2041735242": {
+          "title": "Der Ansatz der Gruppe „A Meaningful Day” (Bewusst leben) bei Gewichtszunahme durch Neuroleptika",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2067404301": {
+          "title": "The qualitative content analysis process",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2100877102": {
+          "title": "Qualitative Content Analysis",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2142225512": {
+          "title": "Three Approaches to Qualitative Content Analysis",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2284386481": {
+          "title": "How to plan and perform a qualitative study using content analysis",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W2328592304": {
+          "title": "Gibt es MRT-Veränderungen im Gehirn von Kindern mit Hypertyrosinämie Typ I/Typ II?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2424905638": {
+          "title": "Gibt es Prädiktoren für sexuelles Risikoverhalten bei HIV-Infizierten?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2490721398": {
+          "title": "Experteninterviews und qualitative Inhaltsanalyse",
+          "votes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "W2612775313": {
+          "title": "Schmerzempfinden und Lebensqualität bei Wirbelsäulenpathologie: Gibt es Geschlechtsunterschiede?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4384923838": {
+          "title": "Folgen der COVID-19-Pandemie: Gibt es Risikogruppen für ein verringertes subjektives Wohlbefinden nach dem ersten Lockdown?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W608574129": {
+          "title": "Qualitative Content Analysis in Practice",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7215071945": {
+          "title": "Der Löwentempel von Musawwarat es-Sufra – die Renovierung des Dachtragwerks 2014/15",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W4384923838",
+          "W2424905638",
+          "W2328592304",
+          "W2612775313",
+          "W2041735242"
+        ],
+        "hybrid": [
+          "W4384923838",
+          "W2424905638",
+          "W2328592304",
+          "W7215071945",
+          "W2612775313"
+        ],
+        "semantic": [
+          "W2490721398",
+          "W2067404301",
+          "W2100877102",
+          "W608574129",
+          "W2284386481"
+        ]
+      }
+    },
+    {
+      "query": "Welche Leitfäden beschreiben die Haltung und Versorgung von Versuchstieren?",
+      "candidates": {
+        "W1993726970": {
+          "title": "Über die Haltbarkeit von Serumbestandteilen und die Zuverlässigkeit ihrer Bestimmung im Autoanalyzer SMA 12/30-Survey. Automation klinisch-chemischer Bestimmungsmethoden, II. Mitteilung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2086439294": {
+          "title": "�ber die Lichtzerstreuung in Quarz und festen amorphen Stoffen, welche die Gruppe SiO2 enthalten",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2101731201": {
+          "title": "Über Integrale der hydrodynamischen Gleichungen, welche den Wirbelbewegungen entsprechen.",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2148003199": {
+          "title": "Erfassung und Charakterisierung kognitiver und affektiver Merkmale von Studienanfängern im Fach Chemie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2724731345": {
+          "title": "Untersuchungen zum Einfluß von verschiedenen Versuchsdiäten und zeitlich limitierter Fütterung (HAN-Chronofeeder) auf Futteraufnahme und Körpermassenentwicklung weiblicher Absatzmäuse",
+          "votes": [
+            1,
+            0,
+            1
+          ]
+        },
+        "W2772752488": {
+          "title": "Über die Aufgaben der Hydrobiologie bei der Reinigung der Gewässer von Verschmutzungen und über die Entwicklung der Biozönologie",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W2955504961": {
+          "title": "Guide for the Care and Use of Laboratory Animals: Eighth Edition",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W3005898844": {
+          "title": "3.5 - Inertiale Lage- und Bewegungsverfolgung für instrumentierte Strömungsfolger zur Strömungscharakterisierung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W3133617674": {
+          "title": "Rauchverhalten von Krebspatienten nach Kehlkopfteilresektion: Welche Bedeutung hat die Kausalattribution?",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W4300904188": {
+          "title": "Guide for the Care and Use of Laboratory Animals",
+          "votes": [
+            2,
+            2,
+            2
+          ]
+        },
+        "W7146936894": {
+          "title": "Partizipation von Kindern und Jugendlichen in Forschung und Versorgung",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7159550907": {
+          "title": "Entwicklung eines Best-Practice-Konzepts zur Verbesserung der fach- und zahnärztlichen Versorgung in stationären Pflegeeinrichtungen – Studienprotokoll des Projekts FAST-CARE",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        },
+        "W7167504107": {
+          "title": "Entwicklung eines Entscheidungsunterstützungssystems zur Verbesserung der interdisziplinären Versorgung von Allgemein- und Zahnmedizin",
+          "votes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "top5": {
+        "lexical": [
+          "W7146936894",
+          "W7167504107",
+          "W2086439294",
+          "W2101731201",
+          "W3133617674"
+        ],
+        "hybrid": [
+          "W7146936894",
+          "W7167504107",
+          "W2086439294",
+          "W3133617674",
+          "W2772752488"
+        ],
+        "semantic": [
+          "W2724731345",
+          "W7159550907",
+          "W2148003199",
+          "W1993726970",
+          "W3005898844"
+        ]
+      }
+    }
+  ]
+}
