@@ -1,0 +1,50 @@
+{
+ "gate_version": "verification-gate-2",
+ "case_versions": {
+  "claim-verification-cases.json": "2026-08-25.1",
+  "claim-verification-cases-de.json": "2026-12-24.de.1",
+  "claim-verification-live-pairs.json": "2026-12-24.live.1"
+ },
+ "cases_sha256": "9c351662a5d6433d2828f27c72483a85047999f755efe87d25e8201457d144a2",
+ "prompt_version": "claim-verification-v6",
+ "prompt_sha256": "7eb6849250e92aada7e463255d9de205f75e3b70164f83f773d85b1b5e41b6d7",
+ "model_alias": "deepseek-v4-flash",
+ "model_revision": "deepseek/deepseek-v4-flash-0731",
+ "runs": 3,
+ "settings": {
+  "staged": [
+   {
+    "max_tokens": 700,
+    "reasoning": {
+     "effort": "none"
+    }
+   },
+   {
+    "max_tokens": 4000,
+    "reasoning": {
+     "effort": "low",
+     "exclude": true
+    }
+   }
+  ],
+  "low": [
+   {
+    "max_tokens": 4000,
+    "reasoning": {
+     "effort": "low",
+     "exclude": true
+    }
+   },
+   {
+    "max_tokens": 4000,
+    "reasoning": {
+     "effort": "low",
+     "exclude": true
+    }
+   }
+  ]
+ },
+ "schema_sha256": "edcf13c29c59ef9e6cb1d86b607cd80ba3d8a23df59965f9253994cc2d598b06",
+ "rules_sha256": "f82bb45ce7ae459fc4b9ae667040b3c8123aa23101675e0b049d4f857d710033",
+ "control_sha256": "43f6ce4be85a2bcc9673145d382c35c7c0e631d7a5a84d3d440384a07ef3d1a5"
+}

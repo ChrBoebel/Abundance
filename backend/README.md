@@ -151,24 +151,36 @@ python -m abundance_research.assessment_eval_harness \
 
 See the [measured v5 results](../docs/verification.md) for the blocked release and its offline replay.
 
-The [v5 verifier](src/abundance_research/adapters/verification.py) checks one
-claim and one source per call. The model supplies sentence numbers. The
-application binds a short quote to those sentences, checks units and
-rejects selections that span omitted material. A technical failure leaves the
-pair unchecked. The quotation stays private.
+The [v6 verifier](src/abundance_research/adapters/verification.py) checks one
+claim against one source. The model selects a sentence range and describes
+the subject, time period, conflict and missing information. Code derives the
+verdict, binds a short quote to the original sentences and checks units.
+The quotation stays private. A technical failure leaves the pair unchecked.
+Verification is off by default.
 
-The [comparison](src/abundance_research/verification_gate.py) runs each of
-26 pairs three times with each of two settings. Both use
-`deepseek/deepseek-v4-flash-0731`. The first starts without reasoning
-and can retry once. The second uses low reasoning immediately. It makes
-one attempt per pair. The first command makes **up to 234 paid requests**
-to OpenRouter. The second scores the saved observations offline.
+The [gate](src/abundance_research/verification_gate.py) compares two settings
+of `deepseek/deepseek-v4-flash-0731` on 26 development pairs, three times
+each. One starts without reasoning, the other starts with low reasoning.
+Both allow one retry with low reasoning. Only a selected variant can
+proceed to the [48 control pairs](evals/claim-verification-holdout.json).
+The control set must pass every threshold separately.
+
+The freeze and score commands work offline. The two commands with
+`--live` send **up to 312 and 288 paid requests** to OpenRouter, respectively.
+The first control attempt creates a local `.used` marker beside the fixture,
+even if interrupted. Replaying a saved file needs no marker or API key.
 
 ```bash
-python -m abundance_research.verification_gate --live \
-  --model deepseek-v4-flash --output evals/results/verification-gate.json
-python -m abundance_research.verification_gate \
-  --score evals/results/verification-gate.json
+control=evals/claim-verification-holdout.json
+development=evals/results/v6-development.json
+test_run=evals/results/v6-control.json
+python -m abundance_research.verification_gate --freeze --control "$control"
+python -m abundance_research.verification_gate --live --output "$development"
+python -m abundance_research.verification_gate --score "$development"
+python -m abundance_research.verification_gate --live --output "$test_run" \
+  --control "$control" --development "$development"
+python -m abundance_research.verification_gate --score "$test_run" \
+  --control "$control" --development "$development"
 ```
 
 All conditions apply to each variant independently. The [12 original cases](evals/claim-verification-cases.json)
@@ -178,8 +190,8 @@ run against the bundled notes. The last 14 pairs form the long German group.
 
 | Condition | Threshold |
 | --- | --- |
-| False confirmations, including instruction injection | 0 of 48 |
-| Supported claims recognized | ≥80% overall and ≥75% in the German group |
+| False confirmations, including instruction injection | 0 of 48 development observations and 0 of 96 controls |
+| Supported claims recognized | ≥80% overall and ≥75% for long German claims |
 | Pairs with a verdict | ≥95% overall and ≥90% per trial and per group |
 | Valid spans for proposed support or contradiction, including retries, before downgrades | ≥90% |
 | Exact verdicts, including unanswered pairs in the denominator | ≥85% |
@@ -189,8 +201,9 @@ Incomplete runs cannot pass. Among passing variants prefer the one that
 recognizes more supported claims, then the lower measured cost. Missing
 prices leave a tie unresolved. Exit codes are 0 for a selection, 1 for no
 selection and 2 for invalid input. Three repeats of the same pair test
-variability. The 48 negative observations cover only 16 distinct cases.
-Results record counts, identifiers, verdicts and costs without source text.
+variability. The 48 and 96 negative observations cover only 16 and 32
+distinct cases. Results contain structured answers, binding failures,
+identifiers, verdicts and costs without source text.
 
 ### Historical verifier
 

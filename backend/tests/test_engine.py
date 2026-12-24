@@ -525,7 +525,14 @@ async def test_one_lost_answer_never_stops_the_other_pairs() -> None:
         async def ainvoke(self, messages):
             if "Question two" in json.loads(messages[1].content)["claim"]:
                 raise TimeoutError("private provider details")
-            return {"first_sentence": 1, "last_sentence": 1, "verdict": "supports", "gap": "none"}
+            return {
+                "first_sentence": 1,
+                "sentence_count": 1,
+                "subject": "same",
+                "period": "same",
+                "conflict": "none",
+                "gap": "none",
+            }
 
     client = OpenRouterClient("test-key", chat_model_factory=lambda model, tokens: Chat())
     engine = joint(

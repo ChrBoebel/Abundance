@@ -1,6 +1,6 @@
 import pytest
 
-from abundance_research.adapters.verification import VerdictDraft, bind_verdict
+from abundance_research.adapters.verification import ClaimAnswer, bind_verdict
 from abundance_research.application.measurements import measurement_cautions
 from abundance_research.application.rendering import finalize_report
 from abundance_research.domain import (
@@ -27,7 +27,15 @@ def verify(statement: str, quote: str, verdict=ClaimVerificationVerdict.SUPPORTS
     record = source(elsewhere + quote)
     claim = Claim(statement=statement, evidence_ids=[record.id])
     spans = [(0, len(elsewhere.strip())), (len(elsewhere), len(record.excerpt))]
-    draft = VerdictDraft(first_sentence=2, last_sentence=2, verdict=verdict, gap="none")
+    contradicts = verdict is ClaimVerificationVerdict.CONTRADICTS
+    draft = ClaimAnswer(
+        first_sentence=2,
+        sentence_count=1,
+        subject="same",
+        period="same",
+        conflict="different_value" if contradicts else "none",
+        gap="none",
+    )
     result = bind_verdict(claim, record, draft, spans)
     assert result is not None
     return result

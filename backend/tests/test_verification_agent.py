@@ -1,7 +1,10 @@
 """Check the verification agent with scripted answers and no provider."""
 
 import asyncio
+import json
+from itertools import product
 
+import httpx
 import pytest
 
 from abundance_research.adapters.openrouter_client import OpenRouterClient
@@ -9,8 +12,15 @@ from abundance_research.adapters.verification import (
     PROMPT_VERSION,
     WITH_REASONING,
     WITHOUT_REASONING,
+    Binding,
+    ClaimAnswer,
     ClaimVerificationAgent,
-    VerdictDraft,
+    Conflict,
+    EvidenceGap,
+    Period,
+    Subject,
+    check_binding,
+    derive_verdict,
 )
 from abundance_research.application.claim_verification import (
     PartialClaimVerifications,
@@ -29,9 +39,25 @@ from abundance_research.domain import (
 TEXT = "The trial had 40 sites. Costs fell by 12 percent. Quality was not measured."
 
 
-def answer(verdict="supports", first=2, last=None, gap="none"):
-    return VerdictDraft(
-        first_sentence=first, last_sentence=last or first, verdict=verdict, gap=gap
+def answer(verdict="supports", first=2, last=None, **fields):
+    """Give the plainest closed answers that lead to a verdict."""
+    fixed = {
+        "supports": {},
+        "contradicts": {"conflict": "different_value"},
+        "insufficient": {"gap": "scope"},
+        "unverifiable": {"gap": "prediction"},
+    }[verdict]
+    return ClaimAnswer(
+        **{
+            "first_sentence": first,
+            "sentence_count": (last or first) - first + 1,
+            "subject": "same",
+            "period": "same",
+            "conflict": "none",
+            "gap": "none",
+            **fixed,
+            **fields,
+        }
     )
 
 
@@ -76,7 +102,7 @@ class Client:
         self.active = self.peak = self.finished = 0
 
     async def complete(self, output_type, **options):
-        assert output_type is VerdictDraft
+        assert issubclass(output_type, ClaimAnswer)
         number = int(options["payload"]["claim"].split(":")[0].split()[-1])
         self.calls.append((number, options))
         self.active += 1
@@ -125,7 +151,7 @@ async def test_one_pair_per_call_with_at_most_four_in_parallel():
     [invalid(), answer(first=0), answer(first=4), answer(first=3, last=2), answer(first=99)],
 )
 async def test_unusable_answer_gets_one_attempt_with_reasoning(first):
-    client = Client({0: [first, answer("insufficient", gap="scope")]})
+    client = Client({0: [first, answer("insufficient")]})
     [row] = await verify(client, report_of(1))
     assert row.verdict is ClaimVerificationVerdict.INSUFFICIENT
     assert row.limitations == ["The evidence covers a different group, place or scope."]
@@ -281,7 +307,7 @@ async def test_shared_client_rejects_a_truncated_answer_and_passes_settings_on()
             # The truncated answer is parseable and would confirm the claim.
             done = len(requests) > 1
             return {
-                "parsed": answer("insufficient", gap="scope") if done else answer(),
+                "parsed": (answer("insufficient") if done else answer()).model_dump(),
                 "raw": Message("stop" if done else "length"),
             }
 
@@ -323,3 +349,103 @@ async def test_shared_client_errors_stop_new_pairs(status):
         )
     assert len(calls) == 4
     assert "private" not in str(caught.value)
+
+
+VERDICTS = ClaimVerificationVerdict
+
+
+def test_every_combination_follows_the_first_matching_rule() -> None:
+    counts = dict.fromkeys(VERDICTS, 0)
+    for subject, period, conflict, gap in product(Subject, Period, Conflict, EvidenceGap):
+        row = answer(subject=subject, period=period, conflict=conflict, gap=gap)
+        verdict = derive_verdict(row)
+        counts[verdict] += 1
+        same = subject is Subject.SAME and period is not Period.DIFFERENT
+        if gap is EvidenceGap.PREDICTION:
+            assert verdict is VERDICTS.UNVERIFIABLE
+        elif conflict is not Conflict.NONE and same:
+            assert verdict is VERDICTS.CONTRADICTS
+        elif conflict is Conflict.NONE and gap is EvidenceGap.NONE and same:
+            assert verdict is VERDICTS.SUPPORTS
+        else:
+            assert verdict is VERDICTS.INSUFFICIENT
+    # Only two of 360 answers confirm a claim: the period is covered or not named.
+    assert sum(counts.values()) == 360
+    assert counts[VERDICTS.SUPPORTS] == 2
+
+
+async def test_every_open_verdict_explains_itself_to_the_repair_step() -> None:
+    report = report_of(1)
+    for subject, period, conflict, gap in product(Subject, Period, Conflict, EvidenceGap):
+        row = answer(subject=subject, period=period, conflict=conflict, gap=gap)
+        [found] = await verify(Client({0: row}), report)
+        open_verdict = found.verdict in {VERDICTS.INSUFFICIENT, VERDICTS.UNVERIFIABLE}
+        assert bool(found.limitations) is open_verdict
+        assert len(found.limitations) == len(set(found.limitations))
+
+
+@pytest.mark.parametrize(
+    ("first", "count", "expected"),
+    [
+        (1, 1, Binding.EXACT),
+        (2, 2, Binding.EXACT),
+        (4, 1, Binding.EXACT),
+        (4, 3, Binding.CLAMPED),
+        (0, 1, Binding.UNKNOWN_SENTENCE),
+        (5, 1, Binding.UNKNOWN_SENTENCE),
+        (1, 0, Binding.INVALID_COUNT),
+        (1, 4, Binding.INVALID_COUNT),
+        (2, 3, Binding.OMITTED_TEXT),
+    ],
+)
+def test_binding_names_the_reason_of_a_rejection(first, count, expected) -> None:
+    sentences = ["One.", "Two.", "Three.", "[…] Four."]
+    if expected is not Binding.OMITTED_TEXT:
+        sentences[3] = "Four."
+    row = answer(first_sentence=first, sentence_count=count)
+    assert check_binding(row, sentences) is expected
+
+
+async def test_quote_ends_at_the_last_sentence_when_the_count_is_too_high() -> None:
+    [row] = await verify(Client({0: answer(first=3, last=5)}), report_of(1))
+    assert row.quote == "Quality was not measured."
+
+
+async def test_request_offers_only_existing_sentences_and_no_verdict() -> None:
+    bodies = []
+
+    def handle(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(503, json={"error": {"message": "busy", "code": 503}})
+
+    client = OpenRouterClient("test-key", max_retries=0)
+    build = client._build_chat_model
+
+    def local(model_id, tokens):
+        chat = build(model_id, tokens)
+        chat.client.sdk_configuration.async_client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handle)
+        )
+        return chat
+
+    client._chat_model_factory = local
+    with pytest.raises(ResearchFailure):
+        await ClaimVerificationAgent(client).verify_claims(
+            Inquiry(question="Was sank?"), report_of(1), model="deepseek-v4-flash"
+        )
+    # One request per attempt shows that nothing repeats a server error in between.
+    assert len(bodies) == 2
+    schema = bodies[0]["response_format"]["json_schema"]
+    fields = schema["schema"]["properties"]
+    assert schema["strict"] is True
+    assert list(fields) == [
+        "first_sentence",
+        "sentence_count",
+        "subject",
+        "period",
+        "conflict",
+        "gap",
+    ]
+    assert fields["first_sentence"]["enum"] == [1, 2, 3]
+    assert fields["sentence_count"]["enum"] == [1, 2, 3]
+    assert schema["schema"]["additionalProperties"] is False

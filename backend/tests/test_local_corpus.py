@@ -336,8 +336,10 @@ class ScriptedChat:
             )
             return {
                 "first_sentence": number,
-                "last_sentence": number,
-                "verdict": "supports",
+                "sentence_count": 1,
+                "subject": "same",
+                "period": "same",
+                "conflict": "none",
                 "gap": "none",
             }
         assert "confirmed_claims" in payload

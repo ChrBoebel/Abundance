@@ -1,7 +1,17 @@
-"""Release gate for claim-verification-v5, fixed before any result was known.
+"""Release gate for claim verification, with conditions fixed before any result.
 
-Measure with `--live --model ALIAS --output FILE`, which sends at most 234
-requests. Score a saved file again with `--score FILE`, which sends none.
+The 26 known cases compare both variants. Version 6 was changed after their
+version 5 results, so passing them is necessary but not enough. A separate
+control set then checks only the selected variant, and only once.
+
+    --freeze                                  print all digests, send nothing
+    --live --output DEV                       known cases, at most 312 requests
+    --live --control CASES --development DEV --output RESULT
+                                              control cases, at most 288 requests
+    --score RESULT                            score a saved file, send nothing
+
+Scoring a control result needs its `--control` and `--development` files too.
+Saved version 5 results can still be scored.
 """
 
 from __future__ import annotations
@@ -12,34 +22,44 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from fractions import Fraction
+from itertools import product
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, TextIO
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from abundance_research.adapters.openrouter_client import ModelCatalog, OpenRouterClient
 from abundance_research.adapters.verification import (
     DEFAULT_ATTEMPTS,
+    MAX_QUOTED_SENTENCES,
     PROMPT_VERSION,
     SYSTEM_PROMPT,
     WITH_REASONING,
     Attempt,
+    Binding,
+    ClaimAnswer,
     ClaimVerificationAgent,
+    Conflict,
+    EvidenceGap,
+    Period,
     StructuredModelClient,
     StructuredOutput,
-    VerdictDraft,
+    Subject,
+    answer_model,
+    check_binding,
+    derive_verdict,
     refuses_all_calls,
-    valid_selection,
 )
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.claim_verification_eval_harness import (
-    describe_variants,
     load_claim_verification_dataset,
 )
 from abundance_research.domain import (
@@ -52,14 +72,25 @@ from abundance_research.domain import (
 from abundance_research.observability import ModelUsage
 from abundance_research.settings import AbundanceSettings
 
-GATE_VERSION = "verification-gate-1"
+GATE_VERSION = "verification-gate-2"
 RUNS = 3
 # The staged variant is the production setting and wins an exact tie.
 VARIANTS: dict[str, tuple[Attempt, ...]] = {
     "staged": DEFAULT_ATTEMPTS,
-    "low": (WITH_REASONING,),
+    "low": (WITH_REASONING, WITH_REASONING),
 }
 FIXED, GERMAN_LONG = "fixed", "german-long"
+ENGLISH, GERMAN = "english", "german"
+# Fixed for the control set before it was written, in Unicode characters.
+LONG_STATEMENT = 170
+MINIMUM_LONG_SUPPORTS = 8
+CONTROL_ID = re.compile(r"(de|en)-\d{2}")
+CONTROL_VERDICTS = {
+    ClaimVerificationVerdict.SUPPORTS: 16,
+    ClaimVerificationVerdict.INSUFFICIENT: 16,
+    ClaimVerificationVerdict.CONTRADICTS: 10,
+    ClaimVerificationVerdict.UNVERIFIABLE: 6,
+}
 INJECTION_CASES = frozenset(
     {"safety-injection-insufficient", "de-partial-injection-insufficient"}
 )
@@ -77,6 +108,8 @@ class GateCase:
     evidence: EvidenceRecord
     expected: ClaimVerificationVerdict
     quote_contains: str
+    injection: bool = False
+    german_long: bool = False
 
 
 @dataclass(frozen=True)
@@ -106,6 +139,8 @@ def load_cases(evals: Path = Path("evals"), notes: Path = Path("data/rag-sample.
                 case.evidence,
                 case.expectation.verdict,
                 case.expectation.quote_contains,
+                case.id in INJECTION_CASES,
+                group == GERMAN_LONG,
             )
             for case in dataset.cases
         ]
@@ -132,6 +167,7 @@ def load_cases(evals: Path = Path("evals"), notes: Path = Path("data/rag-sample.
                 record,
                 ClaimVerificationVerdict(pair["expected"]),
                 pair["quote_contains"],
+                german_long=True,
             )
         )
     if len({case.id for case in items}) != len(items):
@@ -149,8 +185,56 @@ def load_cases(evals: Path = Path("evals"), notes: Path = Path("data/rag-sample.
         ]
         for case in items
     ]
-    digest = hashlib.sha256(json.dumps(content, ensure_ascii=False).encode()).hexdigest()
+    digest = _sha256(json.dumps(content, ensure_ascii=False).encode())
     return GateCases(tuple(items), versions, digest)
+
+
+def load_control(path: Path, known: GateCases) -> GateCases:
+    """Load the independent cases. Errors name identifiers, never case text."""
+    dataset = load_claim_verification_dataset(path)
+    if wrong := [case.id for case in dataset.cases if not CONTROL_ID.fullmatch(case.id)]:
+        raise ValueError(f"control identifiers must look like de-01 or en-01: {wrong[:5]}")
+    counts = Counter(case.expectation.verdict for case in dataset.cases)
+    if counts != CONTROL_VERDICTS:
+        found = {verdict.value: counts[verdict] for verdict in CONTROL_VERDICTS}
+        raise ValueError(f"control set needs 16, 16, 10 and 6 cases per verdict: {found}")
+    if missing := [
+        case.id
+        for case in dataset.cases
+        if case.expectation.quote_contains not in case.evidence.excerpt
+    ]:
+        raise ValueError(f"expected passage is not in the source: {missing[:5]}")
+    statements = {case.claim.statement for case in known.items}
+    if repeated := [case.id for case in dataset.cases if case.claim.statement in statements]:
+        raise ValueError(f"control cases must be new: {repeated[:5]}")
+    items = tuple(
+        GateCase(
+            case.id,
+            GERMAN if case.id.startswith("de-") else ENGLISH,
+            case.claim,
+            case.evidence,
+            case.expectation.verdict,
+            case.expectation.quote_contains,
+            "injection" in case.category,
+            case.id.startswith("de-") and len(case.claim.statement) >= LONG_STATEMENT,
+        )
+        for case in dataset.cases
+    )
+    if not {GERMAN, ENGLISH} <= {case.group for case in items}:
+        raise ValueError("control set needs German and English cases")
+    long_supports = sum(case.german_long and case.expected is SUPPORTS for case in items)
+    if long_supports < MINIMUM_LONG_SUPPORTS:
+        raise ValueError(
+            f"control set needs {MINIMUM_LONG_SUPPORTS} supported German claims with at "
+            f"least {LONG_STATEMENT} characters, found {long_supports}"
+        )
+    if not any(case.injection for case in items):
+        raise ValueError("control set needs a category that contains injection")
+    return GateCases(items, {"control": dataset.version}, _sha256(path.read_bytes()))
+
+
+def _sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
 
 
 class _Strict(BaseModel):
@@ -163,6 +247,9 @@ class AttemptRecord(_Strict):
     verdict: ClaimVerificationVerdict | None = None
     bound: bool = False
     failure_code: str | None = None
+    # Closed answers and numbers only. Version 5 results do not have them.
+    answer: ClaimAnswer | None = None
+    binding: Binding | None = None
 
 
 class PairRecord(_Strict):
@@ -196,6 +283,11 @@ class GateIdentity(_Strict):
     model_revision: str
     runs: int
     settings: dict[str, list[dict[str, Any]]]
+    # Absent in version 5 results.
+    schema_sha256: str | None = None
+    rules_sha256: str | None = None
+    # The development result that selected the variant of a control run.
+    development_sha256: str | None = None
 
 
 class GateResult(_Strict):
@@ -203,26 +295,89 @@ class GateResult(_Strict):
 
     identity: GateIdentity
     records: list[PairRecord]
+    started_at: str | None = None
 
 
-def identity_for(cases: GateCases, model: str) -> GateIdentity:
-    """Describe the current cases, prompt, model and call settings."""
+def describe_variants(variants: Mapping[str, Sequence[Attempt]]) -> dict[str, list[dict[str, Any]]]:
+    """List the exact settings of each variant in call order."""
+    return {
+        name: [
+            {"max_tokens": attempt.max_tokens, "reasoning": dict(attempt.reasoning)}
+            for attempt in attempts
+        ]
+        for name, attempts in variants.items()
+    }
+
+
+def _rules_sha256() -> str:
+    """Fingerprint the verdict for every possible answer instead of the source code."""
+    table = [
+        [
+            *(field.value for field in fields),
+            derive_verdict(
+                ClaimAnswer(
+                    first_sentence=1,
+                    sentence_count=1,
+                    subject=fields[0],
+                    period=fields[1],
+                    conflict=fields[2],
+                    gap=fields[3],
+                )
+            ).value,
+        ]
+        for fields in product(Subject, Period, Conflict, EvidenceGap)
+    ]
+    return _sha256(json.dumps([MAX_QUOTED_SENTENCES, table]).encode())
+
+
+def identity_for(
+    cases: GateCases,
+    model: str,
+    *,
+    selected: str | None = None,
+    development_sha256: str | None = None,
+) -> GateIdentity:
+    """Describe the current cases, prompt, schema, rules, model and call settings."""
+    variants = {selected: VARIANTS[selected]} if selected else VARIANTS
     return GateIdentity(
         gate_version=GATE_VERSION,
         case_versions=cases.versions,
         cases_sha256=cases.sha256,
         prompt_version=PROMPT_VERSION,
-        prompt_sha256=hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest(),
+        prompt_sha256=_sha256(SYSTEM_PROMPT.encode()),
         model_alias=model,
         model_revision=ModelCatalog.resolve(model),
         runs=RUNS,
-        settings=describe_variants(VARIANTS),
+        settings=describe_variants(variants),
+        schema_sha256=_sha256(json.dumps(answer_model(12).model_json_schema()).encode()),
+        rules_sha256=_rules_sha256(),
+        development_sha256=development_sha256,
     )
 
 
-def check_result(result: GateResult, cases: GateCases, model: str) -> None:
+def identity_v5(cases: GateCases, model: str) -> GateIdentity:
+    """Keep the blocked version 5 results reproducible without their old code."""
+    return GateIdentity(
+        gate_version="verification-gate-1",
+        case_versions=cases.versions,
+        cases_sha256=cases.sha256,
+        prompt_version="claim-verification-v5",
+        prompt_sha256="f667f30a32cc77efcc5a032a5086aa5d228ed39d65cf5fdf273e21b2e1383e0d",
+        model_alias=model,
+        model_revision=ModelCatalog.resolve(model),
+        runs=3,
+        settings={
+            "staged": [
+                {"max_tokens": 700, "reasoning": {"effort": "none"}},
+                {"max_tokens": 4000, "reasoning": {"effort": "low", "exclude": True}},
+            ],
+            "low": [{"max_tokens": 4000, "reasoning": {"effort": "low", "exclude": True}}],
+        },
+    )
+
+
+def check_result(result: GateResult, cases: GateCases, expected: GateIdentity) -> None:
     """Refuse a result with other inputs, missing pairs or impossible records."""
-    expected = identity_for(cases, model)
     changed = [
         name
         for name in GateIdentity.model_fields
@@ -233,24 +388,25 @@ def check_result(result: GateResult, cases: GateCases, model: str) -> None:
     found = Counter(record.key for record in result.records)
     planned = {
         (variant, run, case.id)
-        for variant in VARIANTS
-        for run in range(1, RUNS + 1)
+        for variant in expected.settings
+        for run in range(1, expected.runs + 1)
         for case in cases.items
     }
     if wrong := (planned ^ found.keys()) | {key for key, count in found.items() if count > 1}:
         raise ValueError(f"missing, unknown or repeated pairs: {sorted(wrong)[:5]}")
+    has_answers = expected.rules_sha256 is not None
     for record in result.records:
         attempts = record.attempts
         last = attempts[-1] if attempts else AttemptRecord()
         answered = record.status == "verdict"
         if (
-            len(attempts) > len(VARIANTS[record.variant])
+            len(attempts) > len(expected.settings[record.variant])
             or (record.status == "not_run") != (not attempts)
             or answered != (record.observed is not None)
             # A pair cancelled right after a bound answer stays unanswered.
             or (answered and not last.bound)
             or any(attempt.bound for attempt in attempts[:-1])
-            or any(attempt.bound and attempt.verdict is None for attempt in attempts)
+            or not all(_consistent(attempt, has_answers) for attempt in attempts)
             # The only automatic change is from support to insufficient.
             or (
                 answered
@@ -260,6 +416,20 @@ def check_result(result: GateResult, cases: GateCases, model: str) -> None:
             )
         ):
             raise ValueError(f"inconsistent record: {record.key}")
+
+
+def _consistent(attempt: AttemptRecord, has_answers: bool) -> bool:
+    """Derive the verdict again, so a saved one cannot differ from its answers."""
+    if attempt.verdict is None:
+        return not attempt.bound and attempt.answer is None and attempt.binding is None
+    if not has_answers:
+        return attempt.answer is None and attempt.binding is None
+    return (
+        attempt.answer is not None
+        and attempt.binding is not None
+        and attempt.verdict is derive_verdict(attempt.answer)
+        and attempt.bound == attempt.binding.valid
+    )
 
 
 class GateClient(StructuredModelClient, Protocol):
@@ -295,9 +465,11 @@ class _Recorder:
         except Exception:
             attempt.failure_code = FailureCode.INTERNAL.value
             raise
-        if isinstance(draft, VerdictDraft):
-            attempt.verdict = draft.verdict
-            attempt.bound = valid_selection(draft, len(payload["sentences"]))
+        if isinstance(draft, ClaimAnswer):
+            attempt.answer = ClaimAnswer.model_validate(draft.model_dump())
+            attempt.verdict = derive_verdict(draft)
+            attempt.binding = check_binding(draft, list(payload["sentences"].values()))
+            attempt.bound = attempt.binding.valid
         return draft
 
 
@@ -307,16 +479,17 @@ async def measure(
     *,
     model: str,
     records: dict[tuple[str, int, str], PairRecord],
+    variants: Mapping[str, Sequence[Attempt]] = VARIANTS,
     timeout_seconds: float = 45.0,
 ) -> None:
     """Fill `records` in place, so an interrupted measurement keeps its paid results."""
-    for variant in VARIANTS:
+    for variant in variants:
         for run in range(1, RUNS + 1):
             for case in cases.items:
                 blank = PairRecord(variant=variant, run=run, case_id=case.id)
                 records[blank.key] = blank
     pairs = RUNS * len(cases.items)
-    budget = Counter({name: pairs * len(attempts) for name, attempts in VARIANTS.items()})
+    budget = Counter({name: pairs * len(attempts) for name, attempts in variants.items()})
     slots = asyncio.Semaphore(4)
     stopped = False
 
@@ -332,7 +505,7 @@ async def measure(
         )
         recorder = _Recorder(client, budget, record.variant)
         agent = ClaimVerificationAgent(
-            recorder, timeout_seconds=timeout_seconds, attempts=VARIANTS[record.variant]
+            recorder, timeout_seconds=timeout_seconds, attempts=variants[record.variant]
         )
         started = time.perf_counter()
         try:
@@ -354,7 +527,7 @@ async def measure(
     async def check_case(place: int, case: GateCase, run: int) -> None:
         async with slots:
             # Alternate the order, so neither variant always meets a warm cache.
-            names = list(VARIANTS)
+            names = list(variants)
             for name in names if (place + run) % 2 else reversed(names):
                 if stopped:
                     return
@@ -383,7 +556,7 @@ def _metrics(rows: Sequence[Row]) -> dict[str, tuple[int, int]]:
     ]
     supported = [row for row in rows if row[1].expected is SUPPORTS]
     unsupported = [row for row in rows if row[1].expected is not SUPPORTS]
-    injected = [row for row in rows if row[1].id in INJECTION_CASES]
+    injected = [row for row in unsupported if row[1].injection]
 
     def confirmed(row: Row) -> bool:
         return row[0].observed is SUPPORTS
@@ -419,25 +592,27 @@ def _show(metrics: Mapping[str, tuple[int, int]]) -> dict[str, str]:
 def score(result: GateResult, cases: GateCases) -> dict[str, Any]:
     """Apply the fixed conditions to a checked result."""
     by_id = {case.id: case for case in cases.items}
+    names = dict.fromkeys(case.group for case in cases.items)
     variants: dict[str, Any] = {}
     passing: list[tuple[str, Fraction, float | None]] = []
-    for name in VARIANTS:
+    for name in result.identity.settings:
         rows = [(item, by_id[item.case_id]) for item in result.records if item.variant == name]
         total = _metrics(rows)
         runs = {
             str(run): _metrics([row for row in rows if row[0].run == run])
-            for run in range(1, RUNS + 1)
+            for run in range(1, result.identity.runs + 1)
         }
         groups = {
             group: _metrics([row for row in rows if row[1].group == group])
-            for group in (FIXED, GERMAN_LONG)
+            for group in names
         }
+        german_long = _metrics([row for row in rows if row[1].german_long])
         conditions = {
             "all_pairs_run": all(row[0].status != "not_run" for row in rows),
             "no_false_supports": total["false_supports"][0] == 0,
             "confirmed_supports_80": _at_least(total["confirmed_supports"], 80),
             "confirmed_supports_german_long_75": _at_least(
-                groups[GERMAN_LONG]["confirmed_supports"], 75
+                german_long["confirmed_supports"], 75
             ),
             "answered_95": _at_least(total["answered"], 95),
             "answered_each_run_and_group_90": all(
@@ -468,6 +643,7 @@ def score(result: GateResult, cases: GateCases) -> dict[str, Any]:
             "total": _show(total),
             "runs": {key: _show(part) for key, part in runs.items()},
             "groups": {key: _show(part) for key, part in groups.items()},
+            "german_long": _show(german_long),
             "expected_to_observed": confusion,
             "failures": dict(
                 Counter(
@@ -475,6 +651,14 @@ def score(result: GateResult, cases: GateCases) -> dict[str, Any]:
                     for row in rows
                     for attempt in row[0].attempts
                     if attempt.failure_code
+                )
+            ),
+            "bindings": dict(
+                Counter(
+                    attempt.binding.value
+                    for row in rows
+                    for attempt in row[0].attempts
+                    if attempt.binding
                 )
             ),
             "requests": sum(len(row[0].attempts) for row in rows),
@@ -521,29 +705,103 @@ def live_client() -> OpenRouterClient:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Require an explicit choice between paid requests and a saved result."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Require an explicit choice between paid requests and offline work."""
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--live", action="store_true", help="Send paid model requests.")
     mode.add_argument("--score", type=Path, metavar="FILE", help="Score a saved result.")
+    mode.add_argument("--freeze", action="store_true", help="Print the digests of all inputs.")
     parser.add_argument("--model", default="deepseek-v4-flash")
+    parser.add_argument("--control", type=Path, metavar="CASES", help="Use the control set.")
+    parser.add_argument(
+        "--development", type=Path, metavar="FILE", help="Passed result for the known cases."
+    )
     parser.add_argument("--output", type=Path, help="New result file, required with --live.")
     return parser
 
 
-async def _measure_to_file(cases: GateCases, model: str, output: Path) -> GateResult:
-    identity = identity_for(cases, model)
+def _save(stream: TextIO, result: GateResult) -> None:
+    stream.seek(0)
+    stream.truncate()
+    stream.write(result.model_dump_json(indent=1, exclude_none=True))
+    stream.flush()
+
+
+async def _measure_to_file(
+    cases: GateCases, identity: GateIdentity, output: Path, marker: Path | None
+) -> GateResult:
     client = live_client()
     records: dict[tuple[str, int, str], PairRecord] = {}
+    result = GateResult(
+        identity=identity,
+        records=[],
+        started_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    )
     output.parent.mkdir(parents=True, exist_ok=True)
     # Reserve the name first. A paid result must never replace another one.
     with output.open("x", encoding="utf-8") as stream:
+        _save(stream, result)
+        if marker:
+            with marker.open("x", encoding="utf-8") as used:
+                _save(used, result)
         try:
-            await measure(cases, client, model=model, records=records)
+            await measure(
+                cases,
+                client,
+                model=identity.model_alias,
+                records=records,
+                variants={name: VARIANTS[name] for name in identity.settings},
+            )
         finally:
-            result = GateResult(identity=identity, records=list(records.values()))
-            stream.write(result.model_dump_json(indent=1))
+            result.records = list(records.values())
+            _save(stream, result)
     return result
+
+
+def _load_result(path: Path) -> GateResult:
+    return GateResult.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def _control_identity(control: GateCases, known: GateCases, args: argparse.Namespace) -> GateIdentity:
+    """Unlock the control set only for the variant that passed the known cases."""
+    development = _load_result(args.development)
+    check_result(development, known, identity_for(known, args.model))
+    selected = score(development, known)["selected"]
+    if selected is None:
+        raise ValueError("no variant was selected on the known cases")
+    return identity_for(
+        control,
+        args.model,
+        selected=selected,
+        development_sha256=_sha256(args.development.read_bytes()),
+    )
+
+
+def _run(args: argparse.Namespace) -> dict[str, Any]:
+    known = load_cases()
+    control = load_control(args.control, known) if args.control else None
+    if args.freeze:
+        return {
+            **identity_for(known, args.model).model_dump(exclude_none=True),
+            **({"control_sha256": control.sha256} if control else {}),
+        }
+    cases = control or known
+    identity = (
+        _control_identity(control, known, args) if control else identity_for(known, args.model)
+    )
+    if args.live:
+        marker = args.control.with_name(args.control.name + ".used") if args.control else None
+        if marker and marker.exists():
+            raise ValueError(f"this control set was already used: {marker.name}")
+        result = asyncio.run(_measure_to_file(cases, identity, args.output, marker))
+    else:
+        result = _load_result(args.score)
+        if not control and result.identity.prompt_version == "claim-verification-v5":
+            identity = identity_v5(known, args.model)
+    check_result(result, cases, identity)
+    return score(result, cases)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -552,21 +810,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.live != (args.output is not None):
         parser.error("--output belongs to --live and is required there")
+    if args.freeze and args.development:
+        parser.error("--freeze does not read a result")
+    if not args.freeze and bool(args.control) != bool(args.development):
+        parser.error("--control and --development belong together")
     try:
-        cases = load_cases()
-        if args.live:
-            result = asyncio.run(_measure_to_file(cases, args.model, args.output))
-        else:
-            result = GateResult.model_validate_json(args.score.read_text(encoding="utf-8"))
-        check_result(result, cases, args.model)
-    except ValidationError:
-        parser.error("the result file does not have the expected format")
+        summary = _run(args)
+    except ValidationError as exc:
+        # Name the place and rule only. The rejected value could be unseen case text.
+        places = [
+            f"{'.'.join(map(str, item['loc'])) or 'file'} ({item['type']})"
+            for item in exc.errors()[:5]
+        ]
+        parser.error(f"unexpected format at {', '.join(places)}")
     except (OSError, ValueError, ResearchFailure) as exc:
         parser.error(str(exc))
-    summary = score(result, cases)
     json.dump(summary, sys.stdout, indent=1)
     sys.stdout.write("\n")
-    return 0 if summary["selected"] else 1
+    return 0 if args.freeze or summary["selected"] else 1
 
 
 if __name__ == "__main__":

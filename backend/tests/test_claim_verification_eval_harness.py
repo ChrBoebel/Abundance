@@ -6,21 +6,16 @@ from pathlib import Path
 
 import pytest
 
-from abundance_research import claim_verification_eval_harness as harness
-from abundance_research.adapters.verification import ClaimVerificationAgent
 from abundance_research.application.claim_verification import (
     claim_content_sha256,
     verification_context,
 )
-from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.claim_verification_eval_harness import (
-    VARIANTS,
     ClaimVerificationCandidateArtifact,
     ClaimVerificationEvalReport,
     ClaimVerificationEvalSuite,
     _main,
-    compare_variants,
     decide_promotion,
     evaluate_legacy_baseline,
     evaluate_live_verifier,
@@ -32,7 +27,6 @@ from abundance_research.domain import (
     Confidence,
     ResearchReport,
 )
-from abundance_research.observability import ModelUsage
 
 DATASET = Path(__file__).parents[1] / "evals" / "claim-verification-cases.json"
 BASELINE = (
@@ -334,41 +328,6 @@ def test_promotion_rejects_a_regressing_trial() -> None:
 GERMAN = DATASET.with_name("claim-verification-cases-de.json")
 
 
-class LabelClient:
-    """Answer with the reviewed label unless a case is listed as wrong."""
-
-    def __init__(self, dataset, wrong=(), failure=None):
-        self.cases = {case.claim.statement: case for case in dataset.cases}
-        self.wrong = wrong
-        self.failure = failure
-        self.requests = []
-
-    async def complete(self, output_type, *, payload, reasoning, **options):
-        case = self.cases[payload["claim"]]
-        self.requests.append((case.id, reasoning["effort"]))
-        await asyncio.sleep(0)
-        if self.failure:
-            raise self.failure
-        number = next(
-            int(key)
-            for key, text in payload["sentences"].items()
-            if case.expectation.quote_contains in text
-        )
-        verdict = case.expectation.verdict.value
-        if (case.id, reasoning["effort"]) in self.wrong:
-            verdict = "supports"
-        decisive = verdict in {"supports", "contradicts"}
-        return output_type(
-            first_sentence=number,
-            last_sentence=number,
-            verdict=verdict,
-            gap="none" if decisive else "scope",
-        )
-
-    def drain_usage(self, usage_key):
-        return ModelUsage(output_tokens=50, model_calls=1, priced_calls=1, cost_usd=0.001)
-
-
 def test_fixed_cases_and_their_baselines_are_unchanged() -> None:
     assert {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()[:16]
@@ -397,95 +356,7 @@ def test_german_cases_are_long_separate_and_fully_visible_to_the_verifier() -> N
         assert sum(case.expectation.quote_contains in text for text in texts) == 1
 
 
-async def compare(client, dataset, **options):
-    return await compare_variants(
-        dataset,
-        client,
-        model="deepseek-v4-flash",
-        revision="fixture",
-        dataset_sha256="0" * 64,
-        variants={name: VARIANTS[name] for name in ("without-reasoning", "with-reasoning")},
-        **options,
-    )
-
-
-async def test_comparison_pairs_the_same_cases_and_counts_false_support() -> None:
-    dataset = load_claim_verification_dataset(GERMAN)
-    client = LabelClient(
-        dataset,
-        wrong={("de-mice-humans-insufficient", "none"), ("de-forecast-unverifiable", "none")},
-    )
-    result = await compare(client, dataset, trials=2)
-    assert result.complete
-    assert result.summary["without-reasoning"]["false_supports"] == 4
-    assert result.summary["without-reasoning"]["correct"] == 20
-    assert result.summary["with-reasoning"]["correct_with_expected_passage"] == 24
-    assert result.summary["with-reasoning"]["output_tokens"] == 1200
-    assert result.paired == {
-        "both_correct": 20,
-        "only_without-reasoning": 0,
-        "only_with-reasoning": 4,
-        "neither": 0,
-    }
-    # Each setting goes first equally often, and a comparison never falls back.
-    firsts = [
-        next(effort for name, effort in client.requests if name == case.id)
-        for case in dataset.cases
-    ]
-    assert firsts.count("none") == firsts.count("low") == 6
-    assert len(client.requests) == 48
-    saved = result.model_dump_json()
-    assert not any(case.claim.statement in saved for case in dataset.cases)
-    assert not any(case.evidence.excerpt[:40] in saved for case in dataset.cases)
-
-
-async def test_comparison_stops_after_a_rate_limit_and_reports_it() -> None:
-    dataset = load_claim_verification_dataset(GERMAN)
-    client = LabelClient(
-        dataset, failure=ResearchFailure(FailureCode.RATE_LIMITED, "public", retryable=True)
-    )
-    result = await compare(client, dataset, trials=3, max_concurrency=2)
-    assert not result.complete
-    assert len(client.requests) <= 2
-    rows = result.summary["without-reasoning"]
-    assert rows["with_verdict"] == rows["correct"] == 0
-
-
-async def test_dry_run_states_the_call_limit_without_a_client(monkeypatch, capsys) -> None:
-    def refuse():
-        raise AssertionError("a dry run must not build a client")
-
-    monkeypatch.setattr(harness, "configured_client", refuse)
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        ["eval", "--dataset", str(GERMAN), "--compare", "deepseek-v4-flash", "--dry-run"],
-    )
-    assert await _main() == 0
-    plan = json.loads(capsys.readouterr().out)
-    assert plan["maximum_model_calls"] == 72
-    assert plan["settings"]["without-reasoning"] == [
-        {"max_tokens": 700, "reasoning": {"effort": "none"}}
-    ]
-
-
-async def test_fixed_gate_still_requires_the_removed_free_text_limitations() -> None:
-    dataset = load_claim_verification_dataset(DATASET)
-    report = await evaluate_live_verifier(
-        dataset, ClaimVerificationAgent(LabelClient(dataset)), model="fixture"
-    )
-    # Twelve correct verdicts and passages are not twelve passes. This keeps the
-    # old criterion visible instead of relaxing it for the new answer format.
-    counts = report.counts(dataset)
-    assert counts["correct_verdicts"] == 12
-    assert counts["bound_quotes_with_expected_passage"] == 12
-    assert counts["passed"] < 12
-    assert {name for row in report.results for name in row.failures} == {
-        "missing_expected_limitation"
-    }
-
-
-async def test_retired_live_gate_points_to_the_v5_gate(monkeypatch) -> None:
+async def test_retired_live_gate_points_to_the_current_gate(monkeypatch) -> None:
     monkeypatch.setattr(sys, "argv", ["eval", "--dataset", str(DATASET), "--model", "any"])
     with pytest.raises(SystemExit, match="verification_gate"):
         await _main()
