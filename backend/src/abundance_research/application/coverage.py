@@ -10,8 +10,10 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 
-from abundance_research.application.quantities import unit_issue
+from abundance_research.application.evidence_assessment import evidence_content_sha256
+from abundance_research.application.quantities import states_value, unit_issue
 from abundance_research.application.works import near_titles
 from abundance_research.domain import (
     Claim,
@@ -25,6 +27,12 @@ from abundance_research.domain import (
 )
 
 _MAX_ADDED = 2
+_MAX_POINTS = 5
+# Papers name their limits under such words. This only ranks passages.
+_LIMIT_TERMS = (
+    "limitations of this study, generalizability to other samples, settings and countries",
+    "Einschränkungen der Studie, Übertragbarkeit auf andere Gruppen und Länder",
+)
 
 
 def is_first_hand(finding: Finding, record: EvidenceRecord) -> bool:
@@ -90,6 +98,129 @@ def unanswered(
     records = {record.id: record for record in evidence}
     answered = {f.question for f in findings if _answers(f, records[f.evidence_id])}
     return [facet.question for facet in facets if facet.question not in answered]
+
+
+@dataclass(frozen=True, slots=True)
+class OpenPoint:
+    """What the first reading of a work left open."""
+
+    # What the reader is asked for.
+    note: str
+    # Text that ranks the passages of the full document.
+    search: tuple[str, ...]
+    # The finding that a more exact one replaces, if there is one.
+    finding_id: str = ""
+
+
+def _is_exact(finding: Finding, passage: str) -> bool:
+    return states_value(finding.statement) and unit_issue(finding.statement, [passage]) is None
+
+
+def open_points(
+    record: EvidenceRecord,
+    findings: Sequence[Finding],
+    evidence: Sequence[EvidenceRecord],
+    facets: Sequence[ResearchFacet],
+    queries: Mapping[str, Sequence[str]],
+) -> list[OpenPoint]:
+    """Name what this original should be able to answer but was not read for.
+
+    `queries` holds the search texts by facet ID, in the language of the sources.
+    """
+    own = [f for f in findings if f.evidence_id == record.id and is_first_hand(f, record)]
+    if not own:
+        return []
+    points = [
+        OpenPoint(
+            "The value of every group with its unit, or the exact cut-off with its own figures, "
+            f"for this statement: {finding.statement}",
+            (finding.quote,),
+            finding.id,
+        )
+        for finding in own
+        if finding.kind is FindingKind.RESULT and not _is_exact(finding, record.excerpt)
+    ][: _MAX_POINTS - 2]
+    limits = [f for f in own if f.kind is FindingKind.LIMIT]
+    limited = {finding.question for finding in limits}
+    missing = set(unanswered(findings, evidence, facets)) - limited
+    points += [
+        OpenPoint(
+            f"The result for the whole sample on this question: {facet.question}",
+            (facet.question, *queries.get(facet.id, ())),
+        )
+        for facet in facets
+        if facet.relation is not EvidenceRelation.CHALLENGES and facet.question in missing
+    ][: _MAX_POINTS - 1 - len(points)]
+    if not limits:
+        points.append(
+            OpenPoint(
+                "What the sample, setting, duration or design of this study leaves open for "
+                "other groups or places.",
+                _LIMIT_TERMS,
+            )
+        )
+    return points
+
+
+def work_to_reread(
+    texts: Mapping[str, str],
+    findings: Sequence[Finding],
+    evidence: Sequence[EvidenceRecord],
+    facets: Sequence[ResearchFacet],
+    queries: Mapping[str, Sequence[str]],
+) -> tuple[EvidenceRecord, list[OpenPoint]] | None:
+    """Choose the original behind most answers, if parts of it are still unread."""
+    asked = {f.question for f in facets if f.relation is not EvidenceRelation.CHALLENGES}
+
+    def weight(record: EvidenceRecord) -> tuple[int, int]:
+        own = [f for f in findings if f.evidence_id == record.id and is_first_hand(f, record)]
+        answers = [f for f in own if f.question in asked]
+        return sum(f.kind is FindingKind.RESULT for f in answers), len(answers)
+
+    candidates = [record for record in evidence if record.id in texts and weight(record)[1]]
+    if not candidates:
+        return None
+    central = max(candidates, key=weight)
+    points = open_points(central, findings, evidence, facets, queries)
+    return (central, points) if points else None
+
+
+def merge_readings(
+    first: WorkReading, second: WorkReading, points: Sequence[OpenPoint], record: EvidenceRecord
+) -> WorkReading:
+    """Add a second reading and drop what it states more exactly.
+
+    A vague finding only gives way to an exact one on the same part of the sample.
+    The classification of the source stays that of the first reading.
+    """
+    before = {finding.id: finding for finding in first.findings}
+    replaced: set[str] = set()
+    added: list[Finding] = []
+    for finding in second.findings:
+        point = points[finding.settles - 1] if 0 < finding.settles <= len(points) else None
+        old = before.get(point.finding_id) if point else None
+        exact = _is_exact(finding, record.excerpt)
+        if old and exact and finding.own is not False and finding.subgroup == old.subgroup:
+            replaced.add(old.id)
+            finding = finding.model_copy(update={"question": finding.question or old.question})
+        elif old or any(
+            finding.quote == f.quote and _numbers(finding.statement) <= _numbers(f.statement)
+            for f in first.findings
+        ):
+            # It repeats what is known or still leaves the same point open.
+            continue
+        added.append(finding)
+    kept = [finding for finding in first.findings if finding.id not in replaced]
+    return first.model_copy(
+        update={
+            "assessment": first.assessment.model_copy(
+                update={"content_sha256": evidence_content_sha256(record)}
+            ),
+            "findings": [*kept, *added],
+            "dropped": dict(Counter(first.dropped) + Counter(second.dropped)),
+            "weakened": first.weakened + second.weakened,
+        }
+    )
 
 
 def describe_coverage(
@@ -254,6 +385,7 @@ def complete_claims(
             group,
             key=lambda f: (
                 unit_issue(f.statement, [records[f.evidence_id].excerpt]) is not None,
+                f.kind is FindingKind.RESULT and not states_value(f.statement),
                 # The limits of the study behind the answer matter most.
                 f.evidence_id not in central,
             ),

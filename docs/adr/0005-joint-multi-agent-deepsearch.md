@@ -30,6 +30,7 @@ are. Catalog metadata is CC0 and contains no abstracts.
 | `evidence` | `search_track` per facet and track, `select_works` | Three agents search in parallel, then copies are merged and originals opened |
 | `review` | `read_work` per work, `find_gaps` | Extract findings with bound quotes, then name missing evidence |
 | `evidence`, `review` | same nodes, `round: 2` | At most one follow-up round, only for named gaps |
+| `review` | `read_again` | When needed, focus a second reading of one original on the remaining questions |
 | `synthesis` | `compose_claims` | Atomic claims from findings only |
 | `verification` | `verify_claims` | Check each pair. Narrow or drop unsupported claims once, then recheck |
 | `report` | `write_report`, `publish_report` | Summary from supported claims only |
@@ -155,7 +156,10 @@ class OpenRouterClient:             # adapters/openrouter_client.py
   field. Older recordings can have a count without a status.
 - `synthesis.started` counts findings by subquestion and type in `coverage`.
   The internal measurement also retains counts of dropped, withheld, weakened
-  and unassigned findings. The public recording omits this diagnostic data.
+  and unassigned findings. When `evidence.reread` runs, `second_reading`
+  counts open points, additions, replacements and failure. On a failed call
+  there are no addition or replacement counts. The public recording omits
+  this diagnostic data.
 - `claim.verification.started`, `claim.verification.completed`: as before. Both are
   absent while verification is off
 - `report.writing.started`: `confirmed_claim_count`
@@ -244,6 +248,22 @@ figures. Unresolved unit conflicts block confirmation. A wording check can
 remove unsupported qualifiers and flag claims of zero effect based on
 equivalence tests. It uses a limited German and English vocabulary.
 An independent [question-by-question audit](../joint-eval.md) is still useful.
+
+### A second reading in graph v15
+
+The [development trials](../joint-eval.md) found missing group values even
+when the reader had received the original article. Graph v15 can focus
+on a different set of passages after gathering findings. The reader can
+return a more precise finding about the same group or answer a missing
+question. Replacements still require verbatim evidence. A failed second
+reading preserves the first.
+
+This is one optional model call within the existing reading limit. When
+a gap is visible at the end of the first round, one fewer new work may
+enter the second round. The graph reuses a public web text held in memory
+for this run only. Each selection is at most 12,000 characters, so the
+combined excerpt retained for that work can reach roughly 24,000.
+The step cannot recover a figure omitted from the downloaded text.
 
 ### Claim verification
 

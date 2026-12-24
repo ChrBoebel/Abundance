@@ -2,7 +2,16 @@
 
 import pytest
 
-from abundance_research.application.focus import GAP, MIN_CHARS, focus, screen
+from abundance_research.application.focus import (
+    GAP,
+    MIN_CHARS,
+    SEPARATOR,
+    Focus,
+    Passage,
+    focus,
+    screen,
+    widen,
+)
 
 FILLER = [
     f"Chapter {name} describes the weather station and its long maintenance history in calm detail."
@@ -123,3 +132,20 @@ def test_screen_removes_invisible_text_but_keeps_layout():
 def test_unusable_limit_is_rejected():
     with pytest.raises(ValueError):
         focus("text", ["text"], max_chars=MIN_CHARS - 1)
+
+
+def test_further_passages_keep_both_selections_verbatim() -> None:
+    parts = [f"Sentence {number} of the report is here." for number in range(9)]
+    text = " ".join(parts)
+
+    def passage(first: int, last: int) -> Passage:
+        body = " ".join(parts[first : last + 1])
+        return Passage(text.index(body), text.index(body) + len(body), body)
+
+    old = SEPARATOR.join([passage(0, 1).text, passage(4, 5).text])
+    more = Focus((passage(5, 6), passage(8, 8)), True)
+    assert widen(text, old, more).split(SEPARATOR) == [
+        passage(0, 1).text, passage(4, 6).text, passage(8, 8).text
+    ]
+    # An excerpt from elsewhere is kept as it is.
+    assert widen(text, "Another text.", more) == SEPARATOR.join(["Another text.", more.text])

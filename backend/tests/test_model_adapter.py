@@ -436,9 +436,9 @@ def test_every_prompt_version_is_recorded_for_a_run() -> None:
         ("model", ALIAS, "deepseek/deepseek-v4.1-flash-1214"),
         ("prompt", "planning", "planning-v8"),
         ("prompt", "title-screening", "title-screening-v2"),
-        ("prompt", "evidence-reading", "evidence-reading-v5"),
+        ("prompt", "evidence-reading", "evidence-reading-v6"),
         ("prompt", "gap-review", "gap-review-v5"),
-        ("prompt", "claim-composition", "claim-composition-v6"),
+        ("prompt", "claim-composition", "claim-composition-v7"),
         ("prompt", "claim-repair", "claim-repair-v4"),
         ("prompt", "report-writing", "report-writing-v1"),
     }
@@ -650,3 +650,35 @@ def test_a_range_that_is_too_long_is_cut_to_its_figures() -> None:
     assert [item.quote for item in bind("Er sank auf 5 Prozent.").findings] == ["It fell to 5 percent."]
     for statement in ("Er sank.", "Er sank auf 6 Prozent."):
         assert bind(statement).dropped == {"invalid_range": 1}
+
+
+async def test_a_second_reading_is_asked_for_the_open_points_only() -> None:
+    def item(**fields) -> dict:
+        return {
+            "first_sentence": 2,
+            "last_sentence": 2,
+            "statement": "Attrition fell by 33 percent.",
+            "relation": "supports",
+            "question": "Q1",
+            "kind": "result",
+            "own_work": True,
+            "subgroup": False,
+        } | fields
+
+    answer = {
+        "relation": "supports",
+        "relevance": "high",
+        "source_kind": "academic",
+        "is_primary": True,
+        "reports_others": False,
+        "findings": [item(open_point="P2"), item(open_point="about P1"), item()],
+    }
+    model, chat = build(answer, answer | {"findings": [item()]})
+    again = await model.read_work(
+        INQUIRY, record(), ["What fell?"], model=ALIAS, open_points=["First", "Second"]
+    )
+    await model.read_work(INQUIRY, record(), ["What fell?"], model=ALIAS)
+    # A label that does not fit exactly refers to nothing.
+    assert [finding.settles for finding in again.findings] == [2, 0, 0]
+    assert chat.requests[0]["open_points"] == {"P1": "First", "P2": "Second"}
+    assert "open_points" not in chat.requests[1]

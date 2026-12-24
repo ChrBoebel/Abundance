@@ -359,3 +359,28 @@ async def test_a_page_that_only_shares_the_title_is_the_last_choice():
         client = FakeClient(extract=[[], []], search=[found])
         [record] = (await TavilyWebAgent(client=client).open([lead()], max_fallbacks=1)).values()
         assert record.url == expected["url"]
+
+
+async def test_the_full_text_is_handed_over_once_and_only_if_something_is_left_out():
+    long = FULL_TEXT * 4
+    agent = TavilyWebAgent(
+        client=FakeClient([[page(), page(url=OPEN + "/long", raw_content=long)]], [[page(raw_content=long)]])
+    )
+    result = await agent.search(unit(), max_results=9)
+    records = {item.url: item for item in result.evidence}
+    texts = agent.drain_texts("unit-1")
+    assert list(texts) == [records[OPEN + "/long"].id] and len(texts.popitem()[1]) > 12_000
+    assert agent.drain_texts("unit-1") == {}
+    # The record itself never carries it.
+    assert all(len(item.model_dump_json()) < 14_000 for item in result.evidence)
+
+    opened_records = await agent.open([lead(unit_id="unit-2")])
+    assert list(agent.drain_texts("unit-2")) == [item.id for item in opened_records.values()]
+
+
+async def test_a_retracted_page_is_not_kept_for_a_second_reading():
+    agent = TavilyWebAgent(
+        client=FakeClient(extract=[[page(raw_content=f"RETRACTED ARTICLE: {FULL_TEXT * 4}")]])
+    )
+    assert await agent.open([lead(urls=[OPEN], doi=None)])
+    assert agent.drain_texts("unit-1") == {}

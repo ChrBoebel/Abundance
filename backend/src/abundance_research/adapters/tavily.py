@@ -294,6 +294,8 @@ _ABSTRACT_PAGE = re.compile(
 _NATURE_DOI = re.compile(r"10\.1038/(s\d{5}-\d{3}-\d{5}-[0-9x])")
 _OPENING_CHARS = 6000
 _MAX_ACCOUNTS = 1024
+# Runs collect their texts after every call. The limit only covers aborted ones.
+_MAX_TEXT_UNITS = 64
 
 
 class TavilyWebClient(TavilyClient, Protocol):
@@ -485,10 +487,27 @@ class TavilyWebAgent:
         self._timeout_seconds = timeout_seconds
         self._max_excerpt_chars = max_excerpt_chars
         self._usage: dict[str, WebUsage] = {}
+        # Full public texts by unit and record, until the run collects them.
+        self._texts: dict[str, dict[str, str]] = {}
 
     def drain_web_usage(self, unit_id: str) -> WebUsage:
         """Return and clear the account of one unit, also after a failure."""
         return self._usage.pop(unit_id, WebUsage())
+
+    def drain_texts(self, unit_id: str) -> dict[str, str]:
+        """Hand over the full texts behind selected passages and forget them.
+
+        They allow a second look at the same page without another request. They are
+        for the memory of one run and must not be stored, logged or published.
+        """
+        return self._texts.pop(unit_id, {})
+
+    def _keep_text(self, record: EvidenceRecord, text: str) -> None:
+        """Remember a text only if its record leaves something out."""
+        if GAP in record.excerpt and record.research_unit_id:
+            self._texts.setdefault(record.research_unit_id, {})[record.id] = text
+            while len(self._texts) > _MAX_TEXT_UNITS:
+                self._texts.pop(next(iter(self._texts)))
 
     def _account(self, unit_id: str) -> WebUsage:
         account = self._usage.setdefault(unit_id, WebUsage())
@@ -574,7 +593,7 @@ class TavilyWebAgent:
             selection = focus(text, questions, max_chars=self._max_excerpt_chars)
             if _prose(selection, title) < 1:
                 continue
-            return self._record(
+            record = self._record(
                 url,
                 title,
                 selection,
@@ -591,6 +610,8 @@ class TavilyWebAgent:
                     "partial": name == "content" or _is_partial(url, text),
                 },
             )
+            self._keep_text(record, text)
+            return record
         return None
 
     async def open(
@@ -759,6 +780,8 @@ class TavilyWebAgent:
         )
         if retracted:
             record.assessment.credibility = Confidence.LOW
+        else:
+            self._keep_text(record, text)
         return record
 
     @staticmethod

@@ -67,8 +67,10 @@ class FakeModel:
         self._call("screen", model)
         return Screening(studies=tuple(item.key for item in candidates))
 
-    async def read_work(self, inquiry, record, questions, *, model) -> WorkReading:
-        self._call("read", model)
+    async def read_work(
+        self, inquiry, record, questions, *, model, open_points=()
+    ) -> WorkReading:
+        self._call("reread" if open_points else "read", model)
         return WorkReading(
             assessment=EvidenceAssessment(
                 evidence_id=record.id,

@@ -346,6 +346,7 @@ const OPERATIONS: Record<OperationName, true> = {
   'evidence.open': true,
   'works.screen': true,
   'evidence.read': true,
+  'evidence.reread': true,
   'evidence.gaps': true,
   'claims.compose': true,
   'claims.units': true,

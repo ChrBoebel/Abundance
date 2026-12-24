@@ -120,7 +120,8 @@ flowchart LR
     Select -->|Send per work| Read[read_work]
     Read --> Gaps[find_gaps]
     Gaps -->|Once, for named gaps| Search
-    Gaps --> Compose[compose_claims]
+    Gaps --> Reread[read_again]
+    Reread --> Compose[compose_claims]
     Compose --> Verify[verify_claims]
     Verify --> Write[write_report]
     Write --> Publish[publish_report]
@@ -136,8 +137,10 @@ Markdown. The publication node evaluates the result and removes private quotes.
 
 The graph state uses dictionaries, lists, strings, numbers, and JSON-rendered
 Pydantic data so a checkpointer can serialize every superstep. Runtime-only
-semaphores live outside checkpointed state and are removed on success, failure,
-or cancellation.
+semaphores and the web pages retained for a second reading live outside
+checkpointed state. The engine drops them on success, failure or cancellation.
+Selected excerpts can enter checkpoints. One source can have an expanded
+excerpt when the graph reads it twice.
 
 ### Adapters
 

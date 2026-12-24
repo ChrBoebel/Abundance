@@ -172,6 +172,25 @@ def _spending(result: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _second_reading(result: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Describe the optional second look at one work, or None if there was no call.
+
+    The work is already part of the selected and assessed ones.
+    """
+    outcomes = [
+        item["outcome"]
+        for item in result["metrics"]["operations"]
+        if item["operation"] == "evidence.reread"
+    ]
+    if not outcomes:
+        return None
+    saved = result["trace"].get("synthesis", {}).get("second_reading", {})
+    # A failed call has no findings to count, so those keys stay missing.
+    keys = [key for key in ("open_points", "added", "replaced") if key in saved]
+    failed = sum(outcome != "succeeded" for outcome in outcomes)
+    return {"calls": len(outcomes), "failed_calls": failed, **_row(saved, keys)}
+
+
 def summarize_run(result: Mapping[str, Any]) -> dict[str, Any]:
     """Reduce one run to numbers, and keep a failed run visible."""
     row: dict[str, Any] = {"completed": False, **_spending(result)}
@@ -233,6 +252,7 @@ def summarize_run(result: Mapping[str, Any]) -> dict[str, Any]:
             if sources
             else None,
         },
+        "second_reading": _second_reading(result),
         # An active encoder and a cited note are separate facts. A report may
         # cite the originals instead of the notes that led to them.
         "requested_encoder_active": {

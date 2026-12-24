@@ -269,6 +269,7 @@ export type OperationName =
   | 'evidence.open'
   | 'works.screen'
   | 'evidence.read'
+  | 'evidence.reread'
   | 'evidence.gaps'
   | 'claims.compose'
   | 'claims.units'

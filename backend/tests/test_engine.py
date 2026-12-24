@@ -31,6 +31,7 @@ from abundance_research.domain import (
     ClaimVerificationVerdict,
     Confidence,
     EvidenceRecord,
+    Finding,
     Origin,
     ResearchMode,
     SourceAssessment,
@@ -121,7 +122,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     assert data["evaluation"]["evidence_assessment"]["status"] == "complete"
 
     metrics = events[-2].data["metrics"]
-    assert metrics["manifest"]["graph_version"] == "research-graph-v14"
+    assert metrics["manifest"]["graph_version"] == "research-graph-v15"
     assert {item["operation"] for item in metrics["operations"]} == {
         "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",
@@ -1031,3 +1032,130 @@ async def test_details_from_elsewhere_leave_the_sentence_before_the_verification
         # Without a better wording, the claim is verified as it is.
         assert ("1,612 staff" in str(report["claims"])) is kept
         assert {claim["verdict"] for claim in report["claims"]} == {"supports"}
+
+
+class LongPages(FakeAgent):
+    """Search results with a full text of which only a part was selected."""
+
+    # It shares its words with the first finding, as the results section of a paper does.
+    detail = "Observed evidence: the failure rate was 7.2% in plant A and 4.8% in plant B."
+
+    def drain_texts(self, unit_id):
+        filler = " ".join(f"Sentence {number} describes the plant." for number in range(900))
+        return {
+            record.id: f"{record.excerpt}\n\n{filler}\n\n{self.detail}\n\n{filler}"
+            for unit in self.units
+            if unit.id == unit_id
+            for record in self.results(unit).evidence
+        }
+
+
+class Rereading(FakeModel):
+    """Read vaguely at first and exactly when asked for the open points."""
+
+    fails = False
+
+    async def read_work(self, inquiry, record, questions, *, model, open_points=()):
+        if not open_points:
+            reading = await super().read_work(inquiry, record, questions, model=model)
+            [found] = reading.findings
+            vague = found.model_copy(
+                update={"question": questions[0], "statement": "Failures fell in plant B."}
+            )
+            return reading.model_copy(update={"findings": [vague], "secondary": False})
+        self.points, self.view = open_points, record
+        self._call("reread", model)
+        if self.fails:
+            raise unavailable()
+        exact = Finding(
+            evidence_id=record.id,
+            statement=LongPages.detail,
+            quote=LongPages.detail,
+            question=questions[0],
+            settles=1,
+        )
+        short = record.model_copy(update={"excerpt": LongPages.detail})
+        reading = await FakeModel().read_work(inquiry, short, questions, model=model)
+        return reading.model_copy(update={"findings": [exact]})
+
+
+async def test_the_central_original_is_read_again_for_its_open_points() -> None:
+    model = Rereading(gaps=[facet("Late gap")])
+    events = await collect(joint(model, agents=[LongPages()]))
+    data = published(events)
+    assert model.calls.count("reread") == 1
+    assert LongPages.detail in model.view.excerpt and len(model.view.excerpt) <= 12_000
+    assert "Failures fell in plant B." in model.points[0]
+    statements = [claim["statement"] for claim in data["report"]["claims"]]
+    assert LongPages.detail in statements
+    assert only(events, "synthesis.started").data["second_reading"] == {
+        "open_points": len(model.points), "added": 1, "replaced": 1, "failed": 0
+    }
+    # The new text is bound like the first one, and none of it is published.
+    assessment = data["evaluation"]["evidence_assessment"]
+    assert assessment["status"] == "complete" and assessment["assessed_count"] > 1
+    assert "describes the plant" not in str(events)
+
+
+@pytest.mark.parametrize("mode", ResearchMode)
+async def test_a_second_reading_takes_the_place_of_another_work(mode) -> None:
+    class Busy(LongPages):
+        def results(self, unit):
+            [record] = super().results(unit).evidence
+            return TrackResult(
+                evidence=[
+                    record.model_copy(
+                        update={"id": f"{record.id}-{n}", "url": f"https://example.org/{unit.id}/{n}"}
+                    )
+                    for n in range(20)
+                ]
+            )
+
+    limits = ResearchCapabilityPolicy(mode).limits
+    model = Rereading(
+        facets=[f"Question {n}" for n in range(12)], gaps=[facet(f"Gap {n}") for n in range(12)]
+    )
+    agent = Busy()
+    report = published(await collect(joint(model, agents=[agent]), command(mode)))["report"]
+    assert model.calls.count("reread") == 1
+    assert model.calls.count("read") == len(report["evidence"]) == limits.max_works - 1
+    assert len(agent.units) == limits.max_web_searches
+
+
+async def test_a_failed_second_reading_loses_nothing() -> None:
+    model = Rereading()
+    model.fails = True
+    events = await collect(joint(model, agents=[LongPages()]))
+    claims = published(events)["report"]["claims"]
+    assert claims and all(item["statement"] == "Failures fell in plant B." for item in claims)
+    assert only(events, "synthesis.started").data["second_reading"]["failed"] == 1
+
+
+async def test_full_texts_end_with_the_run_and_never_reach_a_checkpoint() -> None:
+    saver, model = InMemorySaver(), Rereading()
+    engine = joint(model, agents=[LongPages()], checkpointer=saver)
+    request = command()
+    events = await collect(engine, request)
+    config = {"configurable": {"thread_id": request.run_id}}
+    assert only(events, "synthesis.started").data["second_reading"]["failed"] == 0
+    states = [str(item.values) async for item in engine.workflow.compiled.aget_state_history(config)]
+    assert model.calls.count("reread") == 1
+    assert states and all("Sentence 450 describes" not in state for state in states)
+    assert engine.workflow._runs == {}
+
+
+async def test_a_unit_the_source_does_not_give_is_never_called_missing() -> None:
+    class Excusing(Mislabelling):
+        async def compose_claims(self, *args, **options):
+            first, *others = await FakeModel.compose_claims(self, *args, **options)
+            bare = "The failure rate was 7.20 against 4.80."
+            return [first.model_copy(update={"statement": bare}), *others]
+
+        async def repair_claims(self, inquiry, claims, rows, *, model, remarks=None):
+            assert "never write that a unit is missing" in next(iter((remarks or {}).values()))
+            excuse = "The study gives values of 7.20 and 4.80 without a unit."
+            return [claims[0].model_copy(update={"statement": excuse})]
+
+    report = published(await collect(joint(Excusing())))["report"]
+    [bare] = [claim for claim in report["claims"] if "7.20" in claim["statement"]]
+    assert "without a unit" not in bare["statement"] and bare["verdict"] == "not_checked"

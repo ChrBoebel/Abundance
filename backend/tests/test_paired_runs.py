@@ -116,6 +116,19 @@ def test_failed_run_and_unknown_values_stay_visible():
     assert second["hybrid"]["calls"] is second["hybrid"]["duration_ms"] is None
 
 
+def test_second_reading_reaches_the_side_that_had_one():
+    hybrid = hybrid_run()
+    operations = hybrid["metrics"]["operations"]
+    operations.append(operations[0] | {"operation": "evidence.reread"})
+    counts = {"open_points": 1, "added": 0, "replaced": 1}
+    hybrid["trace"]["synthesis"] = {"second_reading": counts | {"failed": 0}}
+    [case] = paired_runs.compare([(web_run(), hybrid)])["cases"]
+    [pair] = case["pairs"]
+    assert pair["web"]["second_reading"] is None
+    assert pair["hybrid"]["second_reading"] == {"calls": 1, "failed_calls": 0, **counts}
+    assert pair["hybrid"]["sources"]["selected"] == 4
+
+
 def test_unchecked_objection_is_not_counted_as_checked():
     hybrid = hybrid_run()
     hybrid["report"]["claims"][2]["counter_evidence"][0]["verdict"] = "not_checked"

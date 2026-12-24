@@ -5,19 +5,28 @@ import pytest
 from abundance_research.application.coverage import (
     complete_claims,
     describe_coverage,
+    merge_readings,
+    open_points,
     place_objections,
     unanswered,
     withhold_second_hand,
+    work_to_reread,
 )
+from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.application.works import exact_titles
 from abundance_research.domain import (
+    AssessedEvidenceRelation,
     Claim,
+    Confidence,
     CounterEvidence,
+    EvidenceAssessment,
     EvidenceRecord,
     EvidenceRelation,
     Finding,
     FindingKind,
     ResearchFacet,
+    SourceKind,
+    WorkReading,
 )
 
 TITLE = "Shorter shifts in northern harbours reduce accidents without lowering output"
@@ -185,3 +194,77 @@ def test_a_question_on_transfer_is_answered_by_the_limits_of_the_main_study() ->
     done = complete_claims([main, claim(ABROAD)], [WHOLE, ABROAD, foreign, LIMIT], SOURCES, FACETS, 2)
     # The objection keeps its place at the main claim, so its own claim can go.
     assert [item.statement for item in done] == [WHOLE.statement, LIMIT.statement]
+
+
+VAGUE = finding("study", "The drop was significant among night crews (P < 0.05).", subgroup=True)
+QUERIES = {FACETS[0].id: ["harbour accidents trial"]}
+
+
+def reading(*findings: Finding) -> WorkReading:
+    return WorkReading(
+        assessment=EvidenceAssessment(
+            evidence_id="study",
+            relation=AssessedEvidenceRelation.CONTEXT,
+            relevance=Confidence.HIGH,
+            source_kind=SourceKind.ACADEMIC,
+            is_primary=True,
+            content_sha256="0" * 64,
+            assessor_version="test",
+        ),
+        findings=list(findings),
+    )
+
+
+def test_open_points_name_only_what_the_original_left_open() -> None:
+    def notes(*findings: Finding) -> list[str]:
+        return [p.note for p in open_points(SOURCES[0], findings, SOURCES, FACETS, QUERIES)]
+
+    assert notes(WHOLE, LIMIT) == []
+    vague, whole, limits = notes(VAGUE)[0], notes(VAGUE)[1], notes(VAGUE)[-1]
+    assert VAGUE.statement in vague and RATE in whole and "leaves open" in limits
+    # A report on others is no reason to read the study again, and counterevidence
+    # has to come from another work.
+    assert notes(RETOLD) == [] and not any(AGAINST in note for note in notes(VAGUE))
+    bare = finding("study", "The accident rate was 7.20 against 4.80.")
+    assert bare.statement in notes(bare, LIMIT)[0]
+    [point, *_] = open_points(SOURCES[0], [VAGUE], SOURCES, FACETS, QUERIES)
+    # Passages are ranked in the language of the source.
+    assert point.search == (VAGUE.quote,) and point.finding_id == VAGUE.id
+
+
+def test_only_a_central_original_with_unread_text_is_read_again() -> None:
+    other = finding("other", "Accidents fell from 7 to 6 percent.")
+
+    def chosen(texts: dict[str, str], *findings: Finding) -> str | None:
+        target = work_to_reread(texts, findings, SOURCES, FACETS, QUERIES)
+        return target[0].id if target else None
+
+    everything = {"study": "text", "blog": "text", "other": "text"}
+    assert chosen(everything, WHOLE, VAGUE, other, RETOLD) == "study"
+    assert chosen({"blog": "text"}, WHOLE, VAGUE, other, RETOLD) is None
+    assert chosen(everything, WHOLE, LIMIT) is None
+    assert chosen(everything) is None
+
+
+def test_an_exact_finding_replaces_the_vague_one_and_nothing_else() -> None:
+    points = open_points(SOURCES[0], [VAGUE], SOURCES, FACETS, QUERIES)
+    wide = SOURCES[0].model_copy(update={"excerpt": "A longer text."})
+    exact = finding(
+        "study", "Among crews with over 6 night shifts, 4.1% against 8.0% (P = 0.02).", "",
+        subgroup=True, settles=1,
+    )
+
+    def statements(*second: Finding) -> list[str]:
+        merged = merge_readings(reading(WHOLE, VAGUE), reading(*second), points, wide)
+        assert merged.assessment.content_sha256 == evidence_content_sha256(wide)
+        assert all(item.question for item in merged.findings)
+        return [item.statement for item in merged.findings]
+
+    assert statements(exact) == [WHOLE.statement, exact.statement]
+    # Neither a second vague sentence nor one about everybody takes its place.
+    again = exact.model_copy(update={"statement": "It was significant for night crews."})
+    everybody = exact.model_copy(update={"subgroup": False})
+    assert statements(again) == statements(everybody) == [WHOLE.statement, VAGUE.statement]
+    # A limit is simply added, and a repetition is not.
+    limit = LIMIT.model_copy(update={"settles": 3})
+    assert statements(limit, WHOLE) == [WHOLE.statement, VAGUE.statement, limit.statement]

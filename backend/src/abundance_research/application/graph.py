@@ -31,22 +31,30 @@ from abundance_research.application.contracts import (
     RetrievalAgent,
 )
 from abundance_research.application.coverage import (
+    OpenPoint,
     complete_claims,
     count_dropped,
     describe_coverage,
+    merge_readings,
     original_titles,
     place_objections,
     withhold_second_hand,
+    work_to_reread,
 )
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.evidence_assessment import (
     evaluate_evidence_assessments,
 )
+from abundance_research.application.focus import focus, widen
 from abundance_research.application.policy import (
     ResearchCapabilityPolicy,
     ResearchLimits,
 )
-from abundance_research.application.quantities import foreign_numbers, keeps_core
+from abundance_research.application.quantities import (
+    MissingUnit,
+    foreign_numbers,
+    keeps_core,
+)
 from abundance_research.application.rendering import (
     finalize_report,
     public_report_payload,
@@ -95,7 +103,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v14"
+RESEARCH_GRAPH_VERSION = "research-graph-v15"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 
@@ -117,6 +125,7 @@ class ResearchGraphState(TypedDict, total=False):
     readings: Annotated[list[dict[str, Any]], operator.add]
     evidence_assessments: list[dict[str, Any]]
     evidence_assessment_summary: dict[str, Any]
+    second_reading: dict[str, int]
     claims: list[dict[str, Any]]
     claim_verifications: list[dict[str, Any]]
     claim_verification_summary: dict[str, Any]
@@ -137,6 +146,7 @@ _CLEAN_STATE: dict[str, Any] = {
     "pending_works": [],
     "evidence_assessments": [],
     "evidence_assessment_summary": {},
+    "second_reading": {},
     "claims": [],
     "claim_verifications": [],
     "claim_verification_summary": {},
@@ -147,11 +157,13 @@ _CLEAN_STATE: dict[str, Any] = {
 
 @dataclass(slots=True)
 class _RunResources:
-    """Gates and clock of one active run, kept outside the serializable state."""
+    """Gates, clock and page texts of one run, kept outside the serializable state."""
 
     limits: ResearchLimits
     started: float = field(default_factory=lambda: time.monotonic())
     gates: dict[str, asyncio.Semaphore] = field(init=False)
+    # Full public texts by evidence ID. A resumed run has none and reads nothing twice.
+    texts: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.gates = {
@@ -250,6 +262,12 @@ class AbundanceResearchGraph:
             raise RuntimeError("Research run resources are not initialized")
         return run.gates[name]
 
+    def _collect_texts(self, command: ResearchCommand, component: Any, unit_id: str) -> None:
+        """Take over page texts, so that they end with the run."""
+        drain = getattr(component, "drain_texts", None)
+        if callable(drain):
+            self._runs[command.run_id].texts.update(drain(unit_id))
+
     def _within_soft_limits(self, command: ResearchCommand) -> bool:
         """Decide whether optional work may still start."""
         run = self._runs[command.run_id]
@@ -343,6 +361,7 @@ class AbundanceResearchGraph:
         builder.add_node("select_works", self._select_works)
         builder.add_node("read_work", self._read_work)
         builder.add_node("find_gaps", self._find_gaps)
+        builder.add_node("read_again", self._read_again)
         builder.add_node("compose_claims", self._compose_claims)
         builder.add_node("verify_claims", self._verify_claims)
         builder.add_node("write_report", self._write_report)
@@ -356,8 +375,9 @@ class AbundanceResearchGraph:
         )
         builder.add_edge("read_work", "find_gaps")
         builder.add_conditional_edges(
-            "find_gaps", self._continue_research, ["search_track", "compose_claims"]
+            "find_gaps", self._continue_research, ["search_track", "read_again"]
         )
+        builder.add_edge("read_again", "compose_claims")
         builder.add_edge("compose_claims", "verify_claims")
         builder.add_edge("verify_claims", "write_report")
         builder.add_edge("write_report", "publish_report")
@@ -532,6 +552,8 @@ class AbundanceResearchGraph:
                     ),
                 )
                 return {"unit_results": [{"unit_id": unit.id, "failed": True}]}
+            finally:
+                self._collect_texts(command, agent, unit.id)
         _emit(
             writer,
             ResearchEvent(
@@ -581,6 +603,9 @@ class AbundanceResearchGraph:
             attempted.update(lead.key for lead in leads)
 
         limit = limits.first_round_works if round_number == 1 else limits.max_works
+        if round_number > 1 and self._to_reread(command, state):
+            # The missing part of a central study is worth more than one more page.
+            limit -= 1
         selected = selection.works_to_read(limit - len(admitted))
         if not admitted and not selected:
             self._fail_without_evidence()
@@ -712,6 +737,8 @@ class AbundanceResearchGraph:
                 # The operation already carries the failure. Search results that
                 # include public text remain usable.
                 opened = {}
+        for unit_id in {lead.unit_id for lead in leads}:
+            self._collect_texts(command, opener, unit_id)
         _emit(
             writer,
             ResearchEvent(
@@ -798,6 +825,98 @@ class AbundanceResearchGraph:
             "readings": [
                 {"evidence_id": record.id, "reading": reading.model_dump(mode="json")}
             ]
+        }
+
+    def _to_reread(
+        self, command: ResearchCommand, state: ResearchGraphState
+    ) -> tuple[EvidenceRecord, list[OpenPoint]] | None:
+        queries: dict[str, list[str]] = {}
+        for unit in state["units"]:
+            queries.setdefault(unit["facet_id"], []).append(unit["question"])
+        return work_to_reread(
+            self._runs[command.run_id].texts,
+            self._findings(state),
+            _validated(state["evidence"], EvidenceRecord),
+            _validated(state["facets"], ResearchFacet),
+            queries,
+        )
+
+    async def _read_again(
+        self, state: ResearchGraphState, writer: StreamWriter
+    ) -> dict[str, Any]:
+        """Read the central original once more for what its first reading left open.
+
+        It takes the place of one other work, sends no request to the web and may
+        fail without losing anything.
+        """
+        command = ResearchCommand.from_payload(state["command"])
+        limits = ResearchCapabilityPolicy(command.mode).limits
+        if len(state["readings"]) >= limits.max_works or not self._within_soft_limits(command):
+            return {}
+        target = self._to_reread(command, state)
+        if target is None:
+            return {}
+        record, points = target
+        text = self._runs[command.run_id].texts[record.id]
+        passages = await asyncio.to_thread(
+            focus, text, [item for point in points for item in point.search]
+        )
+        view = record.model_copy(update={"excerpt": passages.text})
+        wider = record.model_copy(update={"excerpt": widen(text, record.excerpt, passages)})
+        model = self._reading_model_alias or command.model
+        first = next(
+            item for item in self._readings(state) if item.assessment.evidence_id == record.id
+        )
+
+        async def read() -> WorkReading:
+            reading = await self._model.read_work(
+                command.inquiry.model_copy(deep=True),
+                view.model_copy(deep=True),
+                [facet["question"] for facet in state["facets"]],
+                model=model,
+                open_points=[point.note for point in points],
+            )
+            return bind_findings(wider, _validated([reading], WorkReading)[0])
+
+        async with self._gate(command, "model"):
+            try:
+                second = await self._observe_operation(
+                    writer,
+                    kind=OperationKind.MODEL,
+                    operation="evidence.reread",
+                    stage=ResearchStage.REVIEW,
+                    component=_component_name(self._model, "research-model"),
+                    model=model,
+                    invoke=read,
+                    count_results=lambda result: len(result.findings),
+                )
+            except Exception:
+                return {"second_reading": {"open_points": len(points), "failed": 1}}
+        merged = merge_readings(first, second, points, wider)
+        kept = {finding.id for finding in merged.findings}
+        evidence = [wider if item["id"] == record.id else item for item in state["evidence"]]
+        return {
+            "evidence": _dump(_validated(evidence, EvidenceRecord)),
+            "readings": Overwrite(
+                [
+                    row | {"reading": merged.model_dump(mode="json")}
+                    if row["evidence_id"] == record.id and "reading" in row
+                    else row
+                    for row in state["readings"]
+                ]
+            ),
+            "evidence_assessments": [
+                merged.assessment.model_dump(mode="json")
+                if item["evidence_id"] == record.id
+                else item
+                for item in state["evidence_assessments"]
+            ],
+            "second_reading": {
+                "open_points": len(points),
+                "added": len(kept - {finding.id for finding in first.findings}),
+                "replaced": sum(finding.id not in kept for finding in first.findings),
+                "failed": 0,
+            },
         }
 
     async def _find_gaps(
@@ -925,7 +1044,7 @@ class AbundanceResearchGraph:
         searched = {row["unit_id"] for row in state["unit_results"]}
         return [
             send for send in self._dispatch_searches(state) if send.arg["unit"]["id"] not in searched
-        ] or "compose_claims"
+        ] or "read_again"
 
     @staticmethod
     def _readings(state: ResearchGraphState) -> list[WorkReading]:
@@ -974,6 +1093,11 @@ class AbundanceResearchGraph:
                         for finding in findings
                     ),
                     "dropped_findings": count_dropped(self._readings(state)),
+                    **(
+                        {"second_reading": state["second_reading"]}
+                        if state.get("second_reading")
+                        else {}
+                    ),
                     "weakened_finding_count": sum(
                         reading.weakened for reading in self._readings(state)
                     ),
@@ -1044,10 +1168,18 @@ class AbundanceResearchGraph:
         A claim that keeps its extra details is verified as it is.
         """
         remarks: dict[str, str] = {}
+        bare: dict[str, MissingUnit] = {}
         overloaded: dict[str, str] = {}
         for claim in claims:
             if issue := claim_unit_issue(claim.statement, claim.evidence_ids, evidence):
                 remarks[claim.id] = issue.explain(german=False)
+                if isinstance(issue, MissingUnit):
+                    bare[claim.id] = issue
+                    remarks[claim.id] += (
+                        " Give this unit."
+                        if issue.percent_in_source
+                        else " Leave these values out and never write that a unit is missing."
+                    )
             elif len(claim.quotes) == 1:
                 # One passage has to establish the whole sentence. A sample size or a
                 # year from another page has made correct results fail.
@@ -1081,6 +1213,7 @@ class AbundanceResearchGraph:
                 ref: statement
                 for ref, statement in worded.items()
                 if not claim_unit_issue(statement, asked[ref].evidence_ids, evidence)
+                and (ref not in bare or bare[ref].settled_by(statement))
                 and (
                     ref not in overloaded
                     or keeps_core(statement, asked[ref].statement, overloaded[ref])

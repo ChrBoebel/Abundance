@@ -142,9 +142,19 @@ class ReadingModel(Protocol):
     """Read one work and extract findings that are bound to its text."""
 
     async def read_work(
-        self, inquiry: Inquiry, record: EvidenceRecord, questions: Sequence[str], *, model: str
+        self,
+        inquiry: Inquiry,
+        record: EvidenceRecord,
+        questions: Sequence[str],
+        *,
+        model: str,
+        open_points: Sequence[str] = (),
     ) -> WorkReading:
-        """Return one assessment and only findings with a verbatim quote."""
+        """Return one assessment and only findings with a verbatim quote.
+
+        `open_points` is only given for a second reading of the same work. It names
+        what the first one left open. Findings refer to it by number in `settles`.
+        """
 
 
 class GapModel(Protocol):

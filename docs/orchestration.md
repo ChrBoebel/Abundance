@@ -18,13 +18,18 @@ flowchart TD
     D -->|No citable text| X[run.failed]
     E --> F[find_gaps]
     F -->|Named gaps, once| C1
-    F --> G[compose_claims]
+    F --> R["read_again (optional)"]
+    R --> G[compose_claims]
     G --> H["verify_claims (check, repair once, recheck)"]
     H --> I[write_report]
     I --> J[publish_report]
 ```
 
 A follow-up round searches all three tracks again, only for the named gaps.
+The separate `read_again` step revisits one original already in memory.
+It can look for a missing group value, unit, threshold or limitation.
+It uses an available reading slot and makes no web request. If the second
+reading fails, the first findings remain available.
 
 ## Roles
 

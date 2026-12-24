@@ -139,6 +139,19 @@ def test_export_keeps_cost_credits_models_and_sizes():
     }
 
 
+def test_second_reading_is_published_as_a_timed_step_only():
+    result = joint_result()
+    operations = result["metrics"]["operations"]
+    operations.append(operations[0] | {"operation": "evidence.reread"})
+    result["trace"]["synthesis"] = {"second_reading": {"open_points": 2, "failed": 0}}
+    trace = recorder.record(result)
+    assert trace["metrics"]["operations"][-1] == {
+        "operation": "evidence.reread", "start_ms": 500, "duration_ms": 900, "outcome": "succeeded",
+    }  # fmt: skip
+    assert "second_reading" not in json.dumps(trace) and "open_points" not in json.dumps(trace)
+    assert len(trace["sources"]) == 4
+
+
 def test_missing_prices_and_web_usage_stay_unknown():
     result = joint_result()
     result["metrics"]["usage"] |= {"priced_calls": 8, "cost_usd": None}

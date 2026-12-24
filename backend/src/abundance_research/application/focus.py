@@ -91,6 +91,23 @@ class Focus:
         return SEPARATOR.join(passage.text for passage in self.passages)
 
 
+def widen(document: str, excerpt: str, more: Focus) -> str:
+    """Add further passages to an excerpt, so that quotations of both stay verbatim."""
+    spans = [(passage.start, passage.end) for passage in more.passages]
+    for part in excerpt.split(SEPARATOR):
+        start = document.find(part)
+        if start < 0:
+            return SEPARATOR.join([excerpt, more.text])
+        spans.append((start, start + len(part)))
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    return SEPARATOR.join(document[start:end] for start, end in merged)
+
+
 def screen(document: str) -> str:
     """Remove characters a reader cannot see. Offsets refer to the returned text."""
     text = document[:MAX_DOCUMENT_CHARS].replace("\r\n", "\n").replace("\r", "\n")

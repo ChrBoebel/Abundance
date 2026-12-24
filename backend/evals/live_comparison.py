@@ -142,6 +142,7 @@ SYNTHESIS = (
     "weakened_finding_count",
 )
 DROPPED = ("invalid_range", "unusable_quote", "not_reported", "over_limit")
+SECOND_READING = ("open_points", "added", "replaced", "failed")
 COVERAGE = (
     "facet",
     "round",
@@ -209,12 +210,23 @@ def _counts(value: object, keys: Sequence[str]) -> dict[str, int]:
     return {key: row[key] for key in keys if type(row.get(key)) is int and row[key] >= 0}
 
 
+def second_reading(value: dict[str, Any]) -> dict[str, int] | None:
+    """Copy the counts of a second reading, or nothing if a known one is unreadable."""
+    counts = _counts(value, SECOND_READING)
+    complete = len(counts) == sum(key in value for key in SECOND_READING)
+    return counts if complete and {"open_points", "failed"} <= counts.keys() else None
+
+
 def synthesis_counts(data: dict[str, Any]) -> dict[str, Any]:
     """Copy the agreed counts. A list or group with an unreadable part stays missing."""
     result: dict[str, Any] = _counts(data, SYNTHESIS)
     dropped, coverage = data.get("dropped_findings"), data.get("coverage")
     if isinstance(dropped, dict) and len(reasons := _counts(dropped, DROPPED)) == len(dropped):
         result["dropped_findings"] = reasons
+    second = data.get("second_reading")
+    # A failed reading has no result, so the counts of its findings stay missing.
+    if isinstance(second, dict) and (counts := second_reading(second)):
+        result["second_reading"] = counts
     if isinstance(coverage, list):
         rows = [_counts(row, COVERAGE) for row in coverage]
         if all(len(row) == len(COVERAGE) for row in rows):

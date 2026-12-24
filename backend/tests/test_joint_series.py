@@ -208,6 +208,32 @@ def test_failed_reads_are_selected_but_not_assessed():
     assert summary["criteria"]["no_failed_check_in_any_run"] is True
 
 
+def test_second_reading_is_not_counted_as_another_work():
+    runs = series()
+    for run, outcome, counts in (
+        (runs[0], "succeeded", {"open_points": 2, "added": 1, "replaced": 0, "failed": 0}),
+        (runs[1], "failed", {"open_points": 2, "failed": 1}),
+    ):
+        operations = run["metrics"]["operations"]
+        read = operations[0] | {"operation": "evidence.read"}
+        operations += [read, read | {"operation": "evidence.reread", "outcome": outcome}]
+        run["trace"]["synthesis"] = {"second_reading": counts}
+    first, second, third = joint_series.summarize(runs)["runs"]
+    assert first["second_reading"] == {
+        "calls": 1, "failed_calls": 0, "open_points": 2, "added": 1, "replaced": 0,
+    }  # fmt: skip
+    assert second["second_reading"] == {"calls": 1, "failed_calls": 1, "open_points": 2}
+    # Without a call there is no result, not even a zero.
+    assert third["second_reading"] is None
+    for run in (first, second):
+        assert (run["sources"]["selected"], run["sources"]["assessed"]) == (4, 4)
+        assert run["sources"]["failed_read_calls"] == 0
+    runs[0]["trace"]["synthesis"]["second_reading"]["added"] = PRIVATE
+    with pytest.raises(joint_series.SeriesError) as exc:
+        joint_series.summarize(runs)
+    assert PRIVATE not in str(exc.value)
+
+
 def test_new_track_and_round_fields_reach_the_summary():
     runs = series()
     runs[0]["report"]["tracks"][0]["read_count"] = 0

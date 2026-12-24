@@ -424,6 +424,12 @@ def test_synthesis_keeps_only_the_agreed_counts():
     assert synthesis(**counts, run_id="PRIVATE") == counts
     assert synthesis(weakened_finding_count=2) == {"weakened_finding_count": 2}
     assert synthesis(coverage=[{**row, "question": "PRIVATE"}]) == {"coverage": [row]}
+    reading = {"open_points": 2, "added": 1, "replaced": 0, "failed": 0}
+    assert synthesis(second_reading=reading | {"note": "PRIVATE"}) == {"second_reading": reading}
+    # A failed reading reports no findings, and zeros must not stand in for them.
+    failed = {"open_points": 2, "failed": 1}
+    assert synthesis(second_reading=failed) == {"second_reading": failed}
+    assert synthesis(second_reading={}) is synthesis(second_reading={"open_points": 2}) is None
     # Older servers only send the number of findings, or nothing.
     assert synthesis(finding_count=3) == {"finding_count": 3}
     assert synthesis() is None
@@ -432,6 +438,8 @@ def test_synthesis_keeps_only_the_agreed_counts():
         assert synthesis(weakened_finding_count=damaged) is None
         assert synthesis(coverage=[row, row | {"limits": damaged}]) is None
         assert synthesis(dropped_findings={"over_limit": damaged}) is None
+        for key in runner.SECOND_READING:
+            assert synthesis(second_reading=reading | {key: damaged}) is None
     # Leaving out an unknown reason would understate the total.
     assert synthesis(dropped_findings={"over_limit": 1, "PRIVATE": 1}) is None
 

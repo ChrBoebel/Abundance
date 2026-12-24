@@ -7,6 +7,7 @@ from abundance_research.application.quantities import (
     foreign_numbers,
     keeps_core,
     lacks_unit,
+    states_value,
     unit_conflict,
     unit_issue,
 )
@@ -121,3 +122,34 @@ def test_details_from_elsewhere_are_found_and_the_core_must_stay() -> None:
     assert keeps_core("Die Quoten lagen bei 7,2 % und 4,8 % (P = 0,043).", long, passage)
     assert not keeps_core("Die Quote lag bei 4,8 % (P = 0,043).", long, passage)
     assert not keeps_core("Die Quoten von 1.612 lagen bei 7,2 % und 4,8 % (P = 0,043).", long, passage)
+
+
+@pytest.mark.parametrize("test", ["t(1610) = 2,02", "F(1, 1608) = 4,08", "χ²(3) = 7,81", "z = −2,02", "t=2,0"])
+def test_a_test_statistic_is_no_rate_without_a_unit(test: str) -> None:
+    text = f"Die Kündigungsquote sank in der Hybridgruppe um ein Drittel ({test}, P = 0,043)."
+    assert not lacks_unit(text) and unit_issue(text) is None
+
+
+def test_every_missing_unit_names_its_values() -> None:
+    issue = unit_issue("Die Ausfallrate = 7,2 im Werk A.")
+    assert issue is not None and issue.values == ("7,2",)
+
+
+def test_a_missing_unit_is_settled_by_the_unit_or_by_silence() -> None:
+    bare = "Die Ausfallrate lag bei 7,20 im Werk A und 4,80 im Werk B."
+    with_unit = "Die Ausfallrate lag bei 7,20 % im Werk A und 4,80 % im Werk B."
+    excuse = "Die Studie nennt Ausfallwerte von 7,20 und 4,80, ohne die Einheit anzugeben."
+    silent = "Im Werk B fielen weniger Teile aus als im Werk A."
+    # No rate word is left in the excuse, so that the rule for rates cannot find it.
+    assert unit_issue(excuse) is None
+
+    unknown, known = unit_issue(bare), unit_issue(bare, ["Failures: 7.20% and 4.80%."])
+    assert unknown is not None and known is not None
+    assert [unknown.settled_by(text) for text in (excuse, silent, with_unit)] == [False, True, False]
+    assert [known.settled_by(text) for text in (excuse, silent, with_unit)] == [False, True, True]
+
+
+def test_only_a_figure_apart_from_the_test_is_a_value() -> None:
+    assert not states_value("The drop was significant for night shifts (t(80) = 2.1, P < 0.05).")
+    assert not states_value("In the trial of 2024, failures fell by a third.")
+    assert states_value("Failures fell for shifts of more than 10 hours (P = 0.02).")

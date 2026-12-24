@@ -653,6 +653,20 @@ describe('recorded run', () => {
     expect(recordedRunFromUnknown(statement)?.claims[0].statement).toBe('Sentence.')
   })
 
+  it.each([
+    ['research-graph-v13', ['evidence.search', 'evidence.assess', 'report.synthesize']],
+    ['research-graph-v14', ['evidence.search', 'evidence.read', 'evidence.read', 'report.write']],
+    ['research-graph-v15', ['evidence.search', 'evidence.read', 'evidence.reread', 'report.write']],
+  ])('keeps every step of a recording from %s', (graph, names) => {
+    const operations = names.map((operation, i) => ({
+      operation, start_ms: i * 100, duration_ms: 100, outcome: 'succeeded',
+    }))
+    const versioned = { ...recording, graph, metrics: { ...recording.metrics, operations } }
+    expect(recordedRunFromUnknown(versioned)).toEqual(versioned)
+    // The local history stores the same steps.
+    expect(metricsFromUnknown(versioned.metrics)?.operations?.map(row => row.operation)).toEqual(names)
+  })
+
   it('keeps a run without verification recognizable as not checked', () => {
     const [claim] = recording.claims
     const unchecked = {

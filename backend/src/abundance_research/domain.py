@@ -290,13 +290,16 @@ class Finding(BaseModel):
     own: bool | None = None
     # Whether it covers only a part of the study's sample.
     subgroup: bool = False
+    # Number of the open point that it answers in a second reading. 0 is none.
+    settles: int = Field(default=0, ge=0)
 
 
 class WorkReading(BaseModel):
     """What the reading agent took from one work."""
 
     assessment: EvidenceAssessment
-    findings: list[Finding] = Field(default_factory=list, max_length=8)
+    # Two readings of the same work can add up.
+    findings: list[Finding] = Field(default_factory=list, max_length=10)
     # Whether the page mainly passes on research by others. None was not judged.
     secondary: bool | None = None
     # Proposed findings that were not accepted, counted by reason.

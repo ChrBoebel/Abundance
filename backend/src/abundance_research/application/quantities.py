@@ -30,20 +30,18 @@ _UNIT = re.compile(
     r"|times\b|fold\b|-fold\b|-fach|mal\b)",
     re.IGNORECASE,
 )
-_STATISTIC = re.compile(r"(?:\b[a-zβ]{1,3}\s*[=<>≤≥]\s*|\b(?:CI|KI)\b[^.;]{0,20})$", re.IGNORECASE)
+# A test statistic can name its degrees of freedom, as in `t(1610) = 2.02`.
+_STATISTIC = re.compile(
+    r"(?:\b[a-zβχ]{1,3}[²2]?\s*(?:\([^()]{0,30}\)\s*)?[=<>≤≥]\s*[-−–]?\s*|\b(?:CI|KI)\b[^.;]{0,20})$",
+    re.IGNORECASE,
+)
+_FREEDOM = re.compile(r"\([^()]{0,30}\)(?=\s*[=<>≤≥])")
 _NEAR = 100
 _THOUSANDS = r"[1-9]\d{0,2}(?:[.,]\d{3})+"
 
 
-def lacks_unit(text: str) -> bool:
-    """Tell whether a sentence states a rate as a bare decimal number.
-
-    Only decimals count. A whole number after a rate is usually a year, a sample
-    size or a duration. In `7.2 and 4.8 percent` the last unit covers both.
-    """
-    rates = [m.end() for m in _RATE.finditer(text) if m[0].casefold() not in _NOT_A_RATE]
-    if not rates or _UNITLESS.search(text):
-        return False
+def _uncovered(text: str) -> list[re.Match[str]]:
+    """Return the numbers without a unit. In `7.2 and 4.8 percent` it covers both."""
     numbers = list(_NUMBER.finditer(text))
     covered = [
         bool(_UNIT.match(text, m.end()) or _NO_LEVEL_AFTER.match(text, m.end())) for m in numbers
@@ -52,15 +50,43 @@ def lacks_unit(text: str) -> bool:
         between = text[numbers[index].end() : numbers[index + 1].start()]
         if covered[index + 1] and len(between) <= 45 and not re.search(r"[,;.]", between):
             covered[index] = True
-    return any(
-        _DECIMAL.fullmatch(number[0])
+    return [number for number, known in zip(numbers, covered, strict=True) if not known]
+
+
+def _bare_values(text: str) -> list[str]:
+    """Return the values of a rate that the sentence gives without a unit.
+
+    Only decimals count. A whole number after a rate is usually a year, a sample
+    size or a duration.
+    """
+    rates = [m.end() for m in _RATE.finditer(text) if m[0].casefold() not in _NOT_A_RATE]
+    if not rates or _UNITLESS.search(text):
+        return []
+    bare = [
+        number
+        for number in _uncovered(text)
+        if _DECIMAL.fullmatch(number[0])
         # `100.000` is a count in German.
         and not re.fullmatch(_THOUSANDS, number[0])
         and float(number[0].replace(",", ".")) >= 1
-        and not known
         and not _STATISTIC.search(text[: number.start()])
-        and any(0 <= number.start() - end <= _NEAR for end in rates)
-        for number, known in zip(numbers, covered, strict=True)
+    ]
+    if not any(0 <= number.start() - end <= _NEAR for number in bare for end in rates):
+        return []
+    return list(dict.fromkeys(number[0] for number in bare))
+
+
+def lacks_unit(text: str) -> bool:
+    """Tell whether a sentence states a rate as a bare decimal number."""
+    return bool(_bare_values(text))
+
+
+def states_value(text: str) -> bool:
+    """Tell whether a sentence gives any figure besides test statistics and years."""
+    plain = _FREEDOM.sub("", text)
+    return any(
+        not _NO_LEVEL_BEFORE.search(plain[: m.start()]) and not re.fullmatch(r"(?:19|20)\d\d", m[0])
+        for m in _NUMBER.finditer(plain)
     )
 
 
@@ -264,29 +290,35 @@ class MissingUnit:
             else " Check in the original what the values refer to."
         )
 
+    def settled_by(self, statement: str) -> bool:
+        """Tell whether a new wording gives the unit of the source or no such value.
+
+        To write that the unit is unknown would turn our own gap into a result.
+        """
+        values = {float(value.replace(",", ".")) for value in self.values}
+        if self.percent_in_source:
+            left = [number[0] for number in _uncovered(statement)]
+        else:
+            left = [number[0] for number in _NUMBER.finditer(statement)]
+        return not any(values & _forms(number) for number in left)
+
 
 def unit_issue(statement: str, passages: Sequence[str] = ()) -> UnitConflict | MissingUnit | None:
     """Return a wrong or missing unit of a rate, in this order."""
     if conflict := unit_conflict(statement, passages):
         return conflict
-    if not lacks_unit(statement):
+    values = _bare_values(statement)
+    if not values:
         return None
-    bare = {
-        match["value"]: float(match["value"].replace(",", "."))
-        for match in _QUANTITY.finditer(statement)
-        if not match["percent"]
-        and not match["points"]
-        and _DECIMAL.fullmatch(match["value"])
-        and not _NO_LEVEL_BEFORE.search(statement[: match.start()])
-        and not _NO_LEVEL_AFTER.match(statement, match.end())
-    }
     percent = {
         float(match["value"].replace(",", "."))
         for passage in passages
         for match in _QUANTITY.finditer(passage)
         if match["percent"]
     }
-    return MissingUnit(tuple(bare), bool(bare) and set(bare.values()) <= percent)
+    return MissingUnit(
+        tuple(values), {float(value.replace(",", ".")) for value in values} <= percent
+    )
 
 
 def _forms(number: str) -> set[float]:
