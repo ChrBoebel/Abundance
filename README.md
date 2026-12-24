@@ -4,14 +4,14 @@
 
 [Run locally](#run-the-public-demo) · [Example report · PDF](assets/abundance-report.pdf) · [Benchmarks](#what-the-tests-show) · [Architecture](docs/architecture.md) · [Produktvision auf Deutsch](docs/produktvision.md)
 
-<a href="assets/abundance-tour-603k.mp4">
+<a href="assets/abundance-tour-603k.mp4?raw=true">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/abundance-tour-603k.jpg" />
     <img src="assets/abundance-tour-603k.webp" width="960" alt="A search for deep learning untangles the red thread. Selecting a paper redraws its citation path. A recorded research run and an answer linked to its source passages follow." />
   </picture>
 </a>
 
-<sub>24 seconds in Abundance with the 603,095-paper catalog, recorded on 24 December 2026. Original speed with cuts between scenes. The research run and answer are replays. <a href="assets/abundance-tour-603k.mp4">Video</a> · <a href="assets/abundance-results.jpg">Still image</a></sub>
+<sub>24 seconds in Abundance with the 603,095-paper catalog, recorded on 24 December 2026. Original speed with cuts between scenes. The research run and answer are replays. <a href="assets/abundance-tour-603k.mp4?raw=true">Download MP4 (3.7 MB)</a> · <a href="assets/abundance-results.jpg">Still image</a></sub>
 
 The [red thread](docs/design.md) follows the selected paper from the results
 into the reading pane. Arcs between results represent references recorded by
