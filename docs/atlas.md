@@ -52,3 +52,25 @@ changes and removes duplicates across all files.
 
 The abstract step reads one Parquet file at a time and keeps candidate text in a temporary directory
 under the cache. Results replace earlier files only after all checksums and checks succeed.
+
+## Search the larger export
+
+The atlas is opt-in. The automatic dataset selector never picks it up.
+After installing the [multilingual dependencies and model](search.md#multilingual-title-search),
+run the following commands from `backend/` on Linux or macOS.
+
+```bash
+export SCHOLAR_DATASET=atlas
+python -m abundance_research.scholar_multilingual --workers 6 --threads 1 --no-block-cache
+python scholar_server.py
+```
+
+The first command with Python builds SQLite and the local SVD projection if
+needed. Each E5 title vector adds 1,536 bytes. The disk-saving option reads
+existing cached blocks and appends any new blocks directly to a temporary
+matrix. Run the same command after an interruption. It checks row norms,
+resumes at the first incomplete or invalid block and publishes the completed
+array with a rename. Keep the underlying export unchanged during a build.
+Use fewer workers on smaller hosts. With multiple workers the total number
+of inference threads is limited to six. Omit the multilingual step for a
+lexical and SVD index alone.

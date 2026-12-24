@@ -34,10 +34,13 @@ def title_bucket(words: list[str]) -> int:
 SCHEMA = """
 CREATE TABLE papers(id TEXT UNIQUE, doi TEXT, year INTEGER, citations INTEGER,
                     field TEXT, oa INTEGER, title TEXT, payload TEXT);
-CREATE INDEX doi_index ON papers(doi);
 CREATE VIRTUAL TABLE words USING fts5(title, topics, authors, venue, field,
                                      content='', tokenize='porter unicode61 remove_diacritics 2');
 CREATE TABLE edges(src INTEGER, dst INTEGER, PRIMARY KEY(src, dst)) WITHOUT ROWID;
+"""
+# Sorting once after the import avoids random writes for millions of rows.
+INDEXES = """
+CREATE INDEX doi_index ON papers(doi);
 CREATE INDEX reverse_edges ON edges(dst);
 """
 
@@ -48,7 +51,7 @@ def corpus(data: Path) -> Path:
     compact = data / "catalog.jsonl.xz"
     if selection == "catalog":
         return compact
-    if selection not in {"auto", "sample", "works", "extended"}:
+    if selection not in {"auto", "sample", "works", "extended", "atlas"}:
         raise ValueError("Invalid SCHOLAR_DATASET")
     if selection != "auto":
         return data / f"{selection}.jsonl"
@@ -134,6 +137,8 @@ def filter_data(directory: Path) -> tuple[list[str], np.ndarray, int, int]:
 
 
 def _populate(db: sqlite3.Connection, path: Path) -> list[str]:
+    # An upper bound of 1 GiB, allocated only as the database grows.
+    db.execute("PRAGMA cache_size=-1048576")
     db.executescript(SCHEMA)
     documents: list[str] = []
     stream = (
@@ -177,6 +182,7 @@ def _populate(db: sqlite3.Connection, path: Path) -> list[str]:
         raise ValueError("Empty scholarly corpus")
     db.execute("INSERT INTO words(words) VALUES('optimize')")
     db.commit()
+    db.executescript(INDEXES)
     return documents
 
 
