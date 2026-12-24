@@ -76,6 +76,19 @@ For a contiguous phrase, enclose the entire input in matching quotation marks su
 
 ## Ranking
 
+The [page selector](../backend/src/abundance_research/scholar.py) partitions
+eligible rows at the end of the requested page. It resolves boundary ties
+with the next sort key and preserves index order for complete ties.
+It sorts only the retained prefix. Counts and profiles still cover all
+eligible rows. [Regression tests](../backend/tests/test_ranking.py)
+compare each page with a full sort, including ties and out-of-range pages.
+
+On the 603,095-work index, a 12-row browse by year took 11.4 ms with the
+selector and 57.0 ms using a full sort. For a hybrid search for “Deep Learning”
+the difference was smaller, 64.7 vs 67.1 ms. These are medians of five
+warm calls to `Scholar.search` per implementation in alternating order on
+the same host under load. They include SQLite reads and exclude HTTP.
+
 1. **Lexical retrieval** uses SQLite FTS5 with Porter stemming and Unicode tokenization. A short English stop list filters common words. Remaining terms are quoted and combined with OR. BM25 weights title, topics, authors, venue and field by 8, 2, 4, 1 and 1 respectively. User input cannot supply FTS operators.
 2. **Vector retrieval** uses latent semantic analysis. The indexer trains TF-IDF and truncated SVD with a fixed seed on up to 30,000 evenly spaced works. Each training document contains the title twice and topic labels once. It projects the full collection into up to 128 dimensions and stores unit-normalized document embeddings. Queries use the same IDF-weighted projections and cosine similarity. These embeddings reflect statistical associations in the metadata. English queries typically work best.
 3. **Hybrid ranking** combines the filtered lexical list and up to 100 filtered vector neighbors with cosine similarity of at least 0.65. Each list contributes its weight divided by 30 plus the zero-based rank. Lexical weight is 1 and vector weight is 0.65. The top 150 candidates receive a multiplier of `1 + coverage + complete + phrase + 4 × whole`. Coverage is the share of distinct query terms present in the title. Complete adds one for matching all terms on a multi-term query, even when scattered. Phrase and whole indicate a contiguous match or equality after stopword removal and deduplication. Queries with no usable vector fall back to lexical scores.

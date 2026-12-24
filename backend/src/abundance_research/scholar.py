@@ -72,6 +72,29 @@ def _best(scores: np.ndarray, mask: np.ndarray, k: int) -> np.ndarray:
     return rows[np.lexsort((rows, -scores[rows]))]
 
 
+def _leading(rows: np.ndarray, columns: list[np.ndarray], end: int) -> np.ndarray:
+    """Return the first rows of a full descending sort without sorting the rest.
+
+    Columns are ordered by priority. Complete ties keep ascending row order.
+    """
+    if end <= 0:
+        return rows[:0]
+    chosen: list[np.ndarray] = []
+    tied, needed = rows, end
+    for column in columns:
+        if len(tied) <= needed:
+            break
+        # Rows before the cutoff are certain. Only its ties need the next column.
+        values = -column[tied]
+        cutoff = np.partition(values, needed - 1)[needed - 1]
+        chosen.append(tied[values < cutoff])
+        needed -= len(chosen[-1])
+        tied = tied[values == cutoff]
+    chosen.append(tied[:needed])
+    top = np.sort(np.concatenate(chosen))
+    return top[np.lexsort([-column[top] for column in reversed(columns)])]
+
+
 class Scholar:
     """Keep immutable filters and memory-mapped embeddings for one generation."""
 
@@ -235,17 +258,15 @@ class Scholar:
         if oa is not None:
             eligible &= self.meta["oa"] == oa
         with closing(self.connect()) as db:
+            columns = [self.meta["citations"]]
             if q:
                 scores = self._scores(db, q, eligible, method)
                 eligible &= scores > 0
-            else:
-                scores = np.zeros(len(eligible))
-            rows = np.flatnonzero(eligible)
-            keys = [-self.meta["citations"][rows], -scores[rows]]
+                columns.insert(0, scores)
             if sort != "relevance":
-                keys.append(-self.meta[sort][rows])
-            order = np.lexsort(tuple(keys))
-            items = _papers(db, rows[order[offset : offset + limit]])
+                columns.insert(0, self.meta[sort])
+            rows = np.flatnonzero(eligible)
+            items = _papers(db, _leading(rows, columns, offset + limit)[offset:])
         return dict(
             items=items,
             total=len(rows),
