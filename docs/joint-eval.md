@@ -218,5 +218,5 @@ provider transports. It makes no claim about external provider behavior.
 
 This comparison tests one question through successive changes. It exposed omitted
 units, gaps in question coverage and multiple accounts of one study.
-It supplies no estimate of the advantage over web search alone. That needs
-a paired evaluation on additional questions.
+The [paired comparison](paired-eval.md#first-paired-results) adds a web-only
+control, two more questions and the cost of each attempt.

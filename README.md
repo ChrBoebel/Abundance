@@ -86,6 +86,7 @@ run. Opening a page, preparing a question and replaying examples are free.
 | [Follow new German questions into a reading list](docs/lesepfad.md#transfer-to-52-new-questions) | Both topics appeared in a top-five title for **22/52** questions | Word overlap is a rough signal. A reader still needs to judge relevance. |
 | [Check a claim against a source](docs/verification.md) | **129/144** correct verdicts and **0/96** false confirmations | Three repeats on 48 synthetic controls. The 15 errors involved unverifiable claims. |
 | [Answer one research question end to end](docs/joint-eval.md) | The verifier accepted **15/15** claims in the first three runs. Two answers omitted both requested rates. | Follow-up tests track reading failures, sources and units. Full workflow acceptance is still open. |
+| [Compare web search and hybrid retrieval](docs/paired-eval.md#first-paired-results) | **5/6 reports** completed across three paired questions. Hybrid found both coding studies but missed a key estimate. | One pair per question. No run passed every check. |
 
 **An instructive failure.** One model accepted a citation that confused percent
 and percentage points. The [source review](docs/live-audit.md) compares four

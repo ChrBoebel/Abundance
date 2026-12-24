@@ -23,6 +23,53 @@ The notes shipped with Abundance cover the studies in the first two
 questions. The education question has no corresponding note. Report it
 separately. The development work repeatedly used the hybrid-work question.
 
+## First paired results
+
+On 24 December 2026 we ran the [predefined comparison](https://github.com/ChrBoebel/Abundance/blob/088a07a/docs/paired-eval.md)
+on graph v15. Five of six runs produced a report. **None passed every
+automatic check.** Together they used $0.02215 in OpenRouter calls,
+including embeddings, plus 68 Tavily credits. The
+[machine-readable results](quality/paired-v15.json) include the failed run.
+
+| Question | Retrieval | Seconds | Model USD | Web credits | Sources cited in supported claims / selected | Checks that failed |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Coding | Web | 47.9 | 0.003115 | 10 | 3/7 | Source use |
+| Coding | Hybrid | 76.0 | 0.004284 | 12 | 3/7 | Source use |
+| Hybrid work | Hybrid | 78.9 | 0.004999 | 13 | No report | Invalid model output |
+| Hybrid work | Web | 53.2 | 0.003453 | 10 | 3/7 | Counterevidence, source use |
+| Class size | Web | 71.4 | 0.002849 | 11 | 3/7 | Counterevidence, source use |
+| Class size | Hybrid | 69.4 | 0.003446 | 12 | 4/7 | Counterevidence |
+
+Both modes used DeepSeek V4.1 Flash (1214) in quick mode with v6 verification.
+Hybrid searched 603,095 catalog records, 45,756 abstracts with local E5
+and 16 notes with OpenRouter embeddings. In both complete pairs, only two
+of the seven selected works matched by identity across modes. Multiple
+versions of the same study can still count separately. A source may be
+cited several times yet count just once. The verifier judged individual
+claims, leaving the following problems in the answers.
+
+- **Coding.** Hybrid reached both originals and gave the time saving for
+  successful participants in Peng's task. It described the slowdown at
+  METR, but left out the 19% estimate and treated predictions as counterevidence.
+  Web included the estimate but used a secondary account of Peng and wrote
+  the claims in English despite the German question.
+- **Hybrid work.** The web answer included both quit rates and the
+  performance margin. It called the absolute change 2.4% even though the
+  difference was **2.4 percentage points**. The verifier accepted the
+  claim. The hybrid run reached the 12,000-token completion limit while
+  constructing claims. Its failed response yielded no final report.
+- **Class size.** Both answers included the four-percentile-point
+  estimate and an implementation concern. Hybrid relied on a repost
+  for Krueger and a secondary account for Hoxby. It described a cut from
+  30 to 15 pupils. [Hoxby's working paper](https://www.nber.org/papers/w6869)
+  describes the range of starting class sizes. Neither answer established
+  the separate result from the Israeli enrollment thresholds above.
+
+The review compared model outputs with the cited references. It was
+AI-assisted and has no independent human rating. Future comparisons
+should test whether the named studies, measured outcomes and correct
+units survive all the way from retrieval to the final answer.
+
 ## Matched conditions
 
 Run the cases on one checkout, in fresh processes, with the same model,
