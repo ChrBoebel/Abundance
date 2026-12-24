@@ -106,7 +106,7 @@ its time limit.
 search has loaded its memory and hands these open indexes to the normal server.
 The port opens only then, so `/health` does not answer earlier. If a part or a
 provider key is missing, the command ends with status 1 and no port was opened.
-A separate check beforehand is optional and doubles the wait.
+A separate check beforehand is optional and opens the same files twice.
 
 - Warming up sends no question and contacts no provider. The first paid
   request is the first DeepSearch that a user starts.
@@ -124,6 +124,22 @@ Then start the [frontend](../README.md#2-frontend) as usual and sign in.
 After the first run, its manifest should list vector versions for both
 `local-corpus-vectors` and `local-corpus-vectors-2`. `lexical-only` means that
 the vectors were not in use.
+
+## Startup checks on real data
+
+A loopback test on the 603,095-work catalog used the 45,756-abstract
+reference set and both prepared vector files. With dummy credentials and
+outbound connections blocked, the server opened its port after 68 seconds.
+The first hybrid and semantic catalog queries returned five results each.
+The probe made no paid request and changed no index file size or timestamp.
+
+The full Atlas check ran while both local E5 builds were incomplete. It
+accepted the prepared note vectors, rejected the two incomplete files
+and exited with status 1. In this case the [vector loader](../backend/src/abundance_research/adapters/passage_vectors.py)
+can use the model and corpus key to rule out a match without reading each
+passage. If a candidate file exists, it still computes the passage digest
+and checks the vectors. A [regression test](../backend/tests/test_passage_vectors.py)
+covers a file with the right key but the wrong text.
 
 ## Keep it private
 

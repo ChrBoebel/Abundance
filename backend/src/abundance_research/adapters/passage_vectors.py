@@ -358,9 +358,13 @@ class PassageVectors:
         """
         try:
             space = space or _local_space()
-            path, size = _location(
-                db, corpus_version, directory or vector_directory(), space
-            )
+            directory = directory or vector_directory()
+            # Checking the exact file name reads every passage, which can take
+            # minutes. Skip that if no file for this corpus and model exists.
+            key = _key(corpus_version, space.version)
+            if not any(directory.glob(f"{key}-*.f32")):
+                return None
+            path, size = _location(db, corpus_version, directory, space)
             if not path.is_file():
                 return None
             matrix = _read(path, size, space)

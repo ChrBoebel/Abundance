@@ -87,6 +87,45 @@ def test_other_indexes_never_reuse_the_vectors(tmp_path, texts, version):
     assert reopen(tmp_path, database(texts), version) is None
 
 
+@pytest.mark.parametrize("state", ["directory", "partial", "corpus", "model"])
+def test_missing_vectors_are_noticed_without_reading_passages(
+    tmp_path, monkeypatch, caplog, state
+):
+    directory = tmp_path / "vectors"
+    version = "corpus-1"
+    if state != "directory":
+        path = build(directory)
+        if state == "partial":
+            path.rename(path.with_suffix(".partial"))
+        elif state == "corpus":
+            version = "corpus-2"
+        else:
+            monkeypatch.setattr(pv, "VERSION", "another-model")
+    db = database()
+    statements = []
+    db.set_trace_callback(statements.append)
+    # Building the fixture can log progress. Only opening it must be silent.
+    caplog.clear()
+    caplog.set_level("INFO", logger=pv.__name__)
+    assert reopen(directory, db, version) is None
+    assert statements == []
+    assert caplog.text == ""
+    assert directory.exists() == (state != "directory")
+
+
+def test_existing_vectors_still_need_the_exact_text_digest(tmp_path, monkeypatch):
+    path = build(tmp_path)
+    db = database()
+    statements = []
+    db.set_trace_callback(statements.append)
+    assert reopen(tmp_path, db).search("apple") and statements == [pv._PASSAGES]
+    # The same corpus and model, but a file for other passages of equal size.
+    path.rename(path.with_name(path.name.split("-")[0] + "-" + "0" * 24 + ".f32"))
+    statements.clear()
+    monkeypatch.setattr(pv, "_read", lambda *_: pytest.fail("wrong file was read"))
+    assert reopen(tmp_path, db) is None and statements == [pv._PASSAGES]
+
+
 def test_model_version_is_part_of_the_cache_key(tmp_path, monkeypatch):
     build(tmp_path)
     monkeypatch.setattr(pv, "VERSION", "another-model")
