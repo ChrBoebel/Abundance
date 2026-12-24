@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import type { Result } from '../lib/scholar'
+import type { Paper, Result } from '../lib/scholar'
+import type { Alert } from '../lib/scholar-library'
+import { holdFrames } from './late-frames.mjs'
 
 const area = (page: Page, name: string | RegExp) =>
   page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name })
@@ -56,6 +58,50 @@ test('compare saved publications and persist a potential disagreement', async ({
   const next = page.waitForEvent('download')
   await page.getByRole('button', { name: 'CSV exportieren' }).click()
   expect(await readFile(await (await next).path(), 'utf8')).toContain('Mehr Feedback')
+})
+
+test('keep the stored library and alerts if a visitor saves before the first frame', async ({ page }) => {
+  const work = (id: string): Paper => ({
+    id, title: 'Testarbeit ' + id, authors: ['Ada Muster'], year: 2020, venue: 'Testjournal', doi: '',
+    url: 'https://openalex.org/' + id, citations: 3, field: 'Medicine', references: [], openAccess: true,
+    source: 'OpenAlex', keywords: [],
+  })
+  const alert: Alert = {
+    query: { q: 'früher', field: '', since: '', oa: false, sort: 'relevance', method: 'hybrid' },
+    ids: ['W9077'], date: '2026-12-01T10:00:00.000Z', size: 9,
+  }
+  await page.route('**/api/scholar?*', (route) => {
+    if (new URL(route.request().url()).searchParams.has('stats')) return route.fulfill({ status: 503, json: {} })
+    const result: Result = { items: [work('W9001')], total: 1, size: 9, fields: [], method: 'hybrid' }
+    return route.fulfill({ json: result })
+  })
+  const paint = await holdFrames(page)
+  await page.addInitScript(
+    ([library, alerts]) => {
+      if (localStorage.getItem('abundance.library')) return
+      localStorage.setItem('abundance.library', library)
+      localStorage.setItem('abundance.alerts', alerts)
+    },
+    [JSON.stringify([work('W9077'), work('W9078')]), JSON.stringify([alert])],
+  )
+  const stored = () =>
+    page.evaluate(() => {
+      const read = (key: string) => JSON.parse(localStorage.getItem('abundance.' + key)!)
+      return [
+        (read('library') as Paper[]).map(({ id }) => id),
+        (read('alerts') as Alert[]).map(({ query }) => query.q),
+      ]
+    })
+  const kept = [['W9001', 'W9077', 'W9078'], ['schlaf', 'früher']]
+  await page.goto('/?view=results&q=schlaf')
+  await page.getByRole('button', { name: 'Speichern: Testarbeit W9001' }).click()
+  await page.getByRole('button', { name: 'Suchauftrag anlegen' }).click()
+  expect(await stored()).toEqual(kept)
+  await paint()
+  await expect(page.getByRole('button', { name: 'Entfernen: Testarbeit W9001' })).toBeVisible()
+  expect(await stored()).toEqual(kept)
+  await page.goto('/?view=library')
+  await expect(page.locator('.shelf li')).toHaveCount(3)
 })
 
 test('read and search a PDF in-browser', async ({ page }) => {

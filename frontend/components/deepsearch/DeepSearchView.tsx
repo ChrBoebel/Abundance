@@ -2,7 +2,6 @@ import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { number } from '@/lib/scholar'
 import Icon from '../Icon'
-import { useLive } from '../useLive'
 import SiteHeader, { pathLimit } from '../scholar/SiteHeader'
 import Cord from '../thread/Cord'
 import RecordedAnswers from './RecordedAnswers'
@@ -16,6 +15,8 @@ const samples = [
 ]
 
 type Props = {
+  /** False until the question in the address has been read. */
+  ready: boolean
   question: string
   onQuestion: (value: string) => void
   /** Opens the editable draft in the workspace. Missing without a configured access. */
@@ -25,14 +26,13 @@ type Props = {
   error: string
 }
 
-export default function DeepSearchView({ question, onQuestion, onPrepare, onPath, error }: Props) {
+export default function DeepSearchView({ ready: live, question, onQuestion, onPrepare, onPath, error }: Props) {
   const field = useRef<HTMLTextAreaElement>(null)
   const box = useRef<HTMLDivElement>(null)
   // The page is often entered with a fragment, which Next.js treats as a scroll target.
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
-  const live = useLive()
   const access = Boolean(onPrepare)
   const length = question.trim().length
   const limit = access ? deepLimit : pathLimit

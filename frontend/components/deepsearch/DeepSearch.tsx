@@ -14,9 +14,14 @@ export default function DeepSearch({ workspace }: { workspace: boolean }) {
   const router = useRouter()
   const [question, setQuestion] = useState('')
   const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const mounted = requestAnimationFrame(() => {
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      // In one step with the question, so a typed text is never replaced by the one in the address.
+      setReady(true)
       if (location.hash.length < 2) return
       try {
         setQuestion(decodeURIComponent(location.hash.slice(1)).slice(0, deepLimit))
@@ -25,7 +30,9 @@ export default function DeepSearch({ workspace }: { workspace: boolean }) {
       }
       window.history.replaceState(window.history.state, '', '/deepsearch')
     })
-    return () => cancelAnimationFrame(mounted)
+    return () => {
+      active = false
+    }
   }, [])
 
   function prepare() {
@@ -36,6 +43,7 @@ export default function DeepSearch({ workspace }: { workspace: boolean }) {
   }
   return (
     <DeepSearchView
+      ready={ready}
       question={question}
       onQuestion={(value) => {
         setError('')

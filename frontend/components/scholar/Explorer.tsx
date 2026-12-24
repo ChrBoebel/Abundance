@@ -135,7 +135,10 @@ export default function Explorer({
         if (!catalog.signal.aborted) setStats(data)
       })
       .catch(() => undefined)
-    const id = requestAnimationFrame(() => {
+    let active = true
+    // Before any click: a work saved earlier than this would replace the stored library.
+    queueMicrotask(() => {
+      if (!active) return
       try {
         const local = restoreLibrary(localStorage)
         setSaved(local.saved)
@@ -153,7 +156,7 @@ export default function Explorer({
       clearTimeout(toast.current)
       clearTimeout(leaving.current)
       catalog.abort()
-      cancelAnimationFrame(id)
+      active = false
       window.removeEventListener('popstate', sync)
       window.removeEventListener('keydown', keyboard)
     }

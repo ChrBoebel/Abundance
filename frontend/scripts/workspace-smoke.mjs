@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { firstEditable, holdFrames } from '../e2e/late-frames.mjs'
 import { checkJointRuns } from './joint-smoke.mjs'
 
 const host = '127.0.0.1'
@@ -121,6 +122,23 @@ async function prepare() {
     join(root, 'fonts.cjs'),
     `module.exports = new Proxy({}, { get: () => '@font-face { font-family: Fixture; src: local("Arial"); }' })`,
   )
+}
+
+/** A question from the address and an early addition to it must survive a late first frame. */
+async function checkEarlyDraft(context) {
+  const page = await context.newPage()
+  const paint = await holdFrames(page)
+  const addition = ' Und im Winter?'
+  await page.goto('/workspace#' + encodeURIComponent(question))
+  assert.equal(await firstEditable(page), question)
+  const field = page.getByRole('textbox', { name: 'Forschungsfrage' })
+  await field.press('End')
+  await field.pressSequentially(addition)
+  await expect(field).toHaveValue(question + addition)
+  await paint()
+  await expect(field).toHaveValue(question + addition)
+  assert.equal(new URL(page.url()).hash, '')
+  await page.close()
 }
 
 async function checkWorkspace(browser, baseURL, width) {
@@ -271,6 +289,10 @@ async function checkWorkspace(browser, baseURL, width) {
   await field.fill('Geänderte Forschungsfrage')
   await expect(field).toHaveValue('Geänderte Forschungsfrage')
   assert.equal(submissions, 1, 'Opening or editing a paper draft must not submit another research run')
+  // Loading a new page in next dev can trigger a full refresh in a previously
+  // open tab. Finish this flow first, then test the first paint in isolation.
+  await page.close()
+  await checkEarlyDraft(context)
   await context.close()
   console.log(`Workspace smoke passed at ${width}px`)
 }

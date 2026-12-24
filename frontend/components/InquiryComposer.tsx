@@ -1,7 +1,6 @@
 'use client'
 
 import Icon from './Icon'
-import { useLive } from './useLive'
 
 const examples = [
   'Wann verbessert KI die Qualität im Kundenservice?',
@@ -10,15 +9,17 @@ const examples = [
 ]
 
 export default function InquiryComposer({
+  ready: live,
   question,
   onChange,
   onSubmit,
 }: {
+  /** False until the question in the address and the saved choice of model have been read. */
+  ready: boolean
   question: string
   onChange: (question: string) => void
   onSubmit: (question: string) => void
 }) {
-  const live = useLive()
   return (
     <div className="composer">
       <form

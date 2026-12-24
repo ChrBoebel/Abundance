@@ -130,7 +130,9 @@ export default function ResearchWorkspace() {
       setSidebarOpen(desktop.matches)
     }
     desktop.addEventListener('change', syncSidebar)
-    const frame = window.requestAnimationFrame(() => {
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
       setMounted(true)
       syncSidebar()
       if (location.hash.length > 1) {
@@ -166,7 +168,7 @@ export default function ResearchWorkspace() {
     })
     return () => {
       desktop.removeEventListener('change', syncSidebar)
-      window.cancelAnimationFrame(frame)
+      active = false
     }
   }, [])
 
@@ -528,7 +530,12 @@ export default function ResearchWorkspace() {
                 </div>
                 <h1 className="workspaceTitle">Was möchtest du prüfen?</h1>
                 <p className="mb-5 text-sm">{notice}</p>
-                <InquiryComposer question={question} onChange={setQuestion} onSubmit={handleSendMessage} />
+                <InquiryComposer
+                  ready={mounted}
+                  question={question}
+                  onChange={setQuestion}
+                  onSubmit={handleSendMessage}
+                />
               </div>
             )}
           </div>
