@@ -54,6 +54,17 @@ def _query_terms(q: str, method: Method) -> tuple[list[str], bool]:
     return _terms(q), False
 
 
+def is_identifier(q: str) -> bool:
+    """Recognize a query that names one work by DOI or OpenAlex ID."""
+    q = q.strip()
+    return bool(_WORK.fullmatch(q) or _doi(q))
+
+
+def search_terms(q: str) -> list[str]:
+    """Return the distinct words that catalog search would use."""
+    return _terms(q)
+
+
 def _papers(db: sqlite3.Connection, rows: np.ndarray) -> list[dict[str, Any]]:
     return [
         json.loads(
@@ -317,27 +328,39 @@ def _mask(size: int, cursor: sqlite3.Cursor) -> np.ndarray:
     return mask
 
 
-def scholar_router(data: Path) -> APIRouter:
+class ScholarCatalog:
+    """Load the catalog once for the public routes and the research agent."""
+
+    def __init__(self, data: Path) -> None:
+        """Defer loading to the first search."""
+        self._data = data
+        self._lock = Lock()
+        self._index: Scholar | None = None
+        self.version = ""
+
+    def current(self) -> Scholar:
+        """Return the shared index, rebuilt only if the catalog file changed."""
+        with self._lock:
+            path = corpus(self._data)
+            key = generation(path)
+            if self._index is None or key != self.version:
+                self._index = Scholar(build(path, key))
+                self.version = key
+            return self._index
+
+
+def scholar_router(data: Path | ScholarCatalog) -> APIRouter:
     """Expose bounded, read-only search and graph operations."""
+    catalog = data if isinstance(data, ScholarCatalog) else ScholarCatalog(data)
     router = APIRouter(prefix="/api/v1/scholar", tags=["scholar"])
-    lock = Lock()
     slots = BoundedSemaphore(4)
     translation_slots = BoundedSemaphore(2)
-    version = ""
-    index: Scholar | None = None
 
     def current() -> Scholar:
-        nonlocal index, version
-        with lock:
-            try:
-                path = corpus(data)
-                key = generation(path)
-                if index is None or key != version:
-                    index = Scholar(build(path, key))
-                    version = key
-                return index
-            except (OSError, sqlite3.Error, ValueError, EOFError, lzma.LZMAError) as exc:
-                raise HTTPException(503, "Search index unavailable") from exc
+        try:
+            return catalog.current()
+        except (OSError, sqlite3.Error, ValueError, EOFError, lzma.LZMAError) as exc:
+            raise HTTPException(503, "Search index unavailable") from exc
 
     @router.get("/search")
     def search(

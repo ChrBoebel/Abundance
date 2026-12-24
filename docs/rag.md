@@ -21,7 +21,8 @@ It includes four recorded answers and a replay command that needs no API key.
 
 With the local encoder, retrieval runs on the host. Planning, assessment and
 synthesis use the selected model through OpenRouter. The claim verifier uses
-its own pinned model. Retrieved passages are part of those requests.
+its own pinned model. Only passages marked `original-note` can enter model
+requests. Other local texts stay in the local retrieval process.
 With [OpenRouter embeddings](embeddings.md), the original question and
 planned searches can also go to the embedding endpoint. This is separate
 from the model requests that receive the retrieved text.
@@ -95,20 +96,26 @@ entry is missing if the run stopped before the index was loaded.
 If the corpus file changes between startup and indexing, local searches
 fail until the server restarts.
 
-## Abstracts and paraphrases
+## What stays local
 
-Each corpus record carries a `text_basis` that all three model roles after
-planning can see.
+The synchronous `retrieve()` method returns local passages and offsets for
+offline evaluation. Keep those results private. The model-facing `search()`
+method only returns text from records explicitly marked `original-note`.
+Each such record is an editorial paraphrase. The report flags it, links to the
+original and never uses it to corroborate a high-confidence claim. The
+corpus provides a year only.
 
-- `abstract` marks an academic record. The full methods and results were not
-  retrieved.
-- `paraphrase` marks a document with the license `original-note`. The text is
-  an editorial summary of the linked source, not its wording. Claims citing it
-  receive a visible note. A paraphrase cannot serve as the corroborating source
-  for high confidence.
+The [joint search agents](adr/0005-joint-multi-agent-deepsearch.md) can also
+return bibliographic leads. From an abstract, a lead carries identifiers,
+title, authors, year and public links. There is no field for the abstract.
+The [catalog agent](../backend/src/abundance_research/adapters/catalog.py)
+shares its index with the search API and returns only leads. It requires a
+title match and at least half the query terms across the metadata, with a
+minimum of two for longer queries. A DOI or work ID can match directly.
 
-Neither is marked as a primary source. The corpus stores only a year, so the
-report does not claim an exact publication date.
+Labels come from the corpus builder. Only apply `original-note` to text you
+have reviewed and released for this use. The [local agent tests](../backend/tests/test_local_agents.py)
+use a marker in a private passage to check that it stays out of results and logs.
 
 ## Failures
 
@@ -171,5 +178,5 @@ checks that the passages reach the synthesis request and resolve in the report.
 
 ```sh
 cd backend
-python -m pytest -q tests/test_local_corpus.py tests/test_engine.py
+python -m pytest -q tests/test_local_corpus.py tests/test_local_agents.py tests/test_engine.py
 ```

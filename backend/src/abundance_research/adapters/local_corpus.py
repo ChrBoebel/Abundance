@@ -11,10 +11,11 @@ import sqlite3
 import threading
 import unicodedata
 from bisect import bisect_left
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import sha256
+from itertools import zip_longest
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
@@ -22,11 +23,15 @@ from urllib.parse import urlsplit
 from abundance_research.adapters.index_cache import index_directory, open_index
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.policy import ResearchCapabilityPolicy
+from abundance_research.application.works import normalize_doi, work_key
 from abundance_research.domain import (
     EvidenceRecord,
+    Lead,
+    Origin,
     ResearchUnit,
     SourceAssessment,
     SourceKind,
+    TrackResult,
 )
 from abundance_research.observability import ArtifactKind, ArtifactRevision, ModelUsage
 
@@ -38,8 +43,9 @@ logger = logging.getLogger(__name__)
 
 INDEX_VERSION = "fts5-de-en-v2"
 # Increase when the tables change. Passages and scores depend on INDEX_VERSION.
-_LAYOUT_VERSION = 1
+_LAYOUT_VERSION = 2
 PARAPHRASE_LICENSE = "original-note"
+# Only text under this license may leave the machine. There is no setting for it.
 MAX_TEXT_CHARS = 8000
 PASSAGE_CHARS = 1500
 # A passage must cover at least this share of the question's term weight.
@@ -131,6 +137,71 @@ class PassageHit:
     start: int
     end: int
     score: float
+    authors: tuple[str, ...] = ()
+
+
+def is_released(hit: PassageHit) -> bool:
+    """Decide by license alone whether a passage may reach a model or an event."""
+    return hit.license == PARAPHRASE_LICENSE
+
+
+def index_terms(text: str) -> list[str]:
+    """Return the stems of all words in a text."""
+    return _terms(text)
+
+
+def question_terms(question: str) -> list[str]:
+    """Return the distinct stems that carry the subject of a question."""
+    return LocalCorpusEvidenceSource._question_terms(question)
+
+
+def _identity(document_id: str, url: str, title: str, year: int | None, doi: str | None = None) -> str:
+    key = work_key(doi=doi, url=url)
+    if key.startswith(("doi:", "arxiv:")):
+        return key
+    if re.fullmatch(r"W\d+", document_id):
+        return f"openalex:{document_id}"
+    return work_key(url=url, title=title, year=year)
+
+
+def bibliographic_lead(
+    unit: ResearchUnit,
+    origin: Origin,
+    *,
+    document_id: str,
+    title: str,
+    authors: Sequence[str],
+    year: int | None,
+    url: str,
+    doi: str | None = None,
+) -> Lead | None:
+    """Describe a work without its text. The signature deliberately has no field for it."""
+    title = " ".join(title.split())[:500]
+    if not title:
+        return None
+    key = _identity(document_id, url, title, year, doi)
+    doi = normalize_doi(doi) or normalize_doi(url)
+    links = [
+        # Preprints are open, while a DOI may lead to a paywall.
+        f"https://arxiv.org/abs/{key.removeprefix('arxiv:')}" if key.startswith("arxiv:") else "",
+        url,
+        f"https://doi.org/{doi}" if doi else "",
+    ]
+    safe = [link for link in map(_citation_url, links) if link]
+    # A catalog page describes the work but is not the original.
+    urls = [link for link in safe if urlsplit(link).hostname != "openalex.org"]
+    unique = {_work_key(link): link for link in reversed(urls)}
+    return Lead(
+        key=key[:500],
+        title=title,
+        authors=[name[:200] for name in authors if name.strip()][:8],
+        year=year if year is not None and 1000 <= year <= 2100 else None,
+        doi=doi if doi and len(doi) <= 300 else None,
+        urls=list(reversed(unique.values()))[:3],
+        origins=[origin],
+        unit_id=unit.id,
+        question=unit.intent if len(unit.intent) >= 3 else unit.question,
+    )
 
 
 class _CorpusError(ValueError):
@@ -359,7 +430,7 @@ class LocalCorpusEvidenceSource:
             """
             CREATE TABLE documents(
                 doc INTEGER PRIMARY KEY, id TEXT, title TEXT, url TEXT, work TEXT,
-                year INTEGER, license TEXT);
+                year INTEGER, license TEXT, authors TEXT);
             CREATE TABLE passages(
                 passage INTEGER PRIMARY KEY, doc INTEGER, start INTEGER, "end" INTEGER,
                 text TEXT);
@@ -372,7 +443,7 @@ class LocalCorpusEvidenceSource:
         count = 0
         for doc, row in enumerate(self._documents(), start=1):
             db.execute(
-                "INSERT INTO documents VALUES(?,?,?,?,?,?,?)",
+                "INSERT INTO documents VALUES(?,?,?,?,?,?,?,?)",
                 (
                     doc,
                     row["id"],
@@ -381,6 +452,7 @@ class LocalCorpusEvidenceSource:
                     _work_key(row["url"]),
                     row["year"],
                     row["license"],
+                    json.dumps(row["authors"]),
                 ),
             )
             about = " ".join(
@@ -563,8 +635,10 @@ class LocalCorpusEvidenceSource:
         for row, score in ranked:
             if len(hits) == limit:
                 break
-            work, document_id, title, url, year, license_, passage, start, end = db.execute(
-                "SELECT d.work, d.id, d.title, d.url, d.year, d.license, p.text, p.start, p.\"end\" "
+            (
+                work, document_id, title, url, year, license_, authors, passage, start, end
+            ) = db.execute(
+                "SELECT d.work, d.id, d.title, d.url, d.year, d.license, d.authors, p.text, p.start, p.\"end\" "
                 "FROM passages p JOIN documents d ON d.doc = p.doc WHERE p.passage = ?",
                 (row,),
             ).fetchone()
@@ -572,13 +646,14 @@ class LocalCorpusEvidenceSource:
                 works.add(work)
                 hits.append(
                     PassageHit(
-                        document_id, title, url, year, license_, passage, start, end, score
+                        document_id, title, url, year, license_, passage, start, end, score,
+                        tuple(json.loads(authors)),
                     )
                 )
         return hits
 
     async def search(self, unit: ResearchUnit, *, max_results: int) -> Sequence[EvidenceRecord]:
-        """Search in a worker thread and return ordinary bounded evidence records."""
+        """Search in a worker thread and return released passages only."""
         # Cancellation releases the run at once. A started index build may
         # finish in its thread, where the next search can reuse it.
         cancelled = threading.Event()
@@ -589,21 +664,12 @@ class LocalCorpusEvidenceSource:
         except asyncio.CancelledError:
             cancelled.set()
             raise
-        return [self._record(hit, unit) for hit in hits]
+        return [self._record(hit, unit) for hit in hits if is_released(hit)]
 
     def _record(self, hit: PassageHit, unit: ResearchUnit) -> EvidenceRecord:
-        if hit.license == PARAPHRASE_LICENSE or hit.document_id.startswith("note-"):
-            basis = "paraphrase"
-            assessment = SourceAssessment(
-                source_kind=SourceKind.SECONDARY,
-                limitations=["Paraphrase written for this corpus. Verify the linked original."],
-            )
-        else:
-            basis = "abstract"
-            assessment = SourceAssessment(
-                source_kind=SourceKind.ACADEMIC,
-                limitations=["Abstract only. Methods and full results were not retrieved."],
-            )
+        """Quote a released passage. Unreleased text must never become a record."""
+        if not is_released(hit):
+            raise ValueError("Unreleased passage")
         return EvidenceRecord(
             id=f"ev-{sha256(_work_key(hit.url).encode('utf-8')).hexdigest()[:20]}",
             title=hit.title.strip()[:500],
@@ -611,7 +677,10 @@ class LocalCorpusEvidenceSource:
             excerpt=hit.passage,
             relation=unit.relation,
             research_unit_id=unit.id,
-            assessment=assessment,
+            assessment=SourceAssessment(
+                source_kind=SourceKind.SECONDARY,
+                limitations=["Paraphrase written for this corpus. Verify the linked original."],
+            ),
             metadata={
                 "provider": self.name,
                 "query": unit.question,
@@ -621,6 +690,116 @@ class LocalCorpusEvidenceSource:
                 "end": hit.end,
                 "year": hit.year,
                 "license": hit.license,
-                "text_basis": basis,
+                "text_basis": "paraphrase",
             },
         )
+
+
+PassageSource = LocalCorpusEvidenceSource | Callable[[], LocalCorpusEvidenceSource]
+
+
+class PassagesAgent:
+    """Search several corpora and release text only from editorial notes.
+
+    Every other document becomes a lead, so its passage stays in this process.
+    """
+
+    name = "passages"
+    origin = Origin.PASSAGES
+
+    def __init__(self, sources: Sequence[PassageSource]) -> None:
+        """Accept opened corpora or factories, which run on the first search."""
+        if not sources:
+            raise ValueError("At least one passage corpus is required")
+        self._sources = list(sources)
+        self._lock = threading.Lock()
+
+    def _open(self, position: int) -> LocalCorpusEvidenceSource:
+        with self._lock:
+            source = self._sources[position]
+            if not isinstance(source, LocalCorpusEvidenceSource):
+                source = self._sources[position] = source()
+            return source
+
+    def _opened(self) -> list[tuple[int, LocalCorpusEvidenceSource]]:
+        return [
+            (number, source)
+            for number, source in enumerate(self._sources, start=1)
+            if isinstance(source, LocalCorpusEvidenceSource)
+        ]
+
+    def drain_usage(self, unit_id: str = "") -> ModelUsage:
+        """Return and clear the embedding usage of one unit across all corpora."""
+        usage = ModelUsage()
+        for _, source in self._opened():
+            usage = usage.add(source.drain_usage(unit_id))
+        return usage
+
+    def observability_artifacts(self, model_alias: str) -> tuple[ArtifactRevision, ...]:
+        """Name every opened corpus. Later ones carry their position."""
+        return tuple(
+            item if number == 1 else item.model_copy(update={"name": f"{item.name}-{number}"})
+            for number, source in self._opened()
+            for item in source.observability_artifacts(model_alias)
+        )
+
+    async def search(self, unit: ResearchUnit, *, max_results: int) -> TrackResult:
+        """Search with the planned query and the facet in the inquiry's language."""
+        cancelled = threading.Event()
+        try:
+            hits = await asyncio.to_thread(self._collect, unit, max_results, cancelled)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        result = TrackResult()
+        for key, source, hit in hits:
+            if is_released(hit):
+                record = source._record(hit, unit)
+                result.evidence.append(
+                    record.model_copy(update={"origins": [self.origin], "work_key": key})
+                )
+                continue
+            lead = bibliographic_lead(
+                unit,
+                self.origin,
+                document_id=hit.document_id,
+                title=hit.title,
+                authors=hit.authors,
+                year=hit.year,
+                url=hit.url,
+            )
+            if lead is not None:
+                result.leads.append(lead)
+        return result
+
+    def _collect(
+        self, unit: ResearchUnit, limit: int, cancelled: threading.Event
+    ) -> list[tuple[str, LocalCorpusEvidenceSource, PassageHit]]:
+        """Alternate between corpora and keep one hit per work."""
+        questions = list(dict.fromkeys(q for q in (unit.question, unit.intent) if q.strip()))
+        rankings = []
+        for position in range(len(self._sources)):
+            try:
+                source = self._open(position)
+                lists = [source._lookup(q, limit, unit.id, cancelled) for q in questions]
+            except Exception as exc:
+                # Another corpus may still answer. Name no path and no content.
+                logger.warning("Passage corpus %d failed: %s", position + 1, type(exc).__name__)
+                continue
+            rankings.append([(source, hit) for hit in _alternate(lists)])
+        if not rankings:
+            raise ResearchFailure(
+                FailureCode.CONFIGURATION, "Die lokale Passagensuche ist nicht verfügbar."
+            )
+        found: dict[str, tuple[LocalCorpusEvidenceSource, PassageHit]] = {}
+        for source, hit in _alternate(rankings):
+            key = _identity(hit.document_id, hit.url, hit.title, hit.year)
+            known = found.get(key)
+            # A released note replaces a lead to the same work.
+            if known is None or (is_released(hit) and not is_released(known[1])):
+                found[key] = (source, hit)
+        return [(key, source, hit) for key, (source, hit) in found.items()][:limit]
+
+
+def _alternate(rankings: Sequence[Sequence[Any]]) -> list[Any]:
+    return [item for rank in zip_longest(*rankings) for item in rank if item is not None]

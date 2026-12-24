@@ -57,7 +57,7 @@ def document(id: str, text: str, **changes) -> dict:
         "year": 2020,
         "authors": ["Ada Example"],
         "field": "Medicine",
-        "license": "cc-by",
+        "license": "original-note",
         "text": text,
         **changes,
     }
@@ -240,16 +240,15 @@ def test_title_only_missing_and_replaced_corpora_are_rejected(tmp_path: Path) ->
 @pytest.mark.asyncio
 async def test_records_are_never_primary_and_name_their_text_basis(corpus: Path) -> None:
     source = LocalCorpusEvidenceSource(corpus)
-    abstract = await source.search(
+    counter = await source.search(
         ResearchUnit(question="sleep memory consolidation", purpose="test", relation=EvidenceRelation.CHALLENGES),
         max_results=3,
     )
     note = await source.search(ResearchUnit(question="spaced practice vocabulary", purpose="test"), max_results=3)
 
-    assert abstract[0].relation is EvidenceRelation.CHALLENGES
-    assert (abstract[0].text_basis, abstract[0].assessment.source_kind) == ("abstract", SourceKind.ACADEMIC)
+    assert counter[0].relation is EvidenceRelation.CHALLENGES
     assert (note[0].text_basis, note[0].assessment.source_kind) == ("paraphrase", SourceKind.SECONDARY)
-    assert not abstract[0].assessment.is_primary and not note[0].assessment.is_primary
+    assert not note[0].assessment.is_primary
     # Only the year is known, so no exact publication date is claimed.
     assert note[0].published_at is None and note[0].metadata["year"] == 2020
 
@@ -371,9 +370,8 @@ async def test_retrieved_passages_reach_synthesis_and_resolve_as_citations(corpu
 
     assert events[-1].type == "run.completed"
     synthesis = next(payload for _, payload in chat.calls if "plan" in payload)
-    texts = {row["text_basis"]: row["excerpt"] for row in synthesis["evidence"]}
     assert [row["excerpt"] for row in synthesis["evidence"]] == [row["text"] for row in DOCUMENTS[:3]]
-    assert texts["paraphrase"] == DOCUMENTS[2]["text"]
+    assert {row["text_basis"] for row in synthesis["evidence"]} == {"paraphrase"}
     # Corpus text stays in the data message, even if it looks like a command.
     assert all(INJECTION not in system for system, _ in chat.calls)
 
@@ -381,12 +379,12 @@ async def test_retrieved_passages_reach_synthesis_and_resolve_as_citations(corpu
     report = completed.data["report"]
     first = report["evidence"][0]
     assert first["url"] == "https://doi.org/10.1234/w1"
-    assert first["passage"] == {"text_basis": "abstract", "document_id": "W1", "start": 0, "end": len(SLEEP)}
+    assert first["passage"] == {"text_basis": "paraphrase", "document_id": "W1", "start": 0, "end": len(SLEEP)}
     assert report["claims"][0]["statement"].startswith("Participants who slept recalled 12 percent")
     assert report["claims"][0]["evidence_ids"] == [first["id"]]
     markdown = completed.data["content"]
     assert "stayed awake. [1]" in markdown
-    assert f"[1] Overnight sleep and declarative recall (Abstract W1, Zeichen 0–{len(SLEEP)}): https://doi.org/10.1234/w1" in markdown
+    assert f"[1] Overnight sleep and declarative recall (Paraphrase W1, Zeichen 0–{len(SLEEP)}): https://doi.org/10.1234/w1" in markdown
     assert "(Paraphrase note-3, Zeichen 0–" in markdown
     assert "redaktionelle Paraphrase" in markdown
     # Raw passages stay out of the public evidence list.
