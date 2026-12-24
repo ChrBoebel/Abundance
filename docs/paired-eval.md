@@ -119,6 +119,54 @@ token count, limit and stop reason. The public file keeps run totals only.
 The last error is a concrete reason to inspect original methods and
 participant definitions even when the verification badge is positive.
 
+## Third comparison with shorter claims
+
+The [six v18 runs](quality/paired-v18.json) used the same conditions
+and question order. [Graph v18](adr/0005-joint-multi-agent-deepsearch.md#short-claims-and-duplicate-copies-in-graph-v18)
+changed planning, composition and the handling of copies. All six
+reports completed. Each still failed at least one check. The planner
+used 779–895 output tokens out of 3,000. The composer used 537–1,275
+out of 5,000. The measurements include local work on a shared machine.
+
+| Question | Retrieval | Seconds | Model USD | Reported web credits | Sources cited in supported claims / selected | Checks that failed |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Coding | Web | 57.5 | 0.002709 | 10 | 3/6 | Counterevidence |
+| Coding | Hybrid | 133.8 | 0.002978 | 11 | 4/7 | Counterevidence |
+| Hybrid work | Hybrid | 122.0 | 0.002637 | 12 | 2/7 | Counterevidence, supporting works, source use |
+| Hybrid work | Web | 49.2 | 0.001779 | 10 | 3/6 | Counterevidence |
+| Class size | Web | 59.9 | 0.002892 | 11 | 2/8 | Supporting works, source use |
+| Class size | Hybrid | 118.4 | 0.002438 | 12 | 3/8 | Source use |
+
+Model charges sum to $0.01543. The individual Tavily responses reported
+66 credits. Two [key usage readings](https://docs.tavily.com/documentation/api-reference/endpoint/usage)
+bracketing the experiment differed by 88 credits. The readings cover
+the whole key over a longer interval. The extra 22 credits cannot be
+assigned to these runs from the available data.
+
+- **Coding.** Both answers gave the 19% slowdown and the 55.8% reduction.
+  The web answer used secondary accounts of METR. Hybrid linked both
+  original papers and specified the condition for the Copilot comparison
+  (participants who finished). It omitted the wide 21–89% confidence
+  interval in [Peng et al., page 5](https://arxiv.org/pdf/2302.06590#page=5).
+  Its note on the age and size of the repositories matches
+  [METR, page 19](https://arxiv.org/pdf/2507.09089#page=19).
+- **Hybrid work.** Both retrieved [the original](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/)
+  and gave the two quit rates, 7.20% and 4.80%. Both described the
+  performance finding in stronger terms than the equivalence margin
+  warrants. Neither included a counterargument. The hybrid report cited
+  [a study of remote work in India](https://doi.org/10.1086/721803) and
+  identified the difference in working arrangements in an uncertainty note.
+- **Class size.** Both recovered Krueger's main estimate and used
+  Hanushek's critique. Each selected three pages for the same critique.
+  The hybrid report cited two of them as different sources. The table
+  retains the counts at the time of each run, including these duplicates.
+
+In the coding and hybrid-work cases the hybrid answer cited one work
+each that only the local searches had found in that run. Local discovery
+can lead to an independently retrieved original. The reading sample
+already includes notes on the two topics. These are small development
+comparisons, and no preference between methods follows from them.
+
 ## Matched conditions
 
 Run the cases on one checkout, in fresh processes, with the same model,

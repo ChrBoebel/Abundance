@@ -1,0 +1,833 @@
+{
+  "configuration": {
+    "claim_verification_mode": "on",
+    "model": "deepseek-v4.1-flash-1214",
+    "mode": "quick",
+    "graph": "research-graph-v18",
+    "provider_max_retries": 0,
+    "hybrid_only": {
+      "embeddings": "openrouter",
+      "scope": {
+        "catalog": 603095,
+        "abstracts": 45756,
+        "notes": 16
+      }
+    }
+  },
+  "judged_automatically": [
+    "verification",
+    "failed_checks",
+    "sources.used",
+    "sources.secondary"
+  ],
+  "cases": [
+    {
+      "case": "coding-assistants",
+      "pairs": [
+        {
+          "web": {
+            "completed": true,
+            "duration_ms": 57493,
+            "usage": {
+              "input_tokens": 42166,
+              "output_tokens": 10863,
+              "total_tokens": 53029,
+              "model_calls": 20,
+              "priced_calls": 20,
+              "cost_usd": 0.0027089047259999995
+            },
+            "embeddings_included_in_usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "model_calls": 0,
+              "priced_calls": 0,
+              "cost_usd": null
+            },
+            "web_usage": {
+              "search_calls": 5,
+              "extract_calls": 0,
+              "fallback_searches": 0,
+              "failed_calls": 0,
+              "urls_requested": 0,
+              "urls_extracted": 0,
+              "credits": 10.0,
+              "unreported_calls": 0
+            },
+            "failed_checks": [
+              "insufficient_counterevidence"
+            ],
+            "verification": {
+              "status": "complete",
+              "claim_count": 5,
+              "verified_claim_count": 5,
+              "pair_count": 6,
+              "verified_pair_count": 6,
+              "supported_claim_count": 5,
+              "contradicted_claim_count": 0,
+              "insufficient_claim_count": 0,
+              "unverifiable_claim_count": 0,
+              "not_checked_claim_count": 0
+            },
+            "sources": {
+              "selected": 6,
+              "assessed": 6,
+              "failed_read_calls": 0,
+              "cited": 3,
+              "used": 3,
+              "secondary": 5,
+              "secondary_unknown": 0,
+              "secondary_unknown_ratio": 0.0
+            },
+            "second_reading": {
+              "calls": 1,
+              "failed_calls": 0,
+              "open_points": 4,
+              "added": 4,
+              "replaced": 0
+            },
+            "tracks": [
+              {
+                "origin": "web",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 6,
+                "used_count": 3,
+                "read_count": 6,
+                "cited_count": 3
+              }
+            ],
+            "rounds": [
+              {
+                "round": 1,
+                "leads": 0,
+                "opened": 0,
+                "followUps": 2,
+                "gaps": 2,
+                "gapReviewFailed": false
+              },
+              {
+                "round": 2,
+                "leads": 0,
+                "opened": 0,
+                "followUps": 0
+              }
+            ],
+            "versions_checked": true,
+            "calls": {
+              "measured": 20,
+              "failed": 0
+            },
+            "searches": {
+              "queries": 5,
+              "counter_queries": 1,
+              "failed": 0
+            },
+            "claims": 5,
+            "citations": {
+              "pairs": 6,
+              "with_bound_quote": 6
+            },
+            "counter_evidence": {
+              "objections": 0,
+              "not_checked": 0,
+              "sources": 0
+            },
+            "works_from_local_tracks_only": {
+              "selected": 0,
+              "cited": 0
+            },
+            "bundled_notes": {
+              "selected": 0,
+              "cited": 0
+            }
+          },
+          "hybrid": {
+            "completed": true,
+            "duration_ms": 133817,
+            "usage": {
+              "input_tokens": 48714,
+              "output_tokens": 11824,
+              "total_tokens": 60538,
+              "model_calls": 32,
+              "priced_calls": 32,
+              "cost_usd": 0.0029775433499999995
+            },
+            "embeddings_included_in_usage": {
+              "input_tokens": 441,
+              "output_tokens": 0,
+              "total_tokens": 441,
+              "model_calls": 10,
+              "priced_calls": 10,
+              "cost_usd": 4.41e-06
+            },
+            "web_usage": {
+              "search_calls": 5,
+              "extract_calls": 3,
+              "fallback_searches": 0,
+              "failed_calls": 0,
+              "urls_requested": 5,
+              "urls_extracted": 5,
+              "credits": 11.0,
+              "unreported_calls": 0
+            },
+            "failed_checks": [
+              "insufficient_counterevidence"
+            ],
+            "verification": {
+              "status": "complete",
+              "claim_count": 5,
+              "verified_claim_count": 5,
+              "pair_count": 5,
+              "verified_pair_count": 5,
+              "supported_claim_count": 5,
+              "contradicted_claim_count": 0,
+              "insufficient_claim_count": 0,
+              "unverifiable_claim_count": 0,
+              "not_checked_claim_count": 0
+            },
+            "sources": {
+              "selected": 7,
+              "assessed": 7,
+              "failed_read_calls": 0,
+              "cited": 4,
+              "used": 4,
+              "secondary": 3,
+              "secondary_unknown": 1,
+              "secondary_unknown_ratio": 0.143
+            },
+            "second_reading": {
+              "calls": 1,
+              "failed_calls": 0,
+              "open_points": 1,
+              "added": 0,
+              "replaced": 0
+            },
+            "requested_encoder_active": {
+              "notes": true,
+              "abstracts": true
+            },
+            "note_cited": true,
+            "tracks": [
+              {
+                "origin": "catalog",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 11,
+                "opened_count": 4,
+                "used_count": 4,
+                "read_count": 4,
+                "cited_count": 4
+              },
+              {
+                "origin": "passages",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 4,
+                "used_count": 4,
+                "read_count": 4,
+                "cited_count": 4
+              },
+              {
+                "origin": "web",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 6,
+                "used_count": 3,
+                "read_count": 6,
+                "cited_count": 3
+              }
+            ],
+            "rounds": [
+              {
+                "round": 1,
+                "leads": 3,
+                "opened": 3,
+                "followUps": 6,
+                "gaps": 2,
+                "gapReviewFailed": false
+              },
+              {
+                "round": 2,
+                "leads": 1,
+                "opened": 1,
+                "followUps": 0
+              }
+            ],
+            "opened_in_every_round": true,
+            "versions_checked": true,
+            "calls": {
+              "measured": 35,
+              "failed": 0
+            },
+            "searches": {
+              "queries": 15,
+              "counter_queries": 6,
+              "failed": 0
+            },
+            "claims": 5,
+            "citations": {
+              "pairs": 5,
+              "with_bound_quote": 5
+            },
+            "counter_evidence": {
+              "objections": 0,
+              "not_checked": 0,
+              "sources": 0
+            },
+            "works_from_local_tracks_only": {
+              "selected": 1,
+              "cited": 1
+            },
+            "bundled_notes": {
+              "selected": 1,
+              "cited": 1
+            }
+          },
+          "selected_works": {
+            "in_both": 2,
+            "web_only": 4,
+            "hybrid_only": 5
+          }
+        }
+      ]
+    },
+    {
+      "case": "hybrid-work",
+      "pairs": [
+        {
+          "web": {
+            "completed": true,
+            "duration_ms": 49193,
+            "usage": {
+              "input_tokens": 35702,
+              "output_tokens": 9272,
+              "total_tokens": 44974,
+              "model_calls": 19,
+              "priced_calls": 19,
+              "cost_usd": 0.0017791424640000001
+            },
+            "embeddings_included_in_usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "model_calls": 0,
+              "priced_calls": 0,
+              "cost_usd": null
+            },
+            "web_usage": {
+              "search_calls": 5,
+              "extract_calls": 0,
+              "fallback_searches": 0,
+              "failed_calls": 0,
+              "urls_requested": 0,
+              "urls_extracted": 0,
+              "credits": 10.0,
+              "unreported_calls": 0
+            },
+            "failed_checks": [
+              "insufficient_counterevidence"
+            ],
+            "verification": {
+              "status": "complete",
+              "claim_count": 4,
+              "verified_claim_count": 4,
+              "pair_count": 4,
+              "verified_pair_count": 4,
+              "supported_claim_count": 4,
+              "contradicted_claim_count": 0,
+              "insufficient_claim_count": 0,
+              "unverifiable_claim_count": 0,
+              "not_checked_claim_count": 0
+            },
+            "sources": {
+              "selected": 6,
+              "assessed": 6,
+              "failed_read_calls": 0,
+              "cited": 3,
+              "used": 3,
+              "secondary": 5,
+              "secondary_unknown": 0,
+              "secondary_unknown_ratio": 0.0
+            },
+            "second_reading": null,
+            "tracks": [
+              {
+                "origin": "web",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 19,
+                "opened_count": 6,
+                "used_count": 3,
+                "read_count": 6,
+                "cited_count": 3
+              }
+            ],
+            "rounds": [
+              {
+                "round": 1,
+                "leads": 0,
+                "opened": 0,
+                "followUps": 2,
+                "gaps": 2,
+                "gapReviewFailed": false
+              },
+              {
+                "round": 2,
+                "leads": 0,
+                "opened": 0,
+                "followUps": 0
+              }
+            ],
+            "versions_checked": true,
+            "calls": {
+              "measured": 21,
+              "failed": 0
+            },
+            "searches": {
+              "queries": 5,
+              "counter_queries": 2,
+              "failed": 0
+            },
+            "claims": 4,
+            "citations": {
+              "pairs": 4,
+              "with_bound_quote": 4
+            },
+            "counter_evidence": {
+              "objections": 0,
+              "not_checked": 0,
+              "sources": 0
+            },
+            "works_from_local_tracks_only": {
+              "selected": 0,
+              "cited": 0
+            },
+            "bundled_notes": {
+              "selected": 0,
+              "cited": 0
+            }
+          },
+          "hybrid": {
+            "completed": true,
+            "duration_ms": 122012,
+            "usage": {
+              "input_tokens": 49078,
+              "output_tokens": 10708,
+              "total_tokens": 59786,
+              "model_calls": 30,
+              "priced_calls": 30,
+              "cost_usd": 0.00263675084
+            },
+            "embeddings_included_in_usage": {
+              "input_tokens": 482,
+              "output_tokens": 0,
+              "total_tokens": 482,
+              "model_calls": 10,
+              "priced_calls": 10,
+              "cost_usd": 4.82e-06
+            },
+            "web_usage": {
+              "search_calls": 6,
+              "extract_calls": 1,
+              "fallback_searches": 1,
+              "failed_calls": 0,
+              "urls_requested": 3,
+              "urls_extracted": 3,
+              "credits": 12.0,
+              "unreported_calls": 0
+            },
+            "failed_checks": [
+              "insufficient_counterevidence",
+              "too_few_supporting_works",
+              "too_few_used_works"
+            ],
+            "verification": {
+              "status": "complete",
+              "claim_count": 5,
+              "verified_claim_count": 5,
+              "pair_count": 5,
+              "verified_pair_count": 5,
+              "supported_claim_count": 5,
+              "contradicted_claim_count": 0,
+              "insufficient_claim_count": 0,
+              "unverifiable_claim_count": 0,
+              "not_checked_claim_count": 0
+            },
+            "sources": {
+              "selected": 7,
+              "assessed": 7,
+              "failed_read_calls": 0,
+              "cited": 2,
+              "used": 2,
+              "secondary": 4,
+              "secondary_unknown": 0,
+              "secondary_unknown_ratio": 0.0
+            },
+            "second_reading": {
+              "calls": 1,
+              "failed_calls": 0,
+              "open_points": 4,
+              "added": 3,
+              "replaced": 1
+            },
+            "requested_encoder_active": {
+              "notes": true,
+              "abstracts": true
+            },
+            "note_cited": false,
+            "tracks": [
+              {
+                "origin": "catalog",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 14,
+                "opened_count": 2,
+                "used_count": 1,
+                "read_count": 2,
+                "cited_count": 1
+              },
+              {
+                "origin": "passages",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 3,
+                "used_count": 2,
+                "read_count": 3,
+                "cited_count": 2
+              },
+              {
+                "origin": "web",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 19,
+                "opened_count": 4,
+                "used_count": 1,
+                "read_count": 4,
+                "cited_count": 1
+              }
+            ],
+            "rounds": [
+              {
+                "round": 1,
+                "leads": 3,
+                "opened": 3,
+                "followUps": 6,
+                "gaps": 2,
+                "gapReviewFailed": false
+              },
+              {
+                "round": 2,
+                "leads": 0,
+                "opened": 0,
+                "followUps": 0
+              }
+            ],
+            "opened_in_every_round": false,
+            "versions_checked": true,
+            "calls": {
+              "measured": 32,
+              "failed": 0
+            },
+            "searches": {
+              "queries": 15,
+              "counter_queries": 6,
+              "failed": 0
+            },
+            "claims": 5,
+            "citations": {
+              "pairs": 5,
+              "with_bound_quote": 5
+            },
+            "counter_evidence": {
+              "objections": 0,
+              "not_checked": 0,
+              "sources": 0
+            },
+            "works_from_local_tracks_only": {
+              "selected": 3,
+              "cited": 1
+            },
+            "bundled_notes": {
+              "selected": 0,
+              "cited": 0
+            }
+          },
+          "selected_works": {
+            "in_both": 4,
+            "web_only": 2,
+            "hybrid_only": 3
+          }
+        }
+      ]
+    },
+    {
+      "case": "class-size",
+      "pairs": [
+        {
+          "web": {
+            "completed": true,
+            "duration_ms": 59947,
+            "usage": {
+              "input_tokens": 47042,
+              "output_tokens": 12173,
+              "total_tokens": 59215,
+              "model_calls": 20,
+              "priced_calls": 20,
+              "cost_usd": 0.0028922889600000003
+            },
+            "embeddings_included_in_usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "model_calls": 0,
+              "priced_calls": 0,
+              "cost_usd": null
+            },
+            "web_usage": {
+              "search_calls": 6,
+              "extract_calls": 0,
+              "fallback_searches": 1,
+              "failed_calls": 0,
+              "urls_requested": 0,
+              "urls_extracted": 0,
+              "credits": 11.0,
+              "unreported_calls": 0
+            },
+            "failed_checks": [
+              "too_few_supporting_works",
+              "too_few_used_works"
+            ],
+            "verification": {
+              "status": "complete",
+              "claim_count": 5,
+              "verified_claim_count": 5,
+              "pair_count": 5,
+              "verified_pair_count": 5,
+              "supported_claim_count": 5,
+              "contradicted_claim_count": 0,
+              "insufficient_claim_count": 0,
+              "unverifiable_claim_count": 0,
+              "not_checked_claim_count": 0
+            },
+            "sources": {
+              "selected": 8,
+              "assessed": 8,
+              "failed_read_calls": 0,
+              "cited": 2,
+              "used": 2,
+              "secondary": 6,
+              "secondary_unknown": 0,
+              "secondary_unknown_ratio": 0.0
+            },
+            "second_reading": null,
+            "tracks": [
+              {
+                "origin": "web",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 8,
+                "used_count": 2,
+                "read_count": 8,
+                "cited_count": 2
+              }
+            ],
+            "rounds": [
+              {
+                "round": 1,
+                "leads": 0,
+                "opened": 0,
+                "followUps": 2,
+                "gaps": 2,
+                "gapReviewFailed": false
+              },
+              {
+                "round": 2,
+                "leads": 1,
+                "opened": 0,
+                "followUps": 0
+              }
+            ],
+            "versions_checked": true,
+            "calls": {
+              "measured": 22,
+              "failed": 0
+            },
+            "searches": {
+              "queries": 5,
+              "counter_queries": 2,
+              "failed": 0
+            },
+            "claims": 5,
+            "citations": {
+              "pairs": 5,
+              "with_bound_quote": 5
+            },
+            "counter_evidence": {
+              "objections": 1,
+              "not_checked": 0,
+              "sources": 1
+            },
+            "works_from_local_tracks_only": {
+              "selected": 0,
+              "cited": 0
+            },
+            "bundled_notes": {
+              "selected": 0,
+              "cited": 0
+            }
+          },
+          "hybrid": {
+            "completed": true,
+            "duration_ms": 118413,
+            "usage": {
+              "input_tokens": 52211,
+              "output_tokens": 10725,
+              "total_tokens": 62936,
+              "model_calls": 33,
+              "priced_calls": 33,
+              "cost_usd": 0.002437668354
+            },
+            "embeddings_included_in_usage": {
+              "input_tokens": 363,
+              "output_tokens": 0,
+              "total_tokens": 363,
+              "model_calls": 10,
+              "priced_calls": 10,
+              "cost_usd": 3.6300000000000004e-06
+            },
+            "web_usage": {
+              "search_calls": 7,
+              "extract_calls": 2,
+              "fallback_searches": 2,
+              "failed_calls": 0,
+              "urls_requested": 2,
+              "urls_extracted": 2,
+              "credits": 12.0,
+              "unreported_calls": 0
+            },
+            "failed_checks": [
+              "too_few_used_works"
+            ],
+            "verification": {
+              "status": "complete",
+              "claim_count": 5,
+              "verified_claim_count": 5,
+              "pair_count": 5,
+              "verified_pair_count": 5,
+              "supported_claim_count": 5,
+              "contradicted_claim_count": 0,
+              "insufficient_claim_count": 0,
+              "unverifiable_claim_count": 0,
+              "not_checked_claim_count": 0
+            },
+            "sources": {
+              "selected": 8,
+              "assessed": 8,
+              "failed_read_calls": 0,
+              "cited": 3,
+              "used": 3,
+              "secondary": 5,
+              "secondary_unknown": 0,
+              "secondary_unknown_ratio": 0.0
+            },
+            "second_reading": null,
+            "requested_encoder_active": {
+              "notes": true,
+              "abstracts": true
+            },
+            "note_cited": false,
+            "tracks": [
+              {
+                "origin": "catalog",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 8,
+                "opened_count": 1,
+                "used_count": 0,
+                "read_count": 1,
+                "cited_count": 0
+              },
+              {
+                "origin": "passages",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 0,
+                "used_count": 0,
+                "read_count": 0,
+                "cited_count": 0
+              },
+              {
+                "origin": "web",
+                "status": "ok",
+                "query_count": 5,
+                "hit_count": 20,
+                "opened_count": 7,
+                "used_count": 3,
+                "read_count": 7,
+                "cited_count": 3
+              }
+            ],
+            "rounds": [
+              {
+                "round": 1,
+                "leads": 2,
+                "opened": 1,
+                "followUps": 6,
+                "gaps": 2,
+                "gapReviewFailed": false
+              },
+              {
+                "round": 2,
+                "leads": 1,
+                "opened": 1,
+                "followUps": 0
+              }
+            ],
+            "opened_in_every_round": true,
+            "versions_checked": true,
+            "calls": {
+              "measured": 35,
+              "failed": 0
+            },
+            "searches": {
+              "queries": 15,
+              "counter_queries": 6,
+              "failed": 0
+            },
+            "claims": 5,
+            "citations": {
+              "pairs": 5,
+              "with_bound_quote": 5
+            },
+            "counter_evidence": {
+              "objections": 1,
+              "not_checked": 0,
+              "sources": 1
+            },
+            "works_from_local_tracks_only": {
+              "selected": 1,
+              "cited": 0
+            },
+            "bundled_notes": {
+              "selected": 0,
+              "cited": 0
+            }
+          },
+          "selected_works": {
+            "in_both": 6,
+            "web_only": 2,
+            "hybrid_only": 2
+          }
+        }
+      ]
+    }
+  ],
+  "cases_without_runs": []
+}
