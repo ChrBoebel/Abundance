@@ -8,9 +8,13 @@ is separate and needs an explicit submission before it calls paid providers.
 
 ## What the planner does
 
-1. **Preserve the question.** A DOI, OpenAlex identifier or quoted phrase
-   takes one lexical lookup. For other text, use up to three search passes.
-   When E5 is available, the first pass uses the original question. A
+1. **Preserve the question.** A DOI or OpenAlex identifier, even inside
+   a longer question, takes one lexical lookup per distinct key. The
+   planner accepts up to three. A quoted phrase reserves a lexical pass.
+   When a quoted title appears inside a question, remaining passes can
+   explore the context. Whole-title matches take priority over partial
+   phrase hits. For other text, use up to three search passes.
+   When E5 is available, a semantic pass uses the original question. A
    German language hint and an enabled [local Marian model](search.md#local-german-query-translation)
    allow an English pass. A short bilingual glossary provides topic keywords
    for hybrid search. Without a translated pass, the remaining budget can
@@ -35,6 +39,27 @@ is separate and needs an explicit submission before it calls paid providers.
    aborts in-flight requests and suppresses further batches. Markdown
    contains the queries and directed links. RIS and BibTeX include distinct
    list and graph works.
+
+## Can a question point to a specific paper?
+
+A diagnostic check used 12 works from the sample on the 603,095-work
+catalog. Before identifier extraction, direct DOI and OpenAlex lookups
+each placed all 12 intended works first. In a German sentence, neither
+kind of identifier recovered any of the intended works in the first
+six results. The [current planner](../frontend/lib/catalog-query.ts) found
+all 12 as a single result for both kinds of embedded identifier. On
+questions with a quoted title and surrounding context the count in
+the first six rose from 4 to 12, including the
+[complete-title ranking change](search.md#quoted-short-titles).
+
+These 12 examples were selected to reproduce observed failure modes.
+They cannot estimate general retrieval accuracy. Repeat against a local
+Next.js instance with the extended catalog, E5 and translation enabled.
+
+```bash
+cd frontend
+IDENTIFIER_CATALOG_PORT=4290 npx vitest run evals/identifiers.test.ts
+```
 
 ## Do both topics appear in the title?
 

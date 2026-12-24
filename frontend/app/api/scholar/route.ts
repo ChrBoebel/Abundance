@@ -1,3 +1,4 @@
+import { catalogIdentifiers, quotedPhrases, titleWords } from '@/lib/catalog-query'
 import { backendRequest } from '@/lib/backend'
 import { type CatalogStats, type Paper, readQuery } from '@/lib/scholar'
 import sample from '@/lib/sample.json'
@@ -31,6 +32,10 @@ export async function GET(request: Request) {
   if (id && !/^W\d{1,20}$/.test(id)) return new Response(null, { status: 400 })
   const query = readQuery(p)
   const translate = p.get('translate')
+  if (!id && !stats && !translate) {
+    const keys = catalogIdentifiers(query.q)
+    if (keys.length === 1) query.q = keys[0]
+  }
   if (translate !== null && (translate !== 'de-en' || query.method !== 'semantic' || id || stats))
     return new Response(null, { status: 400 })
   const limit = 12
@@ -106,7 +111,10 @@ export async function GET(request: Request) {
       match(w),
   )
   const phrase = query.q.toLowerCase().trim()
-  const exact = (work: Paper) => Number(work.title.toLowerCase().trim() === phrase)
+  const quoted = quotedPhrases(phrase)[0] === phrase
+  const whole = quoted ? titleWords(phrase) : phrase
+  const exact = (work: Paper) =>
+    Number((quoted ? titleWords(work.title) : work.title.toLowerCase().trim()) === whole)
   matches.sort((a, b) => {
     if (query.sort === 'year') return b.year - a.year || byCitations(a, b)
     if (query.sort === 'relevance' && phrase) return exact(b) - exact(a) || byCitations(a, b)

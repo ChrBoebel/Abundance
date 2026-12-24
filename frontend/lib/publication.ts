@@ -1,3 +1,4 @@
+import { bareDoi } from './doi'
 import type { Paper } from './scholar'
 
 function clean(value: string) {
@@ -7,13 +8,15 @@ function clean(value: string) {
     .trim()
 }
 
-// Normalize presentation without changing the source identifiers or the
-// archived records used by the search evaluator.
+// Keep the archive intact. A damaged DOI is omitted from display and exports,
+// with the OpenAlex work ID retained as a traceable fallback.
 export function cleanMetadata(paper: Paper): Paper {
   const venue = clean(paper.venue)
   const parts = venue.split(' - ')
+  const damaged = paper.doi && !bareDoi(paper.doi) && /^W\d+$/.test(paper.id)
   return {
     ...paper,
+    ...(damaged ? { doi: '', doiWarning: true as const, url: 'https://openalex.org/' + paper.id } : {}),
     title: clean(paper.title),
     authors: paper.authors.map(clean),
     keywords: paper.keywords.map(clean),
@@ -29,7 +32,7 @@ export function publicationQuestion({ title, year, doi }: Pick<Paper, 'title' | 
   const reference = [
     JSON.stringify(name + (title.length > 512 ? '…' : '')),
     Number.isInteger(year) && year > 0 && year <= 9999 && `(${year})`,
-    doi.length <= 256 && /^10\.\d{4,9}\/[^\s\\\p{C}"<>]+$/u.test(doi) && `· DOI ${doi}`,
+    doi.length <= 256 && bareDoi(doi) && /^10\.\d{4,9}\/[^\s\\\p{C}"<>]+$/u.test(doi) && `· DOI ${doi}`,
   ]
     .filter(Boolean)
     .join(' ')
@@ -48,6 +51,9 @@ export function withdrawn(paper: Paper) {
 export function publicationWarning(paper: Paper) {
   if (withdrawn(paper))
     return 'Hinweis auf Rücknahme im Titel. Bitte prüfe den Publikationsstatus im Original.'
+  if (paper.doiWarning || (paper.doi && !bareDoi(paper.doi))) {
+    return 'Die DOI in den Metadaten ist beschädigt. Bitte prüfe die Publikation bei OpenAlex.'
+  }
   if ([paper.title, paper.venue, ...paper.authors].some((value) => value.includes('\uFFFD'))) {
     return 'Unvollständige Zeichen in den Metadaten. Bitte vor dem Zitieren im Original prüfen.'
   }

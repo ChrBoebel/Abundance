@@ -1,0 +1,17 @@
+export function bareDoi(value: unknown) {
+  if (typeof value !== 'string') return ''
+  let doi = value.trim().replace(/^doi:\s*/i, '')
+  const resolver = /^https?:\/\/(?:dx\.)?doi\.org\//i
+  if (resolver.test(doi)) {
+    try {
+      doi = decodeURIComponent(doi.replace(resolver, ''))
+    } catch {
+      return ''
+    }
+  }
+  if (!/^10\.\d{4,9}\/[^\s\\\p{Cc}\p{Cs}]+$/u.test(doi)) return ''
+  // Preserve historical SICI suffixes containing <...> while rejecting
+  // embedded resolvers and stray link tags found in actual metadata.
+  if (/https?:\/\/|<\/?a\b|href=|&quot;|["\uFFFD]/iu.test(doi)) return ''
+  return doi.split('/').some((part) => part === '.' || part === '..') ? '' : doi
+}

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { cleanMetadata, publicationQuestion, publicationWarning, withdrawn } from './publication'
+import { bibliography, citation, paperKey } from './scholar'
 import sample from './sample.json'
 
 it('normalizes display text while preserving the original citation identifier and content', () => {
@@ -53,4 +54,28 @@ it('keeps untrusted titles quoted on one line and omits invalid identifiers', ()
   expect(long).toContain('…')
   expect(long.length).toBeLessThan(1000)
   expect(decodeURIComponent(encodeURIComponent(long))).toBe(long)
+})
+
+it('falls back to the real OpenAlex ID instead of exporting a broken DOI', () => {
+  for (const doi of [
+    '10.1234/x">https://dx.doi.org/10.1234/x</a',
+    '10.1234/work</a></p',
+    '10.1234/https://doi.org/10.1234/work',
+    '10.1234/ab\u0007cd',
+    '10.1234/ab\\t',
+  ]) {
+    const source = { ...sample[0], doi, url: 'https://doi.org/' + encodeURIComponent(doi) }
+    const clean = cleanMetadata(source)
+    const address = 'https://openalex.org/' + source.id
+    expect(clean).toMatchObject({ doi: '', url: address, doiWarning: true })
+    expect(publicationWarning(cleanMetadata(clean))).toContain('DOI')
+    expect(publicationQuestion(source)).not.toContain('10.1234/')
+    expect(paperKey(source)).toBe(source.id)
+    for (const paper of [source, clean]) {
+      for (const text of [citation(paper), bibliography([paper], 'ris'), bibliography([paper], 'bib')]) {
+        expect(text).toContain(address)
+        expect(text).not.toContain('10.1234')
+      }
+    }
+  }
 })

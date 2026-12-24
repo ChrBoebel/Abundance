@@ -1,4 +1,5 @@
 /** A provider-free, bounded reading list. The only network boundary is our catalog. */
+import { catalogIdentifiers, quotedPhrases, titleWords } from './catalog-query'
 import { cleanMetadata, withdrawn } from './publication'
 import {
   citation,
@@ -91,20 +92,24 @@ export function planReading(
   const q = question.trim().normalize('NFC')
   if (q.length < 3 || q.length > 256 || !terms(q).length)
     throw Error('Bitte gib eine Frage mit 3 bis 256 Zeichen ein.')
-  const lookup =
-    /^(?:(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/\S+|(?:https?:\/\/openalex\.org\/)?W\d+)$/i
-  if (lookup.test(q)) return [{ method: 'lexical', query: q }]
-  if (/^(?:"[^"]+"|„[^“]+“|“[^”]+”)$/u.test(q)) {
-    if (terms(q).length > 16) throw Error('Bitte beschränke die genaue Wortfolge auf 16 Wörter.')
-    return [{ method: 'lexical', query: q }]
-  }
+  const keys = catalogIdentifiers(q)
+  if (keys.length > 3) throw Error('Bitte suche nach höchstens drei Publikationskennungen auf einmal.')
+  if (keys.length) return keys.map((query) => ({ method: 'lexical', query }))
+  const phrases = [...new Set(quotedPhrases(q))]
+  if (phrases.length > 3) throw Error('Bitte verwende höchstens drei wörtliche Suchanfragen.')
+  if (phrases.some((phrase) => terms(phrase).length > 16))
+    throw Error('Bitte beschränke die genaue Wortfolge auf 16 Wörter.')
+  const plan: Planned[] = phrases.map((query) => ({ method: 'lexical', query }))
+  if (phrases[0] === q) return plan
   const keywords = [...new Set(terms(q).filter((t) => t.length > 1 && !common.has(t)))].slice(0, 16)
-  if (!keywords.length) throw Error('Bitte ergänze ein Stichwort oder den Titel einer Arbeit.')
+  if (!keywords.length) {
+    if (plan.length) return plan
+    throw Error('Bitte ergänze ein Stichwort oder den Titel einer Arbeit.')
+  }
   const aliases = topics
     .filter(([pattern]) => pattern.test(q))
     .slice(0, 3)
     .map(([, value]) => value)
-  const plan: Planned[] = []
   function add(method: Planned['method'], query: string) {
     if (
       !query ||
@@ -158,7 +163,9 @@ export function selectPapers(groups: HitList[], question = '') {
       row.score *= 2
     }
   }
-  rows.sort((a, b) => b.score - a.score)
+  const quoted = new Set(quotedPhrases(question).map(titleWords).filter(Boolean))
+  const complete = (paper: Paper) => Number(quoted.size > 0 && quoted.has(titleWords(paper.title)))
+  rows.sort((a, b) => complete(b.paper) - complete(a.paper) || b.score - a.score)
   return { candidates: rows.length, papers: rows.slice(0, 6).map((row) => row.paper) }
 }
 

@@ -121,6 +121,30 @@ The API base includes two records with a withdrawal notice in the title despite 
 
 The review also found 1,056 venue strings that repeated the same name around ` - `. The client collapses exact repeats, normalizes Unicode and whitespace for display and warns about replacement characters. It preserves publication identifiers, makes no guesses about names or initials and leaves the original JSONL untouched. In a separate round-trip check, all 2,278 percent-encoded DOI resolver links in the extended export returned their original work ID from the local search endpoint. This check covers identifier handling. External landing pages can still move or fail.
 
+### Identifier quality
+
+A local [round-trip audit](../frontend/evals/identifiers.test.ts) passed
+every OpenAlex work ID through a German question. It also checked each
+usable DOI as a bare identifier in a sentence and as a resolver URL
+with a query string. All 603,095 work IDs and 538,096 accepted DOIs
+round-tripped. These are parser checks. They do not contact publishers.
+
+Of 538,120 nonempty DOI fields, 20 contained link markup or an embedded
+resolver, three contained control characters, and one contained a
+backslash. The [display and export layer](../frontend/lib/publication.ts)
+keeps the work, flags the problem and uses the OpenAlex URL. It never
+guesses the intended DOI. The source counts above include these 24
+nonempty fields. In particular, angle brackets can occur in real
+historical identifiers and are insufficient grounds for rejection.
+
+Run the extended audit from the repository root with the local export in
+place. The normal frontend tests exercise the sample without this flag.
+
+```bash
+cd frontend
+AUDIT_IDENTIFIERS=1 npx vitest run evals/identifiers.test.ts
+```
+
 ## Selection and limitations
 
 The importer sorts each query by descending citation count and filters out works marked as retracted. Each page contains up to 200 records. For each of the 26 OpenAlex primary fields (IDs 11 through 36), the importer requests articles, books, reviews and preprints in three publication windows.

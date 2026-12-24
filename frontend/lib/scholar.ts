@@ -1,3 +1,4 @@
+import { bareDoi } from './doi'
 import { cleanMetadata } from './publication'
 
 export type Paper = {
@@ -7,6 +8,7 @@ export type Paper = {
   year: number
   venue: string
   doi: string
+  doiWarning?: true
   url: string
   citations: number | null
   field: string
@@ -185,21 +187,6 @@ function firstText(values: unknown) {
   return Array.isArray(values) ? values.map(plainText).find(Boolean) || '' : ''
 }
 
-function bareDoi(value: unknown) {
-  if (typeof value !== 'string') return ''
-  let doi = value.trim().replace(/^doi:\s*/i, '')
-  const resolver = /^https?:\/\/(?:dx\.)?doi\.org\//i
-  if (resolver.test(doi)) {
-    try {
-      doi = decodeURIComponent(doi.replace(resolver, ''))
-    } catch {
-      return ''
-    }
-  }
-  if (!/^10\.\d{4,9}\/[^\s\\\p{Cc}\p{Cs}]+$/u.test(doi)) return ''
-  return doi.split('/').some((part) => part === '.' || part === '..') ? '' : doi
-}
-
 function doiUrl(doi: string) {
   // Encode the path segment by segment so #, ? and % remain part of the DOI.
   return 'https://doi.org/' + doi.split('/').map(encodeURIComponent).join('/')
@@ -281,6 +268,9 @@ function referenceUrl(p: Paper, doi: string) {
   try {
     const url = new URL(p.url)
     if (url.protocol !== 'https:' || url.username || url.password) return ''
+    if (p.doi && /^(?:dx\.)?doi\.org$/i.test(url.hostname)) {
+      return /^W\d+$/.test(p.id) ? 'https://openalex.org/' + p.id : ''
+    }
     return url.href.replace(/[{}\\]/g, encodeURIComponent)
   } catch {
     return ''
