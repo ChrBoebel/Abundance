@@ -58,7 +58,9 @@ describe('publication notices', () => {
 
   it('links only to an encoded DOI', () => {
     const url = (value: unknown) => noticeFromUnknown({ ...retracted, url: value })?.url
-    expect(url('https://doi.org/10.1234/a#b?c<d>')).toBe('https://doi.org/10.1234/a%23b%3Fc%3Cd%3E')
+    expect(url('https://doi.org/10.1234/a%23b%3Fc<d>')).toBe('https://doi.org/10.1234/a%23b%3Fc%3Cd%3E')
+    expect(url('https://doi.org/10.1234/a#b?c<d>')).toBe('https://doi.org/10.1234/a')
+    expect(url('https://doi.org/10.1234/a%23b?utm_source=feed')).toBe('https://doi.org/10.1234/a%23b')
     for (const value of [
       'http://doi.org/10.1234/a',
       'https://doi.org.example.org/10.1234/a',

@@ -51,7 +51,8 @@ def _doi(q: str) -> str | None:
     if prefix := _DOI_PREFIX.match(q):
         q = q[prefix.end() :]
         if prefix["resolver"]:
-            q = unquote(q)
+            # Cut before decoding. An encoded "?" or "#" is part of the name.
+            q = unquote(re.split(r"[?#]", q, maxsplit=1)[0])
     return q.lower() if _DOI.fullmatch(q) else None
 
 

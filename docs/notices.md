@@ -75,6 +75,14 @@ The other seven lacked a distinct notice DOI in this export. The API can
 draw on the same Retraction Watch records, so this checks identifier
 consistency and cannot independently establish the status of each paper.
 
+We also replayed all 121 matching DOIs against the local Atlas search API.
+Each bare DOI, `doi:` value, resolver link with a query and fragment, and
+`dx.doi.org` link with an encoded slash returned the same work with the
+expected status. All 484 lookups agreed. For resolver links, the API removes
+the query and fragment before decoding the path once. The
+[regression tests](../backend/tests/test_scholar.py) distinguish a literal
+`#` in a DOI name from a link fragment.
+
 Crossref [lists the Retraction Watch database as CC0](https://www.crossref.org/documentation/retrieve-metadata/rest-api/rest-api-metadata-license-information/).
 Data credit goes to the [Retraction Watch Database](https://retractiondatabase.org/),
 Center for Scientific Integrity, New York, ISSN 2692-4579, accessed 24 December 2026.

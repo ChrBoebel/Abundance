@@ -7,7 +7,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from abundance_research.scholar import Scholar, ScholarCatalog, scholar_router
+from abundance_research.scholar import (
+    Scholar,
+    ScholarCatalog,
+    is_identifier,
+    scholar_router,
+)
 from abundance_research.scholar_eval import metrics
 from abundance_research.scholar_index import build, find_prepared, generation
 from abundance_research.scholar_vectors import Vectors
@@ -107,6 +112,46 @@ def test_identifiers_bm25_and_unsupported_syntax(client):
         assert client.get(SEARCH, params={"q": query}).json()["total"] == 0
     lexical = client.get(SEARCH, params={"q": "folding", "method": "lexical"}).json()
     assert lexical["total"] == 2
+
+
+def test_doi_links_ignore_only_a_raw_query_and_fragment(client, tmp_path):
+    dois = ["10.1000/test.1", "10.1000/a?b", "10.1000/a#b", "10.1000/a%23b"]
+    papers = [
+        {**paper, "doi": doi, "url": "https://doi.org/" + quote(doi)}
+        for paper, doi in zip(PAPERS, dois, strict=True)
+    ]
+    (tmp_path / "sample.jsonl").write_text("\n".join(map(json.dumps, papers)))
+
+    def found(query):
+        response = client.get(SEARCH, params={"q": query})
+        assert response.status_code == 200, query
+        return [paper["doi"] for paper in response.json()["items"]]
+
+    for paper in papers:
+        for suffix in [
+            "",
+            "?utm_source=abc#reference",
+            "#reference",
+            "?",
+            "?doi=10.1000/test.2",
+        ]:
+            assert found(paper["url"] + suffix) == [paper["doi"]]
+        assert found(paper["doi"]) == found("doi:" + paper["doi"]) == [paper["doi"]]
+    for query in [
+        "10.1000/test.1?utm_source=abc",
+        "doi:10.1000/test.1#reference",
+        "https://doi.org/10.1000/test.1%3Futm_source=abc",
+        "https://doi.org/10.1000/test.1%23reference",
+        "https://doi.org/10.1000/a%253Fb",
+    ]:
+        assert is_identifier(query)
+        assert found(query) == []
+    for query in [
+        "https://doi.org/?doi=10.1000/test.1",
+        "https://doi.org/#10.1000/test.1",
+        "https://doi.org/%3F10.1000/test.1",
+    ]:
+        assert not is_identifier(query)
 
 
 def test_doi_urls_decode_once_and_count_as_one_identifier(client, tmp_path):

@@ -4,7 +4,8 @@ export function bareDoi(value: unknown) {
   const resolver = /^https?:\/\/(?:dx\.)?doi\.org\//i
   if (resolver.test(doi)) {
     try {
-      doi = decodeURIComponent(doi.replace(resolver, ''))
+      // Cut before decoding. An encoded "?" or "#" is part of the name.
+      doi = decodeURIComponent(doi.replace(resolver, '').split(/[?#]/, 1)[0])
     } catch {
       return ''
     }

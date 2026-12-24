@@ -10,6 +10,7 @@ import {
   search,
   type Paper,
 } from './scholar'
+import { bareDoi, doiUrl } from './doi'
 import sample from './sample.json'
 
 describe('scholarly records', () => {
@@ -111,6 +112,29 @@ describe('reference exports', () => {
     )
     expect(bibliography([], 'ris')).toBe('')
     expect(bibliography([], 'bib')).toBe('')
+  })
+
+  it('ignores only a raw query and fragment of a DOI link', () => {
+    for (const doi of ['10.1234/climat_2', '10.1234/a?b', '10.1234/a#b', '10.1234/a%23b']) {
+      for (const suffix of ['', '?utm_source=abc#reference', '#reference', '?', '?r=100%']) {
+        expect(bareDoi(doiUrl(doi) + suffix)).toBe(doi)
+      }
+      expect(bareDoi(doi)).toBe(doi)
+      expect(bareDoi(`doi:${doi}`)).toBe(doi)
+    }
+    for (const [value, doi] of [
+      ['10.1234/a?utm_source=abc#reference', '10.1234/a?utm_source=abc#reference'],
+      ['doi:10.1234/a#reference', '10.1234/a#reference'],
+      ['https://doi.org/10.1234/a%3Futm_source=abc', '10.1234/a?utm_source=abc'],
+      ['https://doi.org/10.1234/a%253Fb', '10.1234/a%3Fb'],
+      ['https://doi.org/?doi=10.1234/a', ''],
+      ['https://doi.org/#10.1234/a', ''],
+      ['https://doi.org/%3F10.1234/a', ''],
+    ]) {
+      expect(bareDoi(value)).toBe(doi)
+    }
+    const link = { ...work, doi: 'https://doi.org/10.1234/Climat_2?utm_source=abc#reference' }
+    expect(paperKey(link)).toBe(paperKey(work))
   })
 
   it('uses a single canonical DOI link and respects terminal punctuation in citations', () => {
