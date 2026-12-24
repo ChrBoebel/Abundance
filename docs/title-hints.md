@@ -24,6 +24,45 @@ second to ninth. The control interval spans zero, so the incremental benefit
 of neighbors remains uncertain. These hints come directly from titles.
 The results describe known-item lookup and say little about exploratory search.
 
+## Run the search on a fresh checkout
+
+With the [backend dependencies](../backend/README.md#local-catalog) installed,
+run this from the repository root. The [catalog test](../backend/evals/catalog_retrieval.py)
+builds the production search index from the bundled
+[26,000 works](dataset.md#compact-offline-catalog) and runs 1,560 searches
+offline. It needs no API keys, model downloads or extended export.
+
+```bash
+cd backend
+python -m evals.catalog_retrieval --check
+```
+
+The [title-hints-v1 protocol](search.md#finding-a-known-work-from-three-title-words)
+selected ten targets for each of 26 fields and three periods from 21,543
+eligible works. Both rankers received the same 780 three-word queries.
+The targets differ from the extended test above, so differences between
+the two tables cannot isolate the effect of catalog size.
+
+| Method | First | Top five | MRR@10 |
+| --- | ---: | ---: | ---: |
+| Lexical (BM25) | 680 | 766 | 0.9231 |
+| Hybrid | 717 | 775 | 0.9533 |
+
+Add `--details` to see every target, query, rank and first result. For
+example, both methods missed the review on quality control in the food
+industry (`W4414862208`) for `machine learning review`. The three words
+omitted the application area.
+
+`--check` requires at least 650 first results for BM25, 700 for hybrid
+and 750 top-five results for each. These thresholds allow some numerical
+variation while catching a large regression. The command also verifies
+the archive fingerprint and the balanced target counts. Review the
+fingerprint and thresholds when updating the catalog.
+
+On the development host the command took 12.6 seconds with an empty
+index cache and 7.2 seconds with the index cached. Both runs produced
+identical JSON. Timings depend on the machine and library versions.
+
 ## Replay the arithmetic offline
 
 From the repository root with the [backend environment](../backend/README.md#local-catalog)

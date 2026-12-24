@@ -110,6 +110,7 @@ def backend_checks(root: Path, env: dict[str, str]) -> None:
         "evals.title_hints",
     ):
         check("-m", module, quiet=True)
+    check("-m", "evals.catalog_retrieval", "--check")
     for name in (
         "eval_harness",
         "assessment_eval_harness",

@@ -47,6 +47,21 @@ Large datasets, trained indexes and model weights stay outside Git.
 
 ## Engineering evidence
 
+**Reproduce a search benchmark on a fresh checkout.** With the [Python
+dependencies installed](backend/README.md#local-catalog), run the following
+without credentials or a separate dataset download.
+
+```bash
+cd backend
+python -m evals.catalog_retrieval --check
+```
+
+Both rankers search the bundled 26,000 works using three words from each
+target title. In this [balanced lookup test](docs/title-hints.md#run-the-search-on-a-fresh-checkout),
+hybrid search ranked 717 of 780 targets first and BM25 ranked 680 first.
+The larger collection below uses a different set of targets. For
+open-ended questions, the citation and relevance tests are more informative.
+
 | Question | Implementation and result |
 | --- | --- |
 | Can a reader find a paper from three title words? | [Weighted BM25, latent semantic analysis, rank fusion and title reranking](docs/search.md#extended-corpus) placed **684 of 780** targets first, versus **634** for BM25 alone. The [no-neighbors control](docs/title-hints.md) found 682. Most of the gain came from reranking. |
@@ -263,7 +278,8 @@ stay out of the export. Dependency installation, fonts and audits need
 network access. No research credentials or paid searches are involved.
 
 The full run creates a temporary PostgreSQL cluster on a private Unix socket,
-rebuilds the browser fixtures, checks the production site in Chrome at desktop
+executes 1,560 ranked searches on the bundled catalog, rebuilds the browser
+fixtures, checks the production site in Chrome at desktop
 and phone widths and exercises login and streaming with a local fixture.
 It then starts the installed Python package and standalone Next.js build as
 two processes. It also checks the Compose configuration when Docker is
