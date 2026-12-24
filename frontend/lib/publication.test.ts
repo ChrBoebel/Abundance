@@ -19,10 +19,26 @@ it('normalizes display text while preserving the original citation identifier an
 })
 
 it('flags apparent withdrawal headings and irreversible corruption for original-source review', () => {
-  for (const title of ['WITHDRAWN', 'Withdrawn - Study', 'Retracted: Research paper']) {
+  for (const title of [
+    'WITHDRAWN',
+    'Withdrawn - Study',
+    'Retracted: Research paper',
+    'Article RETRACTED due to manipulation',
+    'article retracted: Title',
+    '[RETRACTED] Study',
+    'Notice of Retraction: Study',
+    '5PSQ-031 Abstract withdrawn',
+    '2SPD-005 Abstract withdrawn',
+  ]) {
     expect(withdrawn({ ...sample[0], title })).toBe(true)
   }
-  expect(withdrawn({ ...sample[0], title: 'Retracted publications in science' })).toBe(false)
+  for (const title of [
+    'Retracted publications in science',
+    'Debendox withdrawn',
+    'Influence of retracted misinformation',
+  ]) {
+    expect(withdrawn({ ...sample[0], title })).toBe(false)
+  }
   expect(publicationWarning({ ...sample[0], authors: ['A\uFFFDB'] })).toContain('Zeichen')
 })
 

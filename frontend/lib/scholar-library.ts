@@ -32,6 +32,7 @@ export function isSavedPaper(item: unknown): item is Paper {
     (p.openAccess === null || typeof p.openAccess === 'boolean') &&
     strings(p.authors) &&
     strings(p.keywords) &&
+    (p.links === undefined || strings(p.links)) &&
     strings(p.references)
   )
 }

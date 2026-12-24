@@ -193,7 +193,7 @@ export function selectPapers(groups: HitList[], question = '') {
 }
 
 export function traceLinks(papers: Paper[], details: Detail[]): DeepTrail[] {
-  const selected = new Set(papers.map((p) => p.id))
+  const selected = new Map(papers.map((p) => [p.id, p]))
   const edges = new Map<string, DeepTrail>()
   function add(from: Paper, to: Paper) {
     if (
@@ -210,9 +210,20 @@ export function traceLinks(papers: Paper[], details: Detail[]): DeepTrail[] {
     const key = from.id + ':' + to.id
     if (!edges.has(key)) edges.set(key, { from: cleanMetadata(from), to: cleanMetadata(to) })
   }
+  function connectSelected(source: Paper, references?: string[]) {
+    if (!Array.isArray(references)) return
+    for (const id of references) {
+      const target = selected.get(id)
+      if (target) add(source, target)
+    }
+  }
+  for (const paper of papers) connectSelected(paper, paper.links)
   for (const detail of details) {
-    const seed = papers.find((p) => p.id === detail.paper.id)
+    const seed = selected.get(detail.paper.id)
     if (!seed) continue
+    // Both neighbor lists stop at 40. The detail's original reference
+    // IDs can still confirm a direct link between selected publications.
+    connectSelected(seed, detail.paper.references)
     for (const ref of detail.references) add(seed, ref)
     for (const work of detail.citedBy) add(work, seed)
   }
@@ -371,6 +382,10 @@ export async function researchCatalog(
   const links = traceLinks(papers, details)
   if (details.length < seeds.length)
     limitations.push('Das Zitationsnetz konnte nur teilweise geladen werden.')
+  if (links.some(({ from, to }) => from.year > 0 && to.year > from.year))
+    limitations.push(
+      'Mindestens eine zitierte Arbeit hat im Katalog ein späteres Erscheinungsjahr als die zitierende Arbeit. Prüfe die Ausgaben und Datumsangaben im Original.',
+    )
   limitations.push(
     links.length
       ? 'Eine Zitation belegt einen Verweis. Sie lässt offen, ob die Autoren eine Aussage stützen oder ihr widersprechen.'

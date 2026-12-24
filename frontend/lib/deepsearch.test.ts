@@ -143,9 +143,43 @@ describe('DeepSearch planning and ranking', () => {
       ),
     ).toEqual([{ from: b, to: a }])
   })
+  it('recovers a selected pair even when both sets of forty neighbors miss their edge', () => {
+    const seed = { ...a, references: [a.id, b.id, b.id, 'W123456'] }
+    const neighbors = Array.from({ length: 40 }, (_, i) => paper(i + 100))
+    const details = [
+      { paper: seed, references: neighbors, citedBy: [], related: [c] },
+      { paper: b, references: [], citedBy: neighbors, related: [] },
+    ]
+    const links = traceLinks([a, b, c], details)
+    expect(links[0]).toEqual({ from: a, to: b })
+    expect(links.filter((edge) => edge.from.id === a.id && edge.to.id === b.id)).toHaveLength(1)
+    expect(links.length).toBeLessThanOrEqual(4)
+    expect(links.some((edge) => edge.to.id === c.id)).toBe(false)
+  })
+  it('can confirm a page citation without requesting details for every selected paper', () => {
+    const from = { ...d, links: [b.id, d.id, b.id, 'W77'] }
+    expect(traceLinks([a, b, c, from], [])).toEqual([{ from, to: b }])
+    expect(traceLinks([from, { ...b, title: '[RETRACTED] Study' }], [])).toEqual([])
+  })
 })
 
 describe('catalog workflow', () => {
+  it('retains the recorded direction and flags a citation to a later publication year', async () => {
+    const api = source()
+    const data = await researchCatalog('W10001 W10002', signal, vi.fn(), {
+      ...api,
+      detail: async (p) => ({
+        paper: p.id === a.id ? { ...p, references: [b.id] } : p,
+        references: [],
+        citedBy: [],
+        related: [],
+      }),
+    })
+    expect(data.links).toEqual([{ from: a, to: b }])
+    expect(readingMarkdown(data)).toContain('späteres Erscheinungsjahr')
+    const ordinary = await researchCatalog('W10001 W10002', signal, vi.fn(), api)
+    expect(readingMarkdown(ordinary)).not.toContain('späteres Erscheinungsjahr')
+  })
   it('executes at most three searches and three graph queries, preserving separate denominators', async () => {
     const api = source()
     const retrieve = vi.fn(api.retrieve)

@@ -13,6 +13,7 @@ export type Paper = {
   citations: number | null
   field: string
   references: string[]
+  links?: string[] // outgoing reference IDs within the current result page only
   openAccess: boolean | null
   source: string
   keywords: string[]
@@ -230,12 +231,13 @@ function fromCrossref(record: CrossrefWork): Citable | null {
   }
   return cleanMetadata(work)
 }
-export async function search(query: Query, offset: number, signal: AbortSignal): Promise<Result> {
+export async function search(query: Query, offset: number, signal: AbortSignal, limit = perPage): Promise<Result> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw Error('Bitte wähle 1 bis 50 Treffer.')
   const options = { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) }
   if (query.method === 'crossref') {
     const p = new URLSearchParams({
       'query.bibliographic': query.q,
-      rows: String(perPage),
+      rows: String(limit),
       offset: String(offset),
       select: 'DOI,title,author,published,container-title,is-referenced-by-count',
     })
@@ -254,7 +256,7 @@ export async function search(query: Query, offset: number, signal: AbortSignal):
     }
   }
   const p = params(query)
-  p.set('limit', String(perPage))
+  p.set('limit', String(limit))
   p.set('offset', String(offset))
   const result = await fetch('/api/scholar?' + p, options)
   if (!result.ok) throw Error('Bitte prüfe deine Suchbegriffe und Filter.')

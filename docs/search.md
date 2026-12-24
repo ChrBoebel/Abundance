@@ -54,11 +54,19 @@ The response includes the current page in `items`, the filtered match count in `
 
 `GET /api/v1/scholar/paper?id=W2626778328`
 
-Pass a local work ID of up to 80 characters. An unknown ID returns HTTP 404. The response includes the original `paper`, complete local edge counts (`referenceCount` and `citedByCount`), up to 40 locally resolved `references` and 40 locally resolved `citedBy` works, ordered by global citation count. The original paper retains all reference IDs, including those outside the collection. The `related` array contains up to 10 other works with cosine similarity of at least 0.5. Similarity indicates topical proximity and does not imply a citation.
+Pass a local work ID of up to 80 characters. An unknown ID returns HTTP 404. The response includes the original `paper`, complete local edge counts (`referenceCount` and `citedByCount`), up to 40 locally resolved `references` and 40 locally resolved `citedBy` works, ordered by global citation count. The source paper retains the IDs present in its export. The extended export includes IDs outside the index. The compact catalog includes only local references. The `related` array contains up to 10 other works with cosine similarity of at least 0.5. Similarity indicates topical proximity and does not imply a citation.
 
 `GET /api/v1/scholar/stats`
 
 Returns the exact index size, counts with a DOI or open-access flag, locally resolved edge count, per-field and per-year histograms, `semanticAvailable` and `translationAvailable`. The Next.js route `/api/scholar?stats=1` exposes the same data. The BFF strips long reference lists from neighboring papers and result rows, preserving them on the selected graph record.
+
+The browser endpoint `/api/scholar?sort=citations&limit=36` supports 1–50
+results per page and defaults to 12. Each result's `links` lists only IDs
+on this page that it cites. Self links, repeated references and links off
+the page are omitted. An empty list says nothing about references elsewhere.
+The [same projection](../frontend/lib/catalog-links.ts) runs on the sample.
+The [local integration test](../scripts/ci.py) checks every edge on this
+page against the unabridged records returned by the Python service.
 
 ## Identifiers and phrases
 

@@ -244,6 +244,19 @@ def smoke(root: Path, env: dict[str, str]) -> None:
                 result["items"][0]["doi"],
             ) != ("hybrid", 1, "10.1038/nature14539"):
                 raise SystemExit("DOI lookup did not reach the packaged index.")
+            params = "?sort=citations&limit=36"
+            original = ready(upstream + "/api/v1/scholar/search" + params)["items"]
+            page = ready(base + "/api/scholar" + params)["items"]
+            ids = {work["id"] for work in original}
+            expected = {
+                work["id"]: [ref for ref in work["references"] if ref in ids]
+                for work in original
+            }
+            if len(page) != 36 or not any(expected.values()):
+                raise SystemExit("Expected a complete page with real citations.")
+            for item in page:
+                if item["references"] or item["links"] != expected[item["id"]]:
+                    raise SystemExit("Page edges must match the packaged index.")
             try:
                 with urlopen(base + "/api/research-runs", timeout=5):
                     raise SystemExit("Workspace unexpectedly allowed anonymous access.")

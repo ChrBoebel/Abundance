@@ -117,7 +117,14 @@ for exact counts and denominators.
 
 ### Source metadata review
 
-The API base includes two records with a withdrawal notice in the title despite the upstream retraction filter, [W2165249494](https://openalex.org/W2165249494) and [W2106549103](https://openalex.org/W2106549103). They remain accessible for bibliographic lookup. The [web client](../frontend/lib/publication.ts) displays an explicit warning about apparent withdrawals and skips them in homepage recommendations and similar titles. The title test cannot identify every withdrawn publication. Always check the publisher.
+The extended export includes nine explicit withdrawal or retraction markers
+in titles despite upstream filtering. These include two titles starting with
+“WITHDRAWN”, two withdrawn abstracts, two notices of retraction and three
+other retraction headings. The [web client](../frontend/lib/publication.ts)
+warns readers and omits these records from recommendations and reading
+lists. The original metadata stays available for lookup. A notice of
+retraction can itself be a valid bibliographic record. The title check
+cannot establish the current status of an article. Check the publisher.
 
 The review also found 1,056 venue strings that repeated the same name around ` - `. The client collapses exact repeats, normalizes Unicode and whitespace for display and warns about replacement characters. It preserves publication identifiers, makes no guesses about names or initials and leaves the original JSONL untouched. In a separate round-trip check, all 2,278 percent-encoded DOI resolver links in the extended export returned their original work ID from the local search endpoint. This check covers identifier handling. External landing pages can still move or fail.
 

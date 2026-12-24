@@ -1,6 +1,7 @@
 import { catalogIdentifiers, quotedPhrases, titleWords } from '@/lib/catalog-query'
+import { withPageLinks } from '@/lib/catalog-links'
 import { backendRequest } from '@/lib/backend'
-import { type CatalogStats, type Paper, readQuery } from '@/lib/scholar'
+import { type CatalogStats, type Paper, perPage, readQuery } from '@/lib/scholar'
 import sample from '@/lib/sample.json'
 import { previewMatcher } from '@/lib/scholar-preview'
 
@@ -38,9 +39,12 @@ export async function GET(request: Request) {
   }
   if (translate !== null && (translate !== 'de-en' || query.method !== 'semantic' || id || stats))
     return new Response(null, { status: 400 })
-  const limit = 12
+  const limit = Number(p.get('limit') ?? perPage)
   const offset = Number(p.get('offset') || 0)
   if (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 50 ||
     !Number.isInteger(offset) ||
     offset < 0 ||
     offset > 10000 ||
@@ -70,9 +74,9 @@ export async function GET(request: Request) {
     )
     if (upstream.ok) {
       const payload = await upstream.json()
-      // Outgoing IDs are only needed on the source record of the graph.
-      // Omitting the long arrays keeps saved papers and result pages small.
-      for (const group of ['items', 'references', 'related', 'citedBy']) {
+      // Only a detail's source record needs its full list of reference IDs.
+      if (Array.isArray(payload.items)) payload.items = withPageLinks(payload.items)
+      for (const group of ['references', 'related', 'citedBy']) {
         if (Array.isArray(payload[group])) {
           for (const paper of payload[group]) paper.references = []
         }
@@ -121,7 +125,7 @@ export async function GET(request: Request) {
     return byCitations(a, b)
   })
   return Response.json({
-    items: matches.slice(offset, offset + limit),
+    items: withPageLinks(matches.slice(offset, offset + limit)),
     size: works.length,
     total: matches.length,
     fields,

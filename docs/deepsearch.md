@@ -33,7 +33,9 @@ is separate and needs an explicit submission before it calls paid providers.
    topic. Return at most six starting points. The weight is a retrieval
    heuristic, never a confidence score.
 3. **Trace actual links.** Fetch citation details for the first three works.
-   Prefer links within the list. For nearby works use shared title words
+   Combine same-page citation IDs with each seed's reference IDs, then
+   inspect up to 40 resolved neighbors per direction. Prefer links within
+   the list. For nearby works use shared title words
    and field as tie breakers among actual references and citing works.
    Keep up to four directed edges. A similar title alone cannot create a
    citation. The [local graph has gaps](field-coverage.md).
@@ -43,6 +45,22 @@ is separate and needs an explicit submission before it calls paid providers.
    aborts in-flight requests and suppresses further batches. Markdown
    contains the queries and directed links. RIS and BibTeX include distinct
    list and graph works.
+
+### When a link looks wrong or goes missing
+
+The [survey](https://openalex.org/W4405114800) cites
+[Megatron-LM](https://openalex.org/W2973727699) in the catalog.
+Neither end of this link appears among the other work's 40 most cited
+neighbors. Searching for `W4405114800 W2973727699` now recovers it from
+the survey's reference IDs without another network request. Two works
+can still be disconnected in the reading list if they never occur on
+the same page and neither receives a detail lookup.
+
+OpenAlex also records a link from [a 1977 work](https://openalex.org/W2164777277)
+to [a 2019 work](https://openalex.org/W2970684805). DeepSearch retains the
+recorded direction and flags a later year on any displayed target.
+Publication dates may refer to different editions. A date discrepancy
+alone cannot tell us whether the link is incorrect.
 
 ## Can a question point to a specific paper?
 

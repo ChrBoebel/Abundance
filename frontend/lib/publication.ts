@@ -45,7 +45,13 @@ export function publicationQuestion({ title, year, doi }: Pick<Paper, 'title' | 
 }
 
 export function withdrawn(paper: Paper) {
-  return /^(?:withdrawn|retracted)(?:\s*[:\-–—]|\s*$)/iu.test(paper.title.trim())
+  const title = clean(paper.title)
+  return (
+    /^(?:withdrawn|retracted|notice of retraction)(?:\s*[:\-–—]|$)/iu.test(title) ||
+    /^\[(?:retracted|withdrawn)\]/iu.test(title) ||
+    /^article retracted(?:\s*:| due to\b|$)/iu.test(title) ||
+    /^(?:[a-z0-9]+-\d+ )?abstract withdrawn$/iu.test(title)
+  )
 }
 
 export function publicationWarning(paper: Paper) {
