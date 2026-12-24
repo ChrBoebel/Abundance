@@ -59,6 +59,24 @@ function requestError(response: Response) {
   }
 }
 
+function retrievalNotice(health: { retrieval_mode?: unknown; corpus_kind?: unknown } | null) {
+  const corpus =
+    health?.corpus_kind === 'sample'
+      ? 'einer kuratierten Auswahl von Studiennotizen'
+      : health?.corpus_kind === 'configured'
+        ? 'einem eigenen Belegbestand'
+        : ''
+  let origin = ''
+  if (health?.retrieval_mode === 'web') origin = 'Abundance sucht mit Tavily im Web.'
+  if (health?.retrieval_mode === 'local' && corpus)
+    origin = `Abundance sucht Belege lokal in ${corpus} (RAG). Die Websuche ist aus.`
+  if (health?.retrieval_mode === 'hybrid' && corpus)
+    origin = `Abundance sucht Belege in ${corpus} (RAG) und mit Tavily im Web.`
+  return origin
+    ? `${origin} Beim Start gehen deine Frage und Quellenauszüge an kostenpflichtige KI-Modelle über OpenRouter.`
+    : 'Eine Recherche kann Kosten bei externen Diensten verursachen.'
+}
+
 export default function ResearchWorkspace() {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
@@ -74,6 +92,7 @@ export default function ResearchWorkspace() {
   const [selectedModel, setSelectedModel] = useState<string>(DEFAULT_MODEL)
   const [selectedMode, setSelectedMode] = useState<ResearchMode>('balanced')
   const [backendConnected, setBackendConnected] = useState<boolean | null>(null)
+  const [notice, setNotice] = useState(() => retrievalNotice(null))
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [compact, setCompact] = useState(false)
   const [historyEntries, setHistoryEntries] = useState<ResearchArchiveEntry[]>([])
@@ -148,9 +167,13 @@ export default function ResearchWorkspace() {
       try {
         const response = await fetch('/api/health', { cache: 'no-store' })
         const health = await response.json()
-        if (active) setBackendConnected(health.backend === 'healthy')
+        if (!active) return
+        setBackendConnected(health.backend === 'healthy')
+        setNotice(retrievalNotice(health))
       } catch {
-        if (active) setBackendConnected(false)
+        if (!active) return
+        setBackendConnected(false)
+        setNotice(retrievalNotice(null))
       }
     }
     void checkBackend()
@@ -463,6 +486,7 @@ export default function ResearchWorkspace() {
                   Neue Recherche
                 </div>
                 <h1 className="workspaceTitle">Was möchtest du prüfen?</h1>
+                <p className="mb-5 text-sm">{notice}</p>
                 <InquiryComposer question={question} onChange={setQuestion} onSubmit={handleSendMessage} />
               </div>
             )}

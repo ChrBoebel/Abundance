@@ -20,6 +20,15 @@ export interface SearchUnit {
   failed?: boolean
 }
 
+/** Location in the retrieval corpus. Offsets do not refer to the original publication. */
+export interface EvidencePassage {
+  text_basis: 'abstract' | 'paraphrase'
+  document_id: string
+  /** Unicode code point positions with an exclusive end. */
+  start: number
+  end: number
+}
+
 export interface Source {
   id?: string
   title: string
@@ -28,6 +37,7 @@ export interface Source {
   source_kind?: 'primary' | 'secondary' | 'academic' | 'news' | 'other'
   is_primary?: boolean
   published_at?: string | null
+  passage?: EvidencePassage
 }
 
 export interface DiscoveredEvidence {
@@ -38,6 +48,7 @@ export interface DiscoveredEvidence {
   source_kind: 'primary' | 'secondary' | 'academic' | 'news' | 'other'
   is_primary: boolean
   published_at?: string | null
+  passage?: EvidencePassage
 }
 
 export interface ResearchEventData {

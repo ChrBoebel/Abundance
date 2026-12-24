@@ -3,6 +3,14 @@ import { NextResponse } from 'next/server'
 
 const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://127.0.0.1:8000'
 
+// Forward known values only. Corpus paths and other settings stay on the server.
+function retrieval({ retrieval_mode: mode, corpus_kind: corpus }: Record<string, unknown>) {
+  if (mode === 'web') return { retrieval_mode: mode }
+  if ((mode === 'local' || mode === 'hybrid') && (corpus === 'sample' || corpus === 'configured'))
+    return { retrieval_mode: mode, corpus_kind: corpus }
+  return {}
+}
+
 export async function GET() {
   // Only an explicitly catalog-only installation should probe the public index.
   // Never substitute the bundled sample for a failed dependency in monitoring.
@@ -23,7 +31,9 @@ export async function GET() {
       status: 'healthy',
       frontend: 'healthy',
       backend: 'healthy',
-      ...(catalog ? { service: 'catalog', works: backend.size } : { backendVersion: backend.version }),
+      ...(catalog
+        ? { service: 'catalog', works: backend.size }
+        : { backendVersion: backend.version, ...retrieval(backend) }),
       timestamp: new Date().toISOString(),
     })
   } catch {

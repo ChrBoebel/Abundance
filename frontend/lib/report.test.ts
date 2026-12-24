@@ -3,7 +3,7 @@ import { GET } from '../app/api/health/route'
 import { exampleFor, selection } from './examples'
 import { exampleReport } from './example-report'
 import { hiddenRunIds, storeHiddenRunIds } from './history'
-import { asMarkdown, groupEvidence } from './report'
+import { asMarkdown, groupEvidence, passageLabel } from './report'
 import { publicReportFromUnknown } from './research-records'
 
 afterEach(() => {
@@ -25,6 +25,20 @@ describe('structured reports', () => {
     expect(Object.values(groupEvidence(exampleReport, true)).flat()).toHaveLength(ids.size)
     expect(asMarkdown(exampleReport, true)).toContain('Beispielanalyse')
     expect(asMarkdown(exampleReport)).toContain(exampleReport.evidence[0].url)
+  })
+
+  it('labels corpus passages in Markdown without changing older reports', () => {
+    const [first, ...rest] = exampleReport.evidence
+    const passage = { text_basis: 'paraphrase', document_id: 'note-peng-2023', start: 0, end: 1104 } as const
+    expect(passageLabel({ passage })).toBe('Studiennotiz · note-peng-2023 · Zeichen 0–1104')
+    expect(passageLabel({ passage: { text_basis: 'abstract', document_id: 'W12', start: 300, end: 910 } })).toBe(
+      'Abstract · W12 · Zeichen 300–910',
+    )
+    expect(passageLabel(first)).toBe('')
+    const markdown = asMarkdown({ ...exampleReport, evidence: [{ ...first, passage }, ...rest] })
+    expect(markdown).toContain('> · Studiennotiz · note-peng-2023 · Zeichen 0–1104')
+    expect(markdown).toContain('nicht auf die Originalpublikation')
+    expect(asMarkdown(exampleReport)).not.toContain('Zeichenpositionen')
   })
 
   it('distinguishes real citation roles from search intent and counts each source once', () => {
@@ -68,6 +82,32 @@ describe('readiness projection', () => {
     vi.stubEnv('ABUNDANCE_CATALOG_ONLY', '0')
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'ready' })))
     expect(await (await GET()).json()).toMatchObject({ frontend: 'healthy', backend: 'healthy' })
+  })
+
+  it.each([
+    [{ retrieval_mode: 'web', corpus_kind: 'sample' }, { retrieval_mode: 'web' }],
+    [{ retrieval_mode: 'local', corpus_kind: 'sample' }, { retrieval_mode: 'local', corpus_kind: 'sample' }],
+    [{ retrieval_mode: 'hybrid', corpus_kind: 'configured' }, { retrieval_mode: 'hybrid', corpus_kind: 'configured' }],
+    [{ retrieval_mode: 'local', corpus_kind: '/private/corpus' }, {}],
+    [{ retrieval_mode: 'other' }, {}],
+  ])('forwards only known retrieval settings from %o', async (settings, expected) => {
+    vi.stubEnv('ABUNDANCE_CATALOG_ONLY', '0')
+    const body = { status: 'ready', version: '1', corpus_path: '/private/corpus', ...settings }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)))
+    expect(await (await GET()).json()).toEqual({
+      status: 'healthy',
+      frontend: 'healthy',
+      backend: 'healthy',
+      backendVersion: '1',
+      timestamp: expect.any(String),
+      ...expected,
+    })
+  })
+
+  it('omits retrieval settings in catalog-only mode', async () => {
+    vi.stubEnv('ABUNDANCE_CATALOG_ONLY', '1')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ size: 1, retrieval_mode: 'web' })))
+    expect(await (await GET()).json()).not.toHaveProperty('retrieval_mode')
   })
 
   it('rejects a successful HTTP response without readiness', async () => {

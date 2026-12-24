@@ -51,6 +51,46 @@ describe('research record adapters', () => {
     ).toEqual([])
   })
 
+  it('keeps only valid passage locations without corpus text', () => {
+    const passage = { text_basis: 'abstract', document_id: 'W123', start: 300, end: 910 }
+    const parse = (value: unknown) =>
+      publicReportFromUnknown({ ...report, evidence: [{ ...report.evidence[0], passage: value }] })!
+        .evidence[0]
+    expect(parse({ ...passage, text: 'private', path: '/corpus' }).passage).toEqual(passage)
+    expect(parse({ ...passage, start: 0, end: 8000 }).passage?.end).toBe(8000)
+    for (const change of [
+      { text_basis: 'fulltext' },
+      { document_id: '../corpus' },
+      { document_id: 'W1\n' },
+      { document_id: '' },
+      { start: -1 },
+      { start: 910 },
+      { start: 1.5 },
+      { start: '300' },
+      { end: 8001 },
+    ]) {
+      const source = parse({ ...passage, ...change })
+      expect(source.id).toBe('ev-1')
+      expect(source).not.toHaveProperty('passage')
+    }
+    expect(publicReportFromUnknown(report)!.evidence[0]).not.toHaveProperty('passage')
+
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) })
+    const source = { ...report.evidence[0], passage: { ...passage, text: 'private' } } as unknown as Source
+    saveEntry({
+      id: 'run',
+      query: 'Q',
+      report: 'R',
+      sources: [source],
+      model: 'mercury',
+      createdAt: report.completed_at,
+    })
+    expect(getHistory()[0].sources[0].passage).toEqual(passage)
+    expect([...storage.values()].join()).not.toContain('private')
+    vi.unstubAllGlobals()
+  })
+
   it('maps completed stored runs into canonical archive entries', () => {
     const entry = archiveEntryFromStoredRun({
       id: 'run-123',

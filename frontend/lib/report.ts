@@ -1,4 +1,4 @@
-import type { DiscoveredEvidence, PublicResearchReport } from './types'
+import type { DiscoveredEvidence, PublicResearchReport, Source } from './types'
 
 export const confidence = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' }
 
@@ -28,6 +28,13 @@ export function groupEvidence(report: PublicResearchReport, editorial = false) {
     groups[role].push(item)
   }
   return groups
+}
+
+/** Name the passage in the stored corpus text, not a position in the original paper. */
+export function passageLabel({ passage }: Pick<Source, 'passage'>) {
+  if (!passage) return ''
+  const basis = passage.text_basis === 'paraphrase' ? 'Studiennotiz' : 'Abstract'
+  return `${basis} · ${passage.document_id} · Zeichen ${passage.start}–${passage.end}`
 }
 
 // Escape generated prose so it stays text in downloaded Markdown.
@@ -64,6 +71,22 @@ export function asMarkdown(report: PublicResearchReport, demo = false) {
       prose(q.suggested_next_step || ''),
     ]),
     '## Quellen',
-    ...report.evidence.map((e) => cite([e.id]) + ' ' + prose(e.title) + ' — <' + new URL(e.url).href + '>'),
+    ...report.evidence.map((e) => {
+      const passage = passageLabel(e)
+      return (
+        cite([e.id]) +
+        ' ' +
+        prose(e.title) +
+        ' — <' +
+        new URL(e.url).href +
+        '>' +
+        (passage && ' · ' + prose(passage))
+      )
+    }),
+    ...(report.evidence.some((e) => e.passage)
+      ? [
+          'Zeichenpositionen beziehen sich auf den gespeicherten Text im Belegkorpus, nicht auf die Originalpublikation. Das Ende ist nicht eingeschlossen.',
+        ]
+      : []),
   ].join('\n\n')
 }

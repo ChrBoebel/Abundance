@@ -4,6 +4,7 @@ import type {
   ClaimCheck,
   ClaimVerification,
   EvidenceAssessment,
+  EvidencePassage,
   PublicResearchReport,
   ReportEvaluation,
   ResearchArchiveEntry,
@@ -61,6 +62,16 @@ function verificationFromUnknown(value: unknown, total: number): ClaimVerificati
     supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count }
 }
 
+// Copy the location only. Passage text must never enter shares or browser storage.
+function passageFromUnknown(value: unknown): EvidencePassage | undefined {
+  if (!isRecord(value)) return undefined
+  const { text_basis, document_id, start, end } = value
+  if ((text_basis !== 'abstract' && text_basis !== 'paraphrase') ||
+    typeof document_id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(document_id) ||
+    !isCount(start) || !isCount(end) || start >= end || end > 8000) return undefined
+  return { text_basis, document_id, start, end }
+}
+
 export function sourceFromUnknown(value: unknown): Source | null {
   if (!isRecord(value) || typeof value.title !== 'string' || typeof value.url !== 'string') {
     return null
@@ -72,6 +83,7 @@ export function sourceFromUnknown(value: unknown): Source | null {
     return null
   }
   const relations = ['supports', 'challenges', 'context'] as const
+  const passage = passageFromUnknown(value.passage)
   const sourceKinds = ['primary', 'secondary', 'academic', 'news', 'other'] as const
   return {
     ...(typeof value.id === 'string' ? { id: value.id } : {}),
@@ -87,6 +99,7 @@ export function sourceFromUnknown(value: unknown): Source | null {
     ...(typeof value.published_at === 'string' || value.published_at === null
       ? { published_at: value.published_at }
       : {}),
+    ...(passage ? { passage } : {}),
   }
 }
 
@@ -150,6 +163,7 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
       source_kind: source.source_kind,
       is_primary: source.is_primary,
       published_at: source.published_at,
+      ...(source.passage ? { passage: source.passage } : {}),
     }]
   })
 

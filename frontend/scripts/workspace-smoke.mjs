@@ -59,9 +59,10 @@ function frame(type, data, stage = 'synthesis') {
 
 // Hold the stream open until the browser has actually rendered the search step.
 let stream
+let readiness
 const backend = createServer((request, response) => {
   const path = request.url.split('?')[0]
-  if (path === '/ready') return response.end(JSON.stringify({ status: 'ready' }))
+  if (path === '/ready') return response.end(JSON.stringify({ status: 'ready', corpus_path: '/private/corpus', ...readiness }))
   if (path === '/api/v1/shared/' + token) {
     // Simulate accidental fields from an upstream rollout. Only the
     // public report, selected metrics and creation date may cross the BFF.
@@ -120,6 +121,9 @@ async function prepare() {
 
 async function checkWorkspace(browser, baseURL, width) {
   stream = undefined
+  readiness = width < 1024
+    ? { retrieval_mode: 'local', corpus_kind: 'sample' }
+    : { retrieval_mode: 'hybrid', corpus_kind: 'configured' }
   const mobile = width < 1024
   const context = await browser.newContext({
     baseURL, viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
@@ -152,6 +156,12 @@ async function checkWorkspace(browser, baseURL, width) {
   await field.fill(question)
   await button('Zum Arbeitsbereich').click()
   await openDraft(question)
+  const start = page.locator('.startResearch')
+  await expect(start).toContainText(mobile
+    ? 'in einer kuratierten Auswahl von Studiennotizen (RAG). Die Websuche ist aus.'
+    : 'in einem eigenen Belegbestand (RAG) und mit Tavily im Web.')
+  await expect(start).toContainText('kostenpflichtige KI-Modelle über OpenRouter')
+  assert.doesNotMatch(await (await page.request.get('/api/health')).text(), /corpus_path|private/)
   assert.equal(submissions, 0)
 
   const [submitted] = await Promise.all([
