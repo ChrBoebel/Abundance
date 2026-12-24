@@ -46,9 +46,10 @@ rights to the text.
    it fits. A lower `ABUNDANCE_MAX_EVIDENCE_EXCERPT_CHARS` also lowers this
    limit. The split is deterministic, and every passage equals
    `text[start:end]` in the source document.
-3. **Index.** The first search builds an in-memory
+3. **Index.** The first search builds a
    [SQLite FTS5](https://www.sqlite.org/fts5.html) index of word stems. Later
-   searches in the process reuse it. No index file can become stale.
+   searches in the process reuse it. By default it stays in memory. Configure
+   [`RAG_INDEX_DIR`](rag-index.md) to reuse a verified index across restarts.
 4. **Match.** Questions and passages pass through the same small set of German
    and English ending rules, based on the idea of
    [CISTEM](https://github.com/LeonieWeissweiler/CISTEM). Word order does not matter. A

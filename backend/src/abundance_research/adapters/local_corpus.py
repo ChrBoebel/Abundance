@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
+from abundance_research.adapters.index_cache import index_directory, open_index
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.policy import ResearchCapabilityPolicy
 from abundance_research.domain import (
@@ -35,6 +36,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 INDEX_VERSION = "fts5-de-en-v2"
+# Increase when the tables change. Passages and scores depend on INDEX_VERSION.
+_LAYOUT_VERSION = 1
 PARAPHRASE_LICENSE = "original-note"
 MAX_TEXT_CHARS = 8000
 PASSAGE_CHARS = 1500
@@ -228,8 +231,9 @@ def _parse_document(line: bytes) -> dict[str, Any]:
 class LocalCorpusEvidenceSource:
     """Retrieve cited passages from one immutable corpus file.
 
-    The index is built in memory on first use and shared by all searches of the
-    process. Titles, authors and years never count as support for a hit.
+    The index is built on first use and shared by all searches of the process. It
+    stays in memory unless RAG_INDEX_DIR names a private directory to reuse it.
+    Titles, authors and years never count as support for a hit.
     """
 
     name = "local-corpus"
@@ -309,59 +313,82 @@ class LocalCorpusEvidenceSource:
             raise _CorpusError("file changed after startup")
 
     def _build(self) -> sqlite3.Connection:
-        # Every use happens under the lock, but in different worker threads.
-        db = sqlite3.connect(":memory:", check_same_thread=False)
-        try:
-            db.executescript(
-                """
-                CREATE TABLE documents(
-                    doc INTEGER PRIMARY KEY, id TEXT, title TEXT, url TEXT, work TEXT,
-                    year INTEGER, license TEXT);
-                CREATE TABLE passages(
-                    passage INTEGER PRIMARY KEY, doc INTEGER, start INTEGER, "end" INTEGER,
-                    text TEXT);
-                CREATE VIRTUAL TABLE terms USING fts5(
-                    body, about, content='', tokenize='unicode61');
-                CREATE VIRTUAL TABLE vocabulary USING fts5vocab(terms, 'row');
-                """
-            )
-            count = 0
-            for doc, row in enumerate(self._documents(), start=1):
-                db.execute(
-                    "INSERT INTO documents VALUES(?,?,?,?,?,?,?)",
-                    (
-                        doc,
-                        row["id"],
-                        row["title"],
-                        row["url"],
-                        _work_key(row["url"]),
-                        row["year"],
-                        row["license"],
-                    ),
-                )
-                about = " ".join(
-                    _terms(
-                        " ".join([row["title"], *row["authors"], str(row["year"]), row["field"]])
-                    )
-                )
-                for start, end in split_passages(row["text"], self._passage_chars):
-                    count += 1
-                    passage = row["text"][start:end]
-                    db.execute(
-                        "INSERT INTO passages VALUES(?,?,?,?,?)", (count, doc, start, end, passage)
-                    )
-                    db.execute(
-                        "INSERT INTO terms(rowid, body, about) VALUES(?,?,?)",
-                        (count, " ".join(_terms(passage)), about),
-                    )
-            db.commit()
-            words = [term for (term,) in db.execute("SELECT term FROM vocabulary")]
-        except BaseException:
-            db.close()
-            raise
-        self._passage_count = count
+        """Reuse a persistent index if configured, or build one in memory."""
+        directory = index_directory()
+        db = open_index(directory, self._index_key(), self._fill) if directory else None
+        if db is None:
+            # Every use happens under the lock, but in different worker threads.
+            db = sqlite3.connect(":memory:", check_same_thread=False)
+            try:
+                self._fill(db)
+            except BaseException:
+                db.close()
+                raise
+        words = [term for (term,) in db.execute("SELECT term FROM words")]
         self._vocabulary = (sorted(words), sorted(word[::-1] for word in words))
+        # Passage IDs count up from 1 without gaps.
+        self._passage_count = db.execute("SELECT max(passage) FROM passages").fetchone()[0] or 0
         return db
+
+    def _index_key(self) -> str:
+        """Bind a stored index to everything that determines its content."""
+        parts = [
+            _LAYOUT_VERSION,
+            INDEX_VERSION,
+            self._passage_chars,
+            self._digest,
+            # Python's Unicode tables decide how words are folded.
+            unicodedata.unidata_version,
+        ]
+        return sha256(json.dumps(parts).encode()).hexdigest()[:32]
+
+    def _fill(self, db: sqlite3.Connection) -> None:
+        db.executescript(
+            """
+            CREATE TABLE documents(
+                doc INTEGER PRIMARY KEY, id TEXT, title TEXT, url TEXT, work TEXT,
+                year INTEGER, license TEXT);
+            CREATE TABLE passages(
+                passage INTEGER PRIMARY KEY, doc INTEGER, start INTEGER, "end" INTEGER,
+                text TEXT);
+            CREATE VIRTUAL TABLE terms USING fts5(
+                body, about, content='', tokenize='unicode61');
+            CREATE VIRTUAL TABLE vocabulary USING fts5vocab(terms, 'row');
+            CREATE TABLE words(term TEXT);
+            """
+        )
+        count = 0
+        for doc, row in enumerate(self._documents(), start=1):
+            db.execute(
+                "INSERT INTO documents VALUES(?,?,?,?,?,?,?)",
+                (
+                    doc,
+                    row["id"],
+                    row["title"],
+                    row["url"],
+                    _work_key(row["url"]),
+                    row["year"],
+                    row["license"],
+                ),
+            )
+            about = " ".join(
+                _terms(
+                    " ".join([row["title"], *row["authors"], str(row["year"]), row["field"]])
+                )
+            )
+            for start, end in split_passages(row["text"], self._passage_chars):
+                count += 1
+                passage = row["text"][start:end]
+                db.execute(
+                    "INSERT INTO passages VALUES(?,?,?,?,?)", (count, doc, start, end, passage)
+                )
+                db.execute(
+                    "INSERT INTO terms(rowid, body, about) VALUES(?,?,?)",
+                    (count, " ".join(_terms(passage)), about),
+                )
+        # Listing the FTS vocabulary reads the whole index, so keep the result.
+        db.execute("INSERT INTO words SELECT term FROM vocabulary")
+        db.commit()
 
     def _index(self) -> sqlite3.Connection:
         if self._db is None:
