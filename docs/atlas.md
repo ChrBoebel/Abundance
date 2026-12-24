@@ -135,6 +135,11 @@ python -m abundance_research.adapters.passage_vectors data/rag/atlas.jsonl --wor
 
 ## Search the larger export
 
+We use two different checks. The [title queries](title-hints.md) ask whether
+known works remain easy to find as the catalog grows. The
+[citation test](atlas-citations.md) samples across the larger catalog and
+asks whether a second search can add relevant references to a short list.
+
 The atlas is opt-in. The automatic dataset selector never picks it up.
 After installing the [multilingual dependencies and model](search.md#multilingual-title-search),
 run the following commands from `backend/` on Linux or macOS.
