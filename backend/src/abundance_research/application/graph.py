@@ -59,7 +59,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v9"
+RESEARCH_GRAPH_VERSION = "research-graph-v10"
 OperationResult = TypeVar("OperationResult")
 ShadowRow = TypeVar("ShadowRow", bound=BaseModel)
 

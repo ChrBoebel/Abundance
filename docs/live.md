@@ -203,6 +203,14 @@ matching titles before treating two citations as corroboration. Both links
 remain available to the reader. These [offline checks](../backend/tests/test_report_contract.py)
 postdate the final live row. They do not change its source count or score.
 
+The hybrid-work audit also surfaced publisher links. In graph v10 the
+checker recognizes [the Nature article](https://www.nature.com/articles/s41586-024-07500-2)
+and its PDF as the same work as [its DOI](https://doi.org/10.1038/s41586-024-07500-2).
+The [NBER working paper](https://www.nber.org/papers/w30292), its numbered
+PDF revisions and [its DOI](https://doi.org/10.3386/w30292) form another
+group. Identifying that both groups describe the same experiment still
+requires reading the papers.
+
 The [measurement checks](../backend/tests/test_measurements.py) added after
 v5 flag explicit percentage versus percentage-point conflicts and some
 unsupported statements of no effect. If a number comes from a source whose

@@ -201,6 +201,30 @@ def test_mixed_report_cannot_be_high_and_lower_draft_confidence_is_preserved() -
             "https://dx.doi.org/10.1234/AB%28c%29",
             "https://doi.org/10.1234/ab(c)#results",
         ),
+        (
+            "https://www.nature.com/articles/s41586-024-07500-2",
+            "https://doi.org/10.1038/s41586-024-07500-2",
+        ),
+        (
+            "https://www.nature.com/articles/s41586-024-07500-2.pdf#page=1",
+            "https://dx.doi.org/10.1038/s41586-024-07500-2",
+        ),
+        (
+            "https://www.nber.org/papers/w30292",
+            "https://doi.org/10.3386/w30292",
+        ),
+        (
+            "https://www.nber.org/system/files/working_papers/w30292/w30292.pdf",
+            "https://doi.org/10.3386/w30292",
+        ),
+        (
+            "https://www.nber.org/system/files/working_papers/w30292/revisions/w30292.rev0.pdf",
+            "https://doi.org/10.3386/w30292",
+        ),
+        (
+            "https://www.nber.org/system/files/working_papers/w21719/revisions/w21719.rev1.pdf",
+            "https://doi.org/10.3386/w21719",
+        ),
     ],
 )
 def test_paper_versions_remain_citable_but_do_not_corroborate_each_other(first, second):
@@ -211,9 +235,46 @@ def test_paper_versions_remain_citable_but_do_not_corroborate_each_other(first, 
     report = finalize_report(draft(claim), evidence=evidence)
     assert report.claims[0].evidence_ids == ["a", "b"]
     assert [r.url for r in report.evidence] == [first, second]
-    assert report.confidence is Confidence.MEDIUM
+    assert report.claims[0].confidence is report.confidence is Confidence.MEDIUM
     assert evaluate_report(report).total_sources == 2
     assert evaluate_report(report).evidence_utilization == 1
+
+
+@pytest.mark.parametrize(
+    "doi,other",
+    [
+        (
+            "10.1038/s41586-024-07500-2",
+            "https://www.nature.com/articles/s41586-024-07501-2",
+        ),
+        (
+            "10.1038/s41586-024-07500-2",
+            "https://nature.com.example.org/articles/s41586-024-07500-2",
+        ),
+        (
+            "10.1038/s41586-024-07500-2",
+            "https://www.nature.com/articles/s41586-024-07500-2/figures/1",
+        ),
+        ("10.3386/w30292", "https://www.nber.org/papers/w30293"),
+        ("10.3386/w30292", "https://nber.org.example.org/papers/w30292"),
+        (
+            "10.3386/w30292",
+            "https://www.nber.org/system/files/working_papers/w30292/revisions/w30293.rev0.pdf",
+        ),
+        (
+            "10.3386/w30292",
+            "https://www.nber.org/system/files/working_papers/w30293/w30292.pdf",
+        ),
+    ],
+)
+def test_publisher_alias_requires_matching_host_path_and_identifier(doi, other):
+    claim = Claim(
+        statement="Effect", evidence_ids=["a", "b"], confidence=Confidence.HIGH
+    )
+    evidence = [source("a", url=f"https://doi.org/{doi}"), source("b", url=other)]
+    assert (
+        finalize_report(draft(claim), evidence=evidence).confidence is Confidence.HIGH
+    )
 
 
 def test_corroboration_requires_one_pair_to_meet_all_checks_together():

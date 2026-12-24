@@ -48,10 +48,14 @@ flowchart TD
    those bound fields. A valid citation can still misrepresent its source.
    In the absence of a high-credibility primary record, high confidence
    needs a pair of usable citations with different hosts and excerpts.
-   Versions of the same recognized arXiv work, matching DOI resolver links
-   and normalized identical titles of six words or more cannot form that
-   pair. All links remain inspectable. Reprints with different titles or
-   unrecognized links may still pass and editorial independence is unknown.
+   Versions of the same recognized arXiv work, matching DOI links and
+   normalized identical titles of six words or more cannot form that pair.
+   The checker also recognizes modern Nature article and PDF paths and
+   NBER working paper pages, PDFs and numbered revisions as aliases of their
+   respective DOIs. All links remain inspectable. A working paper and the
+   journal article on the same experiment may still have different identifiers
+   and titles. Counting distinct publications cannot establish independent
+   replications.
 4. **Measure semantic support.** The [assessor](../backend/src/abundance_research/application/evidence_assessment.py)
    examines admitted excerpts. The [verifier](../backend/src/abundance_research/application/claim_verification.py)
    checks existing claim–citation pairs. Both bind results to IDs and text

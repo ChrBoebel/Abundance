@@ -24,6 +24,15 @@ _ARXIV_WORK = re.compile(
     r"(?P<work>\d{4}\.\d{4,5}|[a-z][a-z.-]*/\d{7})(?:v\d+)?(?:\.pdf)?/?",
     re.ASCII,
 )
+_NATURE_ARTICLE = re.compile(
+    r"/articles/(?P<work>s\d{5}-\d{3}-\d{5}-[0-9x])(?:\.pdf)?/?", re.ASCII
+)
+_NBER_PAPER = re.compile(r"/papers/(?P<work>w\d{4,5})/?", re.ASCII)
+_NBER_PDF = re.compile(
+    r"/system/files/working_papers/(?P<work>w\d{4,5})/"
+    r"(?:(?P=work)|revisions/(?P=work)\.rev\d+)\.pdf",
+    re.ASCII,
+)
 
 
 def _references(ids: list[str], records: dict[str, EvidenceRecord]) -> list[str]:
@@ -46,9 +55,18 @@ def _publication_id(record: EvidenceRecord) -> str | None:
         "ar5iv.labs.arxiv.org",
         "doi.org",
         "dx.doi.org",
+        "nature.com",
+        "nber.org",
     }:
         return None
-    path = unquote(urlsplit(record.url).path).lstrip("/").casefold()
+    path = unquote(urlsplit(record.url).path)
+    if host == "nature.com":
+        match = _NATURE_ARTICLE.fullmatch(path)
+        return "10.1038/" + match["work"] if match else None
+    if host == "nber.org":
+        match = _NBER_PAPER.fullmatch(path) or _NBER_PDF.fullmatch(path)
+        return "10.3386/" + match["work"] if match else None
+    path = path.lstrip("/").casefold()
     if host in {"doi.org", "dx.doi.org"} and not path.startswith("10.48550/arxiv."):
         return path if re.fullmatch(r"10\.[0-9]{4,9}/\S+", path) else None
     match = _ARXIV_WORK.fullmatch(path)
