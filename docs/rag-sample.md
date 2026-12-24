@@ -6,6 +6,9 @@ something to search immediately after a fresh checkout. The main topics are AI
 in software development and hybrid work. Customer service, consulting and
 retrieval methods add contrast.
 
+The [local demo](rag-demo.md) uses these notes to answer a question, cite
+specific sentences or decline when a retrieved passage misses the outcome.
+
 Each note paraphrases one primary study in our own words. It states the
 setting, the measured outcome with its unit, and the limits of the result.
 The bibliographic catalogs remain separate and contain no text from this file.

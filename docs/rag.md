@@ -8,6 +8,9 @@ is no second answer generator. This is a form of
 [retrieval-augmented generation](https://arxiv.org/abs/2005.11401) with a
 lexical retriever. Learned embeddings are optional.
 
+For a first look, [try the local demonstration](rag-demo.md).
+It includes four recorded answers and a replay command that needs no API key.
+
 ## Choose a mode
 
 | `ABUNDANCE_RETRIEVAL_MODE` | Search calls | Required keys |
@@ -16,8 +19,9 @@ lexical retriever. Learned embeddings are optional.
 | `local` | None outside the process | OpenRouter |
 | `hybrid` | The local index and one Tavily search per question | OpenRouter and Tavily |
 
-Local retrieval is free, but planning, synthesis and the optional checks still
-call the selected model. Retrieved passages are part of those requests.
+With the local encoder, retrieval runs on the host. Planning, assessment and
+synthesis use the selected model through OpenRouter. The claim verifier uses
+its own pinned model. Retrieved passages are part of those requests.
 
 `ABUNDANCE_RAG_CORPUS` selects a JSONL file. Without it, the server reads the
 bundled `backend/data/rag-sample.jsonl`. A larger local corpus is never picked

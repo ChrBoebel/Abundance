@@ -1,0 +1,101 @@
+{
+  "recordedAt": "2026-12-24",
+  "model": "Qwen3 1.7B · Q8_0",
+  "corpus": "16 deutschsprachige Studiennotizen",
+  "docs": "https://github.com/ChrBoebel/Abundance/blob/main/docs/rag-demo.md",
+  "cases": [
+    {
+      "question": "Wie viel Zeit spart GitHub Copilot bei einer abgegrenzten Programmieraufgabe?",
+      "sentences": [
+        {
+          "text": "Die Arbeit mit Copilot dauerte im Mittel 55,8 Prozent weniger als ohne Copilot.",
+          "passages": [
+            "note-peng-2023:413-524",
+            "note-peng-2023:525-610"
+          ]
+        }
+      ],
+      "passages": [
+        {
+          "id": "note-peng-2023:413-524",
+          "title": "The Impact of AI on Developer Productivity: Evidence from GitHub Copilot",
+          "url": "https://arxiv.org/abs/2302.06590",
+          "label": "Studiennotiz · note-peng-2023 · Zeichen 413–524",
+          "text": "Unter denen, die fertig wurden, dauerte die Arbeit mit Copilot im Mittel 71,17 Minuten und ohne 160,89 Minuten."
+        },
+        {
+          "id": "note-peng-2023:525-610",
+          "title": "The Impact of AI on Developer Productivity: Evidence from GitHub Copilot",
+          "url": "https://arxiv.org/abs/2302.06590",
+          "label": "Studiennotiz · note-peng-2023 · Zeichen 525–610",
+          "text": "Das sind 55,8 Prozent weniger Zeit (95-Prozent-Konfidenzintervall 21 bis 89 Prozent)."
+        }
+      ],
+      "note": "Einordnung der Redaktion · Der Vergleich gilt für Personen, die den JavaScript-Server fertigstellten. Die Studie hat keine Codequalität gemessen."
+    },
+    {
+      "question": "Warum brauchten erfahrene Open-Source-Entwickler mit KI länger als ohne?",
+      "sentences": [
+        {
+          "text": "Die Vertrautheit mit dem Code und die Größe und Reife der Projekte trugen zur Verlangsamung bei, selbst wenn KI erlaubt war.",
+          "passages": [
+            "note-becker-2025:420-476",
+            "note-becker-2025:689-827"
+          ]
+        }
+      ],
+      "passages": [
+        {
+          "id": "note-becker-2025:420-476",
+          "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+          "url": "https://arxiv.org/abs/2507.09089",
+          "label": "Studiennotiz · note-becker-2025 · Zeichen 420–476",
+          "text": "War KI erlaubt, dauerten die Aufgaben 19 Prozent länger."
+        },
+        {
+          "id": "note-becker-2025:689-827",
+          "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+          "url": "https://arxiv.org/abs/2507.09089",
+          "label": "Studiennotiz · note-becker-2025 · Zeichen 689–827",
+          "text": "Zur Verlangsamung trugen nach Analyse der Autoren unter anderem die hohe Vertrautheit mit dem Code sowie Größe und Reife der Projekte bei."
+        }
+      ],
+      "note": "Einordnung der Redaktion · Die Autoren nennen mögliche Erklärungen. Welche Rolle jeder Faktor einzeln spielte, wurde nicht experimentell geprüft."
+    },
+    {
+      "question": "Senken zwei Tage Homeoffice pro Woche die Fluktuation?",
+      "sentences": [
+        {
+          "text": "Die Fluktuation sank um 2,4 Prozentpunkte oder rund einem Drittel in der Hybridgruppe im Vergleich zur Kontrollgruppe.",
+          "passages": [
+            "note-bloom-2024:416-493",
+            "note-bloom-2024:494-572"
+          ]
+        }
+      ],
+      "passages": [
+        {
+          "id": "note-bloom-2024:416-493",
+          "title": "Hybrid working from home improves retention without damaging performance",
+          "url": "https://doi.org/10.1038/s41586-024-07500-2",
+          "label": "Studiennotiz · note-bloom-2024 · Zeichen 416–493",
+          "text": "In der Hybridgruppe kündigten 4,8 Prozent, in der Kontrollgruppe 7,2 Prozent."
+        },
+        {
+          "id": "note-bloom-2024:494-572",
+          "title": "Hybrid working from home improves retention without damaging performance",
+          "url": "https://doi.org/10.1038/s41586-024-07500-2",
+          "label": "Studiennotiz · note-bloom-2024 · Zeichen 494–572",
+          "text": "Das entspricht 2,4 Prozentpunkten oder rund einem Drittel weniger Fluktuation."
+        }
+      ],
+      "note": "Einordnung der Redaktion · Der Vergleich stammt aus zwei Sparten von Trip.com. Ein Drittel ist die relative Veränderung der Kündigungsquote."
+    },
+    {
+      "question": "Wie wirkt sich die Vier-Tage-Woche auf den Umsatz von Unternehmen aus?",
+      "sentences": [],
+      "passages": [],
+      "note": "Das Modell hält die Frage mit den gefundenen Belegen für nicht beantwortbar."
+    }
+  ]
+}

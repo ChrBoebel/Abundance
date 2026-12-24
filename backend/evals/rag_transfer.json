@@ -1,0 +1,86 @@
+[
+  {
+    "question": "How long did it take to build a simple server with Copilot?",
+    "expected": [
+      "note-peng-2023"
+    ]
+  },
+  {
+    "question": "Werden Entwickler mit KI im eigenen Repository wirklich schneller?",
+    "expected": [
+      "note-becker-2025"
+    ]
+  },
+  {
+    "question": "Wann hilft generative KI Berufseinsteigern im Kundenservice?",
+    "expected": [
+      "note-brynjolfsson-2025"
+    ]
+  },
+  {
+    "question": "Wie hat sich bei Trip.com die Quote der Kündigungen durch die Option auf Homeoffice verändert?",
+    "expected": [
+      "note-bloom-2024"
+    ]
+  },
+  {
+    "question": "Could video calls affect the number of creative ideas?",
+    "expected": [
+      "note-brucks-2022"
+    ]
+  },
+  {
+    "question": "Was ändert sich an der Zusammenarbeit bei Microsoft, wenn alle von zuhause arbeiten?",
+    "expected": [
+      "note-yang-2021"
+    ]
+  },
+  {
+    "question": "Können große Sprachmodelle wichtige Informationen in der Mitte eines langen Textes übersehen?",
+    "expected": [
+      "note-liu-2023"
+    ]
+  },
+  {
+    "question": "Wie beeinflusst die räumliche Nähe zu Kolleginnen den Umfang von Feedback?",
+    "expected": [
+      "note-emanuel-2023"
+    ]
+  },
+  {
+    "question": "Lässt sich Teamleistung an der Anzahl abgeschlossener Pull Requests messen?",
+    "expected": [
+      "note-cui-2025"
+    ]
+  },
+  {
+    "question": "Welche Fehler machen Entwickler, die künstliche Intelligenz als Hilfe beim Programmieren nutzen?",
+    "expected": [
+      "note-perry-2023"
+    ]
+  },
+  {
+    "question": "Wie viel Zeit kosten Pendelwege in französischen Städten?",
+    "expected": []
+  },
+  {
+    "question": "Welche Kosten verursachen erneuerbare Energien im Stromnetz?",
+    "expected": []
+  },
+  {
+    "question": "Verringert ein Wechsel von Python zu Rust die Latenz?",
+    "expected": []
+  },
+  {
+    "question": "Macht ein höhenverstellbarer Schreibtisch meine Mitarbeiter produktiver?",
+    "expected": []
+  },
+  {
+    "question": "Wie groß ist die CO2-Einsparung durch zwei Tage Homeoffice?",
+    "expected": []
+  },
+  {
+    "question": "Wie zuverlässig sind Sprachmodelle bei der Übersetzung von Patenten aus dem Japanischen?",
+    "expected": []
+  }
+]
