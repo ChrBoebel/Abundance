@@ -21,3 +21,10 @@ The screenshots come from [the working application at 7fa4c3f](https://github.co
 at 1440 × 1000 pixels, with 603,095 publications and paid execution disabled.
 The count in a new installation depends on the active catalog.
 The [design notes](../docs/design.md) cover type, color, motion and keyboard use.
+
+The [24-second tour](abundance-tour-603k.mp4) records the same interface.
+The search and selection run in real time. DeepSearch and the answer with
+passages replay saved model outputs. The edit adds cuts, camera movements
+and a pointer at the recorded click positions. The README uses a
+[smaller animation](abundance-tour-603k.webp) and requests a
+[still frame](abundance-tour-603k.jpg) when the reader prefers reduced motion.
