@@ -97,6 +97,25 @@ The median abstract has 208 words. Medicine contributes 10,462 records (22.9%), 
 Engineering has 91 and Veterinary has 131. Report retrieval quality by field because an overall score
 mostly reflects the large ones.
 
+## Fixed German questions
+
+The [German lookup set](../backend/evals/rag_questions_de.json) has one target
+per field. Within each field we chose the work with the smallest SHA-256 of
+its OpenAlex ID, including the leading `W`. The selection uses the entire
+corpus above. It was fixed before measuring retrieval.
+
+A separate model saw only the English title and bibliographic identifiers
+for each target. It wrote a question in German without looking at the
+abstracts or search results. Four questions were edited to stay closer to
+the scope of the titles. The file records field and target ID for evaluation.
+Only the question goes to the search function.
+
+This checks whether a German paraphrase can lead back to a known work
+through its English abstract. There can be other useful results. One
+question per field cannot establish how well a subject is covered. These
+are model-written questions, and the targets come from titles. They are
+unsuitable for estimating real users' success rates.
+
 ## License and provenance limits
 
 OpenAlex releases [its own data under CC0](https://help.openalex.org/data/licenses/). Its

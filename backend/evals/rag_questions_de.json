@@ -1,0 +1,132 @@
+[
+  {
+    "field": "Agricultural and Biological Sciences",
+    "id": "W3082925118",
+    "question": "Welche Studie befasst sich damit, ob verschiedene Weizensorten in Südafrika unterschiedlich auf steigende Temperaturen reagieren?"
+  },
+  {
+    "field": "Arts and Humanities",
+    "id": "W4406174165",
+    "question": "Gibt es eine historische Arbeit darüber, wie man im 18. Jahrhundert neue Arzneimittel miteinander vergleichen wollte?"
+  },
+  {
+    "field": "Biochemistry, Genetics and Molecular Biology",
+    "id": "W2148729024",
+    "question": "Welche Veröffentlichung behandelt die Rolle nachrangiger Merkmale bei der Auswahl von Monterey-Kiefern in der Forstzüchtung?"
+  },
+  {
+    "field": "Business, Management and Accounting",
+    "id": "W4309045359",
+    "question": "Wo finde ich einen Beitrag zur Zusammenarbeit von Personalabteilung, Unternehmenskommunikation und Marketing?"
+  },
+  {
+    "field": "Chemical Engineering",
+    "id": "W3208698052",
+    "question": "Welche Forschungsarbeit beschäftigt sich mit der Entstehung von Industrieruß, wenn Steinkohlenteeröle in turbulenten Flammen versprüht werden?"
+  },
+  {
+    "field": "Chemistry",
+    "id": "W3112417907",
+    "question": "Gibt es Fachliteratur zu den Abbauprodukten des Tierarzneimittels Febantel und ihrer möglichen Giftigkeit?"
+  },
+  {
+    "field": "Computer Science",
+    "id": "W4323036018",
+    "question": "Welche Informatikarbeit untersucht, wie sich Wettbewerber anhand bewerteter Merkmale automatisch erkennen lassen?"
+  },
+  {
+    "field": "Decision Sciences",
+    "id": "W2163278718",
+    "question": "Welche Leitlinie beschreibt, wie Beobachtungsstudien mit routinemäßig erfassten Gesundheitsdaten berichtet werden sollten?"
+  },
+  {
+    "field": "Dentistry",
+    "id": "W2971711092",
+    "question": "Welche zahnmedizinische Publikation untersucht den Zusammenhang zwischen der Temperatur von Haftmitteln und dem Halt von Zahnspangenbrackets?"
+  },
+  {
+    "field": "Earth and Planetary Sciences",
+    "id": "W3160978947",
+    "question": "Gibt es eine meereskundliche Studie zu Spurenmetallen aus heißen Tiefseequellen und dem Stoffwechsel von Mikroben im Südpazifik?"
+  },
+  {
+    "field": "Economics, Econometrics and Finance",
+    "id": "W4221005692",
+    "question": "Gibt es Forschung dazu, ob sich die Mitgliedstaaten der Europäischen Union wirtschaftlich noch annähern?"
+  },
+  {
+    "field": "Energy",
+    "id": "W4413883692",
+    "question": "Wo wird ein mit Sonnenwärme betriebener Verdampfer aus Holz und Henna zur Wasserreinigung beschrieben?"
+  },
+  {
+    "field": "Engineering",
+    "id": "W2899068463",
+    "question": "Welche Publikation befasst sich mit dem Einfluss von Wind auf die Blattform und die mechanischen Eigenschaften von Blättern?"
+  },
+  {
+    "field": "Environmental Science",
+    "id": "W4381938282",
+    "question": "Gibt es Literatur zur Rückgewinnung von Phosphor mithilfe von Eisen und Kohlenstoff?"
+  },
+  {
+    "field": "Health Professions",
+    "id": "W4387371194",
+    "question": "Welche Studie beschäftigt sich damit, den Schweregrad von Parkinson anhand von Videos des Gangbilds einzuschätzen?"
+  },
+  {
+    "field": "Immunology and Microbiology",
+    "id": "W4319923854",
+    "question": "Wo finde ich einen Überblick über klinische Studien zu Krebsimpfstoffen auf Basis selbstvermehrender RNA?"
+  },
+  {
+    "field": "Materials Science",
+    "id": "W3158640751",
+    "question": "Welche werkstoffkundliche Arbeit stellt eine leichte, preisgünstige Knetlegierung aus Magnesium, Cer und Aluminium vor?"
+  },
+  {
+    "field": "Mathematics",
+    "id": "W3048516194",
+    "question": "Welche Publikation modelliert Infektions- und Todeszahlen der Corona-Pandemie mit Zufallssimulationen und Wachstumskurven?"
+  },
+  {
+    "field": "Medicine",
+    "id": "W4408834363",
+    "question": "Gibt es eine wissenschaftliche Arbeit über ein bakterielles Fermentextrakt und Alterungsmerkmale menschlicher Haut?"
+  },
+  {
+    "field": "Neuroscience",
+    "id": "W4405729383",
+    "question": "Welche Forschung befasst sich damit, wie das Gehirn ungeborener Kinder in den letzten Schwangerschaftsmonaten Rhythmen verarbeitet?"
+  },
+  {
+    "field": "Nursing",
+    "id": "W3017857349",
+    "question": "Wo ist eine geplante Übersichtsarbeit zu schulischen Angeboten für mehr Ernährungswissen bei Grundschulkindern beschrieben?"
+  },
+  {
+    "field": "Pharmacology, Toxicology and Pharmaceutics",
+    "id": "W4411452584",
+    "question": "Welche pharmazeutische Veröffentlichung handelt von einem schleimhauthaftenden Film, der Resveratrol nach und nach freisetzt?"
+  },
+  {
+    "field": "Physics and Astronomy",
+    "id": "W4398205165",
+    "question": "Welche Physikarbeit nutzt verdrehtes Licht, um zu unterscheiden, ob Beugung skalar oder vektoriell beschrieben werden muss?"
+  },
+  {
+    "field": "Psychology",
+    "id": "W4409175852",
+    "question": "Gibt es eine Wiederholungsstudie dazu, ob zufällig zusammengestellte Gruppen von Gleichaltrigen die Persönlichkeit verändern?"
+  },
+  {
+    "field": "Social Sciences",
+    "id": "W4323353245",
+    "question": "Welche politikwissenschaftliche Arbeit untersucht, wie der Schutz einer Regierung vor Militärputschen mit der Bekämpfung von Aufständen zusammenhängt?"
+  },
+  {
+    "field": "Veterinary",
+    "id": "W4288425194",
+    "question": "Welche tiermedizinische Studie befasst sich mit GLP-1-ähnlichen Wirkstoffen und der Insulinreaktion von Pferden auf Zucker?"
+  }
+]
