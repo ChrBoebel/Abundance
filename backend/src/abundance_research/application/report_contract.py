@@ -161,13 +161,22 @@ def _bind_claim(
                 if german
                 else "A material counterargument limits confidence in this claim."
             )
-        elif not _has_corroboration(usable):
+        elif not _has_corroboration(
+            [record for record in usable if record.text_basis != "paraphrase"]
+        ):
             confidence = Confidence.MEDIUM
             notes.append(
                 "Eine belastbare Primärquelle oder eine weitere eigenständige Quelle fehlt."
                 if german
                 else "A credible primary source or distinct corroborating source is missing."
             )
+
+    if any(record.text_basis == "paraphrase" for record in cited):
+        notes.append(
+            "Mindestens ein Beleg ist eine redaktionelle Paraphrase, kein Wortlaut der verlinkten Quelle."
+            if german
+            else "At least one citation is an editorial paraphrase, not the wording of the linked source."
+        )
 
     if cited:
         cautions = measurement_cautions(

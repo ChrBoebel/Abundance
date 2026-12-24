@@ -7,6 +7,7 @@ import operator
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime, timezone
+from itertools import zip_longest
 from typing import Annotated, Any, TypedDict, TypeVar
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -45,6 +46,8 @@ from abundance_research.domain import (
     EvidenceAssessment,
     EvidenceAssessmentSummary,
     EvidenceRecord,
+    EvidenceRelation,
+    Inquiry,
     ResearchPlan,
     ResearchReport,
     ResearchUnit,
@@ -59,7 +62,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v11"
+RESEARCH_GRAPH_VERSION = "research-graph-v12"
 OperationResult = TypeVar("OperationResult")
 ShadowRow = TypeVar("ShadowRow", bound=BaseModel)
 
@@ -91,6 +94,38 @@ def _component_name(component: Any, fallback: str) -> str:
     """Return a stable adapter name without leaking its concrete class."""
     name = getattr(component, "name", None)
     return name if isinstance(name, str) and name else fallback
+
+
+def _alternate(batches: Sequence[Sequence[EvidenceRecord]]) -> list[EvidenceRecord]:
+    """Take one record from each ranked list in turn."""
+    return [
+        record for rank in zip_longest(*batches) for record in rank if record is not None
+    ]
+
+
+async def _search(
+    source: EvidenceSource,
+    unit: ResearchUnit,
+    inquiry: Inquiry,
+    max_results: int,
+) -> Sequence[EvidenceRecord]:
+    """Search once, or also with the original question if the source is offline."""
+    planned = list(await source.search(unit.model_copy(), max_results=max_results))[:max_results]
+    original = " ".join(inquiry.question.split())[:500].rstrip()
+    if (
+        not getattr(source, "offline", False)
+        or unit.relation is EvidenceRelation.CHALLENGES
+        or original.casefold() == unit.question.casefold()
+    ):
+        return planned
+    # The planner writes queries in the language of the expected publication.
+    # Local text may use the language of the inquiry instead. Counter-searches
+    # keep their own query, so these hits never count as a sought objection.
+    direct = await source.search(
+        unit.model_copy(update={"question": original}), max_results=max_results
+    )
+    records = _alternate([planned, list(direct)[:max_results]])
+    return list({record.id: record for record in reversed(records)}.values())[::-1]
 
 
 def _validate_shadow_rows(rows: Sequence[ShadowRow], schema: type[ShadowRow]) -> list[ShadowRow]:
@@ -377,11 +412,11 @@ class AbundanceResearchGraph:
                 ),
             )
 
-            records: list[EvidenceRecord] = []
+            batches: list[list[EvidenceRecord]] = []
             for source in self._evidence_sources:
                 try:
                     async def search_source() -> Sequence[EvidenceRecord]:
-                        return await source.search(unit.model_copy(), max_results=max_results)
+                        return await _search(source, unit, command.inquiry, max_results)
 
                     source_records = await self._observe_operation(
                         writer,
@@ -394,9 +429,11 @@ class AbundanceResearchGraph:
                     )
                     # The dispatched unit owns the admission budget, even if a
                     # provider omits its ID or returns too many results.
-                    records.extend(
-                        record.model_copy(update={"research_unit_id": unit.id})
-                        for record in source_records[:max_results]
+                    batches.append(
+                        [
+                            record.model_copy(update={"research_unit_id": unit.id})
+                            for record in source_records
+                        ]
                     )
                 except ResearchFailure as exc:
                     _emit(
@@ -432,7 +469,11 @@ class AbundanceResearchGraph:
                             },
                         ),
                     )
-        return {"unit_results": [record.model_dump(mode="json") for record in records]}
+        # Admission charges one shared budget in this order. Alternate between
+        # adapters so that the first one cannot use up every place.
+        return {
+            "unit_results": [record.model_dump(mode="json") for record in _alternate(batches)]
+        }
 
     async def _review_evidence(
         self,
@@ -443,6 +484,15 @@ class AbundanceResearchGraph:
         policy = ResearchCapabilityPolicy(command.mode)
         collected = [EvidenceRecord.model_validate(item) for item in state["unit_results"]]
         evidence = policy.admit_evidence(collected)
+        if not evidence and all(
+            getattr(source, "offline", False) for source in self._evidence_sources
+        ):
+            # The same corpus returns the same result. Do not suggest a retry
+            # that would only pay for another plan.
+            raise ResearchFailure(
+                FailureCode.PROVIDER_UNAVAILABLE,
+                "Aus dem lokalen Korpus konnte keine passende Belegstelle aufgenommen werden.",
+            )
         if not evidence:
             raise ResearchFailure(
                 FailureCode.PROVIDER_UNAVAILABLE,

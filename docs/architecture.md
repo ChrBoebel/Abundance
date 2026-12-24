@@ -145,7 +145,8 @@ version identifiers in the run manifest. Retired preferences are migrated in
 the browser. Historical entries keep their original names.
 
 The Tavily adapter performs one search per authorized research unit. It returns
-normalized evidence records and has no write capability.
+normalized evidence records and has no write capability. An optional
+[local passage index](rag.md) can replace it or share its evidence budget.
 
 ### Transport
 

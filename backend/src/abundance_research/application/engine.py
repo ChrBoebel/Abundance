@@ -82,6 +82,11 @@ class AbundanceResearchEngine:
             ):
                 artifact_reporters.append(reporter)
         self._artifact_reporters = tuple(artifact_reporters)
+        self._evidence_reporters: tuple[Any, ...] = tuple(
+            source
+            for source in evidence_sources
+            if callable(getattr(source, "observability_artifacts", None))
+        )
         self._verification_model_alias = verification_model_alias
 
     async def stream(self, command: ResearchCommand) -> AsyncGenerator[ResearchEvent, None]:
@@ -149,6 +154,19 @@ class AbundanceResearchEngine:
                     )
             return usage
 
+        def evidence_artifacts() -> list[ArtifactRevision]:
+            # Sources load on first use and may fall back. Ask them at the end
+            # so that the manifest names what they really used.
+            found: list[ArtifactRevision] = []
+            for reporter in self._evidence_reporters:
+                try:
+                    found.extend(reporter.observability_artifacts(command.model))
+                except Exception:
+                    logger.warning(
+                        "Evidence artifact discovery failed", extra={"run_id": command.run_id}
+                    )
+            return found
+
         def finish_metrics(
             outcome: RunOutcome,
             *,
@@ -158,6 +176,7 @@ class AbundanceResearchEngine:
                 outcome,
                 usage=drain_usage(),
                 failure_code=failure_code,
+                artifacts=evidence_artifacts(),
             )
 
         report: ResearchEvent | None = None

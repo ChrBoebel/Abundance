@@ -1,0 +1,141 @@
+# Multilingual passage vectors
+
+The local search can add semantic matches from
+[multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small).
+It is meant for German questions about English abstracts, where both texts
+share few words. The [component](../backend/src/abundance_research/adapters/passage_vectors.py)
+encodes the passages stored in the search index. Titles are not encoded and
+never replace a passage as evidence.
+
+## Build
+
+The [search guide](search.md) explains how to install the optional packages and
+download the pinned model. The build command uses these local files and fails if
+they are missing. Run it from `backend`.
+
+```bash
+python -m abundance_research.adapters.passage_vectors data/rag/abstracts.jsonl --workers 4
+```
+
+An interrupted build continues with the next passage when the command is
+repeated. On our 8-core test machine, four workers encoded about 33 passages
+per second under other load. Each passage needs 1,540 bytes on disk.
+
+Files are stored in `~/.cache/abundance/rag-vectors` or in the directory named
+by `RAG_VECTOR_DIR`. Each file name depends on the corpus, the lexical index
+version, the passage text and the model configuration. A changed corpus
+therefore needs a new build. Old files can be deleted by hand.
+
+Without a matching file, the search stays lexical. It starts no download and
+encodes no passages. The same applies if the packages or the model are missing
+or a vector file is damaged.
+
+## Minimum similarity
+
+E5 gives almost every pair of texts a high cosine similarity. The
+[model card](https://huggingface.co/intfloat/multilingual-e5-small#faq) puts
+typical values between 0.7 and 1.0. The level can also differ between passages
+and languages, so one fixed cosine threshold is hard to interpret.
+
+The build therefore compares each passage with 24 unrelated reference questions
+and stores the average. A passage counts as evidence if its similarity to the
+actual question exceeds this average by at least 0.10. The reference questions
+are part of the model configuration and contain none of the evaluation
+questions.
+
+[Reciprocal rank fusion](https://doi.org/10.1145/1571941.1572114) combines the
+two result lists. Each list applies its own minimum first. Fusion cannot
+promote a passage that both searches rejected.
+
+## Development results
+
+We chose the minimum with the [24 fixed questions](rag-sample.md#fixed-questions)
+on 24 December 2026. These figures describe development data and are no
+independent test. The corpus is the published sample of 16 German notes, and
+the lexical index version was `fts5-de-en-v2`.
+
+| Method | Hit@1 | Hit@3 | Empty negative controls |
+| --- | ---: | ---: | ---: |
+| Lexical | 13/18 | 17/18 | 5/6 |
+| E5 | 12/18 | 12/18 | 6/6 |
+| Combined | 16/18 | 16/18 | 5/6 |
+
+The combination improved the first result and lost one match among the first
+three. Running `python -m evals.rag_demo --evaluate` prints the lexical row
+without vectors and the combined row after a build for `data/rag-sample.jsonl`.
+
+| Minimum | E5 Hit@1 | E5 empty negative controls |
+| ---: | ---: | ---: |
+| 0.08 | 15/18 | 5/6 |
+| 0.09 | 13/18 | 5/6 |
+| **0.10** | 12/18 | 6/6 |
+| 0.11 | 8/18 | 6/6 |
+
+We use 0.10 because it was the lowest tested value that kept all negative
+controls empty. It misses relevant passages. During development we also looked
+at 16 short English texts that are not published. Their results are omitted
+because readers cannot reproduce them.
+
+## Title diagnostic for the full corpus
+
+The [diagnostic](../backend/evals/rag_retrieval.py) uses titles as queries and
+checks whether each one leads back to its own abstract. It takes the ten works
+with the smallest SHA-256 of their ID in every field. This rule was fixed
+before any run. The search ranks passage text only, and the ID is compared
+after retrieval.
+
+Build the vectors first, then run the comparison from `backend`.
+
+```bash
+python -m evals.rag_retrieval data/rag/abstracts.jsonl
+```
+
+The command prints JSON with counts for lexical and combined retrieval, per
+field and overall. `other_only` means that the search returned results without
+the work itself among the first five. `empty` means that it returned nothing.
+Together with `hit@5` they add up to the number of queries. The output contains
+no titles, texts, document IDs or paths. Missing or unusable vectors end the
+command with an error and no report.
+
+This is a title-to-abstract check and no measure of question answering.
+
+- Authors often reuse title words in the abstract, which favors lexical search.
+- The lexical search does not count a title word missing from the abstract as a
+  gap for that work. The work itself therefore passes the lexical minimum more
+  easily than it would for a free question.
+- Another result can be relevant even though it counts as `other_only`.
+- Titles and abstracts are mostly in the same language. The check says little
+  about German questions.
+- Every field has the same weight in the selection, regardless of its size.
+
+### German questions
+
+The same command accepts a fixed file with one German question per field. Each
+question belongs to the first work of the selection above. Its author sees the
+title, but neither the abstract nor any search result.
+
+```bash
+python -m evals.rag_retrieval data/rag/abstracts.jsonl --questions evals/rag_questions_de.json
+```
+
+The file is a list of objects with `field`, `id` and `question`. The command
+stops before the first search if a question is missing, repeated or empty, or
+if a field or ID differs from the selection. The report has its own `protocol`
+value and records the SHA-256 of the question file under `versions`. Without
+`--questions`, the command runs the title check.
+
+One question per field gives a small sample. It shows whether a German question
+finds one known abstract, and other relevant results still count as
+`other_only`. The question follows the title, so it may be closer to the
+abstract than a question from daily research.
+
+## Limits
+
+- Six negative controls cannot establish a false positive rate.
+- A larger corpus offers more chances for an accidental match. The minimum
+  needs a separate check on the full corpus with questions not used here.
+- A high similarity shows related content. It does not show that a passage
+  answers the question or supports a claim.
+- Texts beyond 512 tokens are cut. The longest note in the sample has 264.
+- The quantized model file targets processors with AVX-512 VNNI. Other
+  processors may produce slightly different scores.

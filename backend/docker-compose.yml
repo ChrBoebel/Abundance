@@ -48,7 +48,10 @@ services:
     environment:
       PORT: "8000"
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY is required}
-      TAVILY_API_KEY: ${TAVILY_API_KEY:?TAVILY_API_KEY is required}
+      # Required for web and hybrid retrieval. The API refuses to start without it.
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      ABUNDANCE_RETRIEVAL_MODE: ${ABUNDANCE_RETRIEVAL_MODE:-web}
+      ABUNDANCE_RAG_CORPUS: ${ABUNDANCE_RAG_CORPUS:-}
       ABUNDANCE_INTERNAL_API_TOKEN: ${ABUNDANCE_INTERNAL_API_TOKEN:-}
       ABUNDANCE_CORS_ORIGINS: ${ABUNDANCE_CORS_ORIGINS:-http://localhost:4290}
       ABUNDANCE_DATABASE_URL: postgresql://abundance:${POSTGRES_PASSWORD}@postgres:5432/abundance

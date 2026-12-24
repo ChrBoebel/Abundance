@@ -287,6 +287,11 @@ def _strict_schema(output_type: type[BaseModel]) -> dict[str, Any]:
     return schema
 
 
+def _text_basis(record: EvidenceRecord) -> dict[str, str]:
+    """Tell a model when a passage is an abstract or a paraphrase."""
+    return {"text_basis": record.text_basis} if record.text_basis else {}
+
+
 def _synthesis_payload(
     inquiry: Inquiry,
     plan: ResearchPlan,
@@ -301,6 +306,7 @@ def _synthesis_payload(
             "title": record.title[:200],
             "host": record.source_host,
             "published_at": record.published_at.isoformat() if record.published_at else None,
+            **_text_basis(record),
             "excerpt": "",
         }
         for index, record in enumerate(evidence, start=1)
@@ -575,6 +581,7 @@ class OpenRouterResearchModel:
                             record.published_at.isoformat() if record.published_at else None
                         ),
                         "retrieval_relation": record.relation.value,
+                        **_text_basis(record),
                     }
                     for record in batch
                 ],
@@ -761,6 +768,7 @@ class OpenRouterResearchModel:
                         "claim_confidence": claim.confidence.value,
                         "evidence_id": record.id,
                         "evidence_title": record.title,
+                        **_text_basis(record),
                         "evidence_excerpt": excerpts[claim.id, record.id],
                     }
                     for claim, record in batch

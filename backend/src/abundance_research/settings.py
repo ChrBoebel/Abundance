@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
@@ -33,6 +34,8 @@ class AbundanceSettings(BaseModel):
     verification_schema_retries: int = Field(default=1, ge=0, le=2)
     provider_timeout_seconds: float = Field(default=90.0, ge=5.0, le=300.0)
     provider_max_retries: int = Field(default=2, ge=0, le=6)
+    retrieval_mode: Literal["web", "local", "hybrid"] = "web"
+    rag_corpus: Path | None = None
     search_timeout_seconds: float = Field(default=45.0, ge=5.0, le=120.0)
     max_evidence_excerpt_chars: int = Field(default=12000, ge=500, le=50000)
     internal_api_token: SecretStr | None = None
@@ -108,7 +111,7 @@ class AbundanceSettings(BaseModel):
             raw = source.get(f"ABUNDANCE_{field_name.upper()}")
             if raw is None:
                 continue
-            if field_name in {"internal_api_token", "database_url"} and not raw.strip():
+            if field_name in {"internal_api_token", "database_url", "rag_corpus"} and not raw.strip():
                 continue
             values[field_name] = (
                 [item.strip() for item in raw.split(",")]

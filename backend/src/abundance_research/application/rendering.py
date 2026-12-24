@@ -20,6 +20,20 @@ def _citations(ids: list[str], source_numbers: dict[str, int]) -> str:
     return "".join(f"[{number}]" for number in numbers)
 
 
+def _passage_label(record: EvidenceRecord, german: bool) -> str:
+    """Locate a corpus passage without repeating its text."""
+    if record.text_basis is None:
+        return ""
+    if german:
+        kind = {"abstract": "Abstract", "paraphrase": "Paraphrase"}[record.text_basis]
+        unit = "Zeichen"
+    else:
+        kind, unit = record.text_basis, "characters"
+    document = _inline(str(record.metadata.get("document_id", "")))
+    start, end = record.metadata.get("start"), record.metadata.get("end")
+    return f" ({kind} {document}, {unit} {start}–{end})"
+
+
 def render_report(report: ResearchReport, *, language: str = "en") -> str:
     """Render a bound report using only admitted evidence references."""
     german = language.casefold().split("-")[0] == "de"
@@ -77,7 +91,8 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
 
     lines.extend(["", "## Quellen" if german else "## Sources", ""])
     for number, record in enumerate(report.evidence, start=1):
-        lines.append(f"[{number}] {_inline(record.title)}: {record.url}")
+        label = _passage_label(record, german)
+        lines.append(f"[{number}] {_inline(record.title)}{label}: {record.url}")
 
     return "\n".join(lines).strip() + "\n"
 
@@ -117,6 +132,17 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
                 "is_primary": record.assessment.is_primary,
                 "published_at": (
                     record.published_at.isoformat() if record.published_at else None
+                ),
+                # A location in the corpus, never the passage itself.
+                **(
+                    {
+                        "passage": {
+                            "text_basis": record.text_basis,
+                            **{key: record.metadata.get(key) for key in ("document_id", "start", "end")},
+                        }
+                    }
+                    if record.text_basis
+                    else {}
                 ),
             }
             for record in report.evidence

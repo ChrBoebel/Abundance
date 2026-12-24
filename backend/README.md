@@ -32,17 +32,21 @@ a time on port 8000. Only the full server supports live research and history.
 - validate research commands and reviewed model aliases;
 - execute the bounded LangGraph plan/evidence/assessment/review/synthesis topology;
 - use LangChain's OpenRouter integration for structured model output;
-- normalize read-only Tavily results and enforce evidence admission;
+- retrieve evidence from Tavily, a [local passage index](../docs/rag.md) or both and enforce admission;
 - measure semantic evidence quality in a non-blocking shadow stage;
 - stream stable Abundance events with cancellation and heartbeats;
 - expose liveness and configuration readiness separately.
 
 ## Environment
 
-The two provider settings are required for paid research.
+Paid research requires an OpenRouter key. The default `web` retrieval and
+`hybrid` retrieval also require a Tavily key.
 
 - `OPENROUTER_API_KEY`
 - `TAVILY_API_KEY`
+
+Set `ABUNDANCE_RETRIEVAL_MODE=local` to search only the local corpus. The
+[retrieval guide](../docs/rag.md) explains the modes and `ABUNDANCE_RAG_CORPUS`.
 
 Use the following settings for deployments.
 
@@ -84,7 +88,8 @@ docker compose up --build
 
 `GET /health` checks process liveness. `GET /ready` constructs provider
 adapters and returns `503` with a safe configuration error when credentials are
-missing.
+missing. A successful response names the `retrieval_mode`. For local and hybrid
+retrieval it adds `corpus_kind` as `sample` or `configured`.
 
 `POST /api/v1/research-runs/stream` accepts:
 

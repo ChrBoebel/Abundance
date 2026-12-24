@@ -5,11 +5,18 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
-from abundance_research.adapters import OpenRouterResearchModel, TavilyEvidenceSource
+from abundance_research.adapters import (
+    LocalCorpusEvidenceSource,
+    OpenRouterResearchModel,
+    TavilyEvidenceSource,
+)
+from abundance_research.adapters.local_corpus import PASSAGE_CHARS
+from abundance_research.application.contracts import EvidenceSource
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.settings import AbundanceSettings
 
@@ -42,6 +49,36 @@ def build_research_model(
     )
 
 
+def _sample_corpus() -> Path:
+    """Find the bundled sample in a source checkout or the container workdir."""
+    checkout = Path(__file__).resolve().parents[2] / "data" / "rag-sample.jsonl"
+    return checkout if checkout.is_file() else Path("data/rag-sample.jsonl")
+
+
+def build_evidence_sources(
+    settings: AbundanceSettings,
+    environment: Mapping[str, str],
+) -> list[EvidenceSource]:
+    """Select evidence adapters without constructing an unused web client."""
+    sources: list[EvidenceSource] = []
+    if settings.retrieval_mode in {"local", "hybrid"}:
+        sources.append(
+            LocalCorpusEvidenceSource(
+                settings.rag_corpus or _sample_corpus(),
+                passage_chars=min(PASSAGE_CHARS, settings.max_evidence_excerpt_chars),
+            )
+        )
+    if settings.retrieval_mode in {"web", "hybrid"}:
+        sources.append(
+            TavilyEvidenceSource(
+                environment.get("TAVILY_API_KEY"),
+                timeout_seconds=settings.search_timeout_seconds,
+                max_excerpt_chars=settings.max_evidence_excerpt_chars,
+            )
+        )
+    return sources
+
+
 def build_research_engine(
     *,
     settings: AbundanceSettings | None = None,
@@ -55,14 +92,9 @@ def build_research_engine(
         settings=runtime,
         environment=source,
     )
-    evidence = TavilyEvidenceSource(
-        source.get("TAVILY_API_KEY"),
-        timeout_seconds=runtime.search_timeout_seconds,
-        max_excerpt_chars=runtime.max_evidence_excerpt_chars,
-    )
     return AbundanceResearchEngine(
         model,
-        [evidence],
+        build_evidence_sources(runtime, source),
         model,
         assessor=model if runtime.evidence_assessment_mode == "shadow" else None,
         verifier=model if runtime.claim_verification_mode == "shadow" else None,

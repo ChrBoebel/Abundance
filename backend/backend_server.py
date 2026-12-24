@@ -368,7 +368,14 @@ def create_app(
                 status_code=503,
                 detail={"code": exc.code.value, "message": exc.public_message},
             ) from exc
-        return {"status": "ready", "version": __version__}
+        ready = {
+            "status": "ready",
+            "version": __version__,
+            "retrieval_mode": runtime.retrieval_mode,
+        }
+        if runtime.retrieval_mode != "web":
+            ready["corpus_kind"] = "configured" if runtime.rag_corpus else "sample"
+        return ready
 
     return application
 

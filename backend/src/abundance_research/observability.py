@@ -225,8 +225,12 @@ class RunTelemetry:
         *,
         usage: ModelUsage | None = None,
         failure_code: str | None = None,
+        artifacts: Sequence[ArtifactRevision] = (),
     ) -> RunMetrics:
-        """Close stage timing and return an immutable validated run summary."""
+        """Close stage timing and return an immutable validated run summary.
+
+        `artifacts` adds inputs whose actual state is only known after the run.
+        """
         if self._finished:
             raise RuntimeError("Run telemetry can only be finished once")
         now = self._monotonic()
@@ -240,7 +244,7 @@ class RunTelemetry:
             inquiry_id=self._inquiry_id,
             requested_model=self._requested_model,
             mode=self._mode,
-            artifacts=self._artifacts,
+            artifacts=[*self._artifacts, *artifacts],
             started_at=self._started_at,
             completed_at=completed_at,
             outcome=outcome,

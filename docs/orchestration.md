@@ -36,7 +36,9 @@ flowchart TD
    hosting alone establishes neither primary status nor peer review.
 2. **Admit evidence.** [`_dispatch_evidence_units`](../backend/src/abundance_research/application/graph.py)
    sends one task per question. A run-local semaphore limits active searches.
-   Adapters share each question's admission budget. If too many hits qualify,
+   Adapters share each question's admission budget. Since `research-graph-v12`
+   their hits alternate, so [local passages](rag.md) and web results both get
+   places. A local source is also searched with the original question. If too many hits qualify,
    [`admit_evidence`](../backend/src/abundance_research/application/policy.py)
    takes one eligible hit per question in dispatch order before the next rank.
    This gives slow searches a turn at the cost of waiting for all tasks.

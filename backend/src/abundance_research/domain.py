@@ -138,6 +138,12 @@ class EvidenceRecord(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @property
+    def text_basis(self) -> str | None:
+        """Return what a corpus passage was taken from, if its adapter declared it."""
+        value = self.metadata.get("text_basis")
+        return value if value in {"abstract", "paraphrase"} else None
+
+    @property
     def source_host(self) -> str:
         """Group common host aliases for diversity checks, ignoring malformed URLs."""
         try:
