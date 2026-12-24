@@ -47,6 +47,11 @@ Large datasets, trained indexes and model weights stay outside Git.
 
 ## Engineering evidence
 
+**Inspect four live model answers against the papers.** The
+[annotated review in German](docs/live-audit.md) reproduces the model's
+wording, the original measurements and where the interpretation needs
+care. The [live runs](docs/live.md) record costs, coverage and failed checks.
+
 **Reproduce a search benchmark on a fresh checkout.** With the [Python
 dependencies installed](backend/README.md#local-catalog), run the following
 without credentials or a separate dataset download.

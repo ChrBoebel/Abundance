@@ -4,6 +4,9 @@ The [comparison script](../backend/evals/live_comparison.py) runs the German
 coding-assistant question through the FastAPI research stream. It asks for a
 comparison of the Peng et al. Copilot experiment and the 2025 METR study,
 including the outcomes measured and their relevance to an existing project.
+The [source audit in German](live-audit.md) compares four statements from
+two live reports with the original papers, including an outcome that changed
+between a working paper and the final publication.
 
 ## Run locally
 
@@ -66,8 +69,9 @@ session allowed one matching submission to the loopback server and blocked
 external browser requests. The server used OpenRouter and Tavily. Chrome
 received 25 events ending in `run.completed` and displayed the report and
 its operation timeline. The test used the graph v8 backend and in-memory
-storage. Only the [aggregate trace](../frontend/lib/hybrid-trace.json)
-is published.
+storage. The [aggregate trace](../frontend/lib/hybrid-trace.json) and
+[two selected statements](live-audit.md) are public. The raw report,
+session and provider events remain outside Git.
 
 | Measurement | Observed |
 | --- | ---: |

@@ -9,7 +9,7 @@ Abundance führt von einer deutsch formulierten Frage zu Originalarbeiten, einer
 1. **Eine Forschungsfrage stellen.** Bei aktiviertem lokalem E5 „Welche Auswirkungen könnten große Sprachmodelle auf den Arbeitsmarkt haben?“ eingeben. Ohne das Modell zeigt „Suchvergleich“ unten auf der Seite den gespeicherten Vergleich derselben Frage, Nummer 11. Die Treffer enthalten englischsprachige Arbeiten.
 2. **Die Herkunft verfolgen.** „Deep Learning“ wählen. Den Nature-Artikel öffnen und einem der nummerierten Verweise folgen. Die Zahl der lokalen Verknüpfungen kann deutlich kleiner sein als die globale Zitationszahl.
 3. **Zwei Arbeiten vergleichen.** Beide speichern und über „Bibliothek“ die Evidenzmatrix öffnen. Für dieselbe These und Messgröße entgegengesetzte Befunde eintragen. Das Werkzeug markiert den Prüfbedarf. Ein Unterschied zwischen zwei Methoden kann die Abweichung erklären.
-4. **Eine Aussage kontrollieren.** Unter „Beispielanalysen“ die Studie zur Bearbeitungszeit öffnen. Dem Gegenbeleg folgen und unter „Methodik“ die echte KI-Auswertung prüfen. Sie zeigt, warum eine zweite KI denselben Fehler wie eine Sekundärquelle machen kann.
+4. **Eine Aussage kontrollieren.** Unter „Beispielanalysen“ die Studie zur Bearbeitungszeit öffnen. Dem Gegenbeleg folgen und unter „Methodik“ die echte KI-Auswertung prüfen. Beim [Abgleich von vier KI-Aussagen mit den Originalstudien](live-audit.md) lässt sich selbst nachrechnen, was die Prozentangaben bedeuten.
 5. **Weiterarbeiten.** Literatur als RIS oder BibTeX, Notizen als CSV und einen Bericht als Markdown oder PDF exportieren. Die [zweiseitige Beispielanalyse](../assets/abundance-report.pdf) eignet sich auch als lokale Testdatei für die PDF-Suche.
 
 ## Was die Arbeitsprobe belegt
