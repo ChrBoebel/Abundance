@@ -7,6 +7,7 @@ import lzma
 import re
 import sys
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 from typing import Any, BinaryIO
@@ -18,6 +19,16 @@ WORK_ID = re.compile(r"W[0-9]+")
 KEYS = set(
     "id title authors year venue doi url citations field references openAccess source keywords".split()
 )
+
+
+@dataclass(slots=True)
+class _Work:
+    """Keep only the metadata and local link counts needed across both passes."""
+
+    year: int
+    citations: int | None
+    incoming: int = 0
+    has_local_reference: bool = False
 
 
 def _validate(work: dict[str, Any]) -> None:
@@ -75,8 +86,8 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _scan(
     stream: BinaryIO | lzma.LZMAFile, base: tuple[int, str] | None
-) -> tuple[set[str], str]:
-    ids: set[str] = set()
+) -> tuple[dict[str, _Work], str]:
+    works: dict[str, _Work] = {}
     dois: set[str] = set()
     digest = hashlib.sha256()
     for number, line in enumerate(stream, 1):
@@ -86,21 +97,23 @@ def _scan(
                 raise ValueError("snapshot base SHA-256 mismatch")
             work = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_keys)
             _validate(work)
-            if work["id"] in ids:
+            if work["id"] in works:
                 raise ValueError("duplicate work ID")
-            ids.add(work["id"])
+            works[work["id"]] = _Work(work["year"], work["citations"])
             if doi := work["doi"]:
                 if doi in dois:
                     raise ValueError("duplicate DOI")
                 dois.add(doi)
         except ValueError as exc:
             raise ValueError(f"line {number}: {exc}") from exc
-    if not ids:
+    if not works:
         raise ValueError("empty corpus")
-    return ids, digest.hexdigest()
+    return works, digest.hexdigest()
 
 
-def _profile(stream: BinaryIO | lzma.LZMAFile, ids: set[str]) -> dict[str, Any]:
+def _profile(
+    stream: BinaryIO | lzma.LZMAFile, works: dict[str, _Work]
+) -> dict[str, Any]:
     totals: Counter[str] = Counter()
     years: Counter[str] = Counter()
     by_field: dict[str, Counter[str]] = defaultdict(Counter)
@@ -109,8 +122,7 @@ def _profile(stream: BinaryIO | lzma.LZMAFile, ids: set[str]) -> dict[str, Any]:
     fields = {w: Counter[str]() for w in WINDOWS}
     citations: dict[str, list[int]] = defaultdict(list)
     titles: Counter[tuple[str, int]] = Counter()
-    incoming: set[str] = set()
-    outgoing: set[str] = set()
+    later: Counter[int] = Counter()
     for line in stream:
         row = json.loads(line)
         year, field = row["year"], row["field"]
@@ -122,10 +134,19 @@ def _profile(stream: BinaryIO | lzma.LZMAFile, ids: set[str]) -> dict[str, Any]:
         titles[row["title"].casefold(), year] += 1
         if row["citations"] is not None:
             citations[window].append(row["citations"])
-        targets = ids.intersection(row["references"])
-        if targets:
-            incoming.update(targets)
-            outgoing.add(row["id"])
+        local_links = 0
+        # The first pass rejected duplicate references and self-links.
+        for key in row["references"]:
+            target = works.get(key)
+            if target is None:
+                continue
+            local_links += 1
+            target.incoming += 1
+            gap = target.year - year
+            if gap > 0:
+                later[gap] += 1
+        if local_links:
+            works[row["id"]].has_local_reference = True
         counts = {
             "works": 1,
             "with_doi": bool(row["doi"]),
@@ -137,10 +158,10 @@ def _profile(stream: BinaryIO | lzma.LZMAFile, ids: set[str]) -> dict[str, Any]:
             "without_venue": not row["venue"],
             "without_keywords": not row["keywords"],
             "without_references": not row["references"],
-            "only_external_references": bool(row["references"]) and not targets,
+            "only_external_references": bool(row["references"]) and not local_links,
             "references": len(row["references"]),
-            "local_links": len(targets),
-            "with_local_references": bool(targets),
+            "local_links": local_links,
+            "with_local_references": bool(local_links),
         }
         doi_group = "present" if row["doi"] else "absent"
         for group in (totals, by_field[field], by_window[window], by_doi[doi_group]):
@@ -160,8 +181,21 @@ def _profile(stream: BinaryIO | lzma.LZMAFile, ids: set[str]) -> dict[str, Any]:
             }
             for w in WINDOWS
         },
-        "locally_cited": len(incoming),
-        "isolated": len(ids - incoming - outgoing),
+        "locally_cited": sum(w.incoming > 0 for w in works.values()),
+        "isolated": sum(
+            not w.incoming and not w.has_local_reference for w in works.values()
+        ),
+        "citation_diagnostics": {
+            "later_target_links": sum(later.values()),
+            "exactly_1_year_later": later[1],
+            "at_least_5_years_later": sum(n for gap, n in later.items() if gap >= 5),
+            "at_least_10_years_later": sum(n for gap, n in later.items() if gap >= 10),
+            "max_gap_years": max(later, default=0),
+            "works_above_global_count": sum(
+                w.citations is not None and w.incoming > w.citations
+                for w in works.values()
+            ),
+        },
         "works_sharing_title_and_year": sum(n for n in titles.values() if n > 1),
     }
 
@@ -197,9 +231,9 @@ def open_export(path: Path) -> BinaryIO | lzma.LZMAFile:
 def inspect_export(path: Path, base: tuple[int, str] | None = None) -> dict[str, Any]:
     """Hash the uncompressed JSONL and resolve forward links in a second pass."""
     with open_export(path) as stream:
-        ids, digest = _scan(stream, base)
+        works, digest = _scan(stream, base)
         stream.seek(0)
-        report = _profile(stream, ids)
+        report = _profile(stream, works)
     return {"file": path.name, "sha256": digest, **report}
 
 

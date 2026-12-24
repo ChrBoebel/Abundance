@@ -91,6 +91,42 @@ def test_forward_links_external_references_and_missing_values(export):
     assert result["by_doi"]["absent"]["works"] == 2
     assert result["by_window"]["2024-2026"]["median_citations"] == 0
     assert result["by_window"]["1800-2019"]["median_citations"] is None
+    assert result["citation_diagnostics"]["later_target_links"] == 0
+    assert result["citation_diagnostics"]["max_gap_years"] == 0
+    assert result["citation_diagnostics"]["works_above_global_count"] == 1
+
+
+def test_local_citation_gaps_and_global_counts_in_either_file_order(tmp_path):
+    # W1 cites eight local works and an external one. W7 also cites W6.
+    # Only W3 (1 > 0) and W6 (2 > 1) exceed their known global counts.
+    rows = [dict(WORK, year=2000, references=[f"W{i}" for i in range(2, 11)])]
+    for i, gap in enumerate((1, 4, 5, 9, 10, 11, 0, -1), start=2):
+        rows.append(
+            dict(
+                WORK,
+                id=f"W{i}",
+                year=2000 + gap,
+                doi="",
+                url=f"https://openalex.org/W{i}",
+                references=["W6"] if i == 7 else [],
+                citations={3: 0, 5: None}.get(i, 1),
+            )
+        )
+    path = tmp_path / "links.jsonl"
+    for order in (rows, rows[::-1]):
+        path.write_text("\n".join(map(json.dumps, order)))
+        report = audit_corpus.inspect_export(path)
+        assert report["totals"]["local_links"] == 9
+        assert report["locally_cited"] == 8
+        assert report["isolated"] == 0
+        assert report["citation_diagnostics"] == {
+            "later_target_links": 6,
+            "exactly_1_year_later": 1,
+            "at_least_5_years_later": 4,
+            "at_least_10_years_later": 2,
+            "max_gap_years": 11,
+            "works_above_global_count": 2,
+        }
 
 
 @pytest.mark.parametrize("line", [b'{"id":"W1","id":"W2"}', b"{", b"\xff"])
@@ -151,6 +187,14 @@ def test_sample_cli_regression(monkeypatch, capsys):
     assert report["file"] == "sample.jsonl"
     assert report["isolated"] == 345
     assert report["totals"]["with_local_references"] == 482
+    assert report["citation_diagnostics"] == {
+        "later_target_links": 22,
+        "exactly_1_year_later": 11,
+        "at_least_5_years_later": 0,
+        "at_least_10_years_later": 0,
+        "max_gap_years": 4,
+        "works_above_global_count": 0,
+    }
     assert all(min(w["fields"].values()) >= 12 for w in report["by_window"].values())
 
 
