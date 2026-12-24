@@ -5,7 +5,7 @@ from hashlib import sha256
 from types import SimpleNamespace
 
 import pytest
-from test_rag_retrieval import FakeEncoder, document
+from test_rag_retrieval import FakeEncoder, document, exclude
 
 from abundance_research.adapters import passage_vectors
 from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource
@@ -88,6 +88,35 @@ def test_every_language_is_counted_on_its_own(workspace, capsys):
     private += [f'"{w["id"]}"' for works in WORKS.values() for w in works]
     private += [w[key] for works in WORKS.values() for w in works for key in ("title", "text")]
     assert not [value for value in private if value in output]
+
+
+@pytest.fixture
+def damaged(monkeypatch):
+    """Damage the English target before the workspace is written."""
+    first, *others = WORKS["atlas.jsonl"]
+    work = first | {"text": "The copper lattice bends \ufffe under load."}
+    monkeypatch.setitem(WORKS, "atlas.jsonl", [work, *others])
+    return work
+
+
+def test_excluded_targets_are_counted_by_language(damaged, workspace, monkeypatch, capsys):
+    assert diagnostic.main(workspace.options) == 0
+    before = json.loads(capsys.readouterr().out)
+    assert "excluded_targets" not in json.dumps(before)
+
+    exclude(monkeypatch, workspace.rag / diagnostic.COMBINED, damaged)
+    assert diagnostic.main(workspace.options) == 0
+    result = json.loads(capsys.readouterr().out)
+    lost = outcome(0, 0, 0, 1)
+    english = {"queries": 1, "excluded_targets": 1, "lexical": lost, "combined": lost}
+    assert result["languages"].pop("en") == english
+    # The other languages keep all their counts.
+    del before["languages"]["en"]
+    assert result["languages"] == {
+        name: part | {"excluded_targets": 0} for name, part in before["languages"].items()
+    }
+    assert "overall" not in result
+    assert "local-corpus-text-exclusions" in result["versions"]
 
 
 def test_selection_takes_the_smallest_id_hashes(monkeypatch):

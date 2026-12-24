@@ -72,6 +72,61 @@ python -m pip install pycld2==0.42
 python -m evals.corpus_languages --workers 2
 ```
 
+## Damaged text
+
+All six detector errors were English abstracts containing U+FFFE. A
+second pass searched all 521,736 texts and titles for Unicode
+noncharacters and counted U+FFFD separately. It found the same six
+texts, no affected titles and no U+FFFD. The 19 language disagreements
+remain searchable. A difference between two classifiers alone cannot
+establish that a text is damaged.
+
+The [exclusion list](../backend/src/abundance_research/adapters/text_exclusions.py)
+binds each affected document ID to the SHA-256 of its exact text. The
+[retriever](../backend/src/abundance_research/adapters/local_corpus.py)
+checks each listed document present in the index before searching. At
+the four pinned corpus digests a missing, invalid or mismatched list
+disables the affected corpus. The catalog can still find the work and
+DeepSearch can still open the original.
+
+The combined input therefore has **521,730 searchable abstract texts**.
+The nine affected passages keep their original row numbers, so stored
+vectors still match the index. They still contribute to word statistics.
+Both methods remove them from consideration before choosing the top
+results. The run manifest records a separate identifier computed from
+the corpus and list digests. Benchmark targets stay in the denominator
+and `excluded_targets` gives their count. A new corpus digest needs a new
+scan and an explicit entry in the adapter's table.
+
+To check the list independently from `backend/`, run this after building
+the combined file. It prints only counts.
+
+```bash
+python - <<'PY'
+from hashlib import sha256
+from operator import itemgetter
+from pathlib import Path
+import json, lzma, re
+
+path = Path("src/abundance_research/resources/text-exclusions.json.xz")
+expected = json.loads(lzma.decompress(path.read_bytes()))
+ends = "".join(chr(n) + chr(n + 1) for n in range(0xfffe, 0x110000, 65536))
+pattern = re.compile("[\ufdd0-\ufdef" + ends + "]")
+damaged = []
+with Path("data/rag/atlas-en-de-pt-es.jsonl").open(encoding="utf-8") as f:
+    for count, line in enumerate(f, 1):
+        work = json.loads(line)
+        assert not pattern.search(work["title"])
+        assert "\ufffd" not in work["text"] + work["title"]
+        if pattern.search(work["text"]):
+            digest = sha256(work["text"].encode()).hexdigest()
+            damaged.append(dict(id=work["id"], sha256=digest, reason="unicode_noncharacter"))
+by_id = itemgetter("id")
+assert count == 521736 and sorted(damaged, key=by_id) == sorted(expected, key=by_id)
+print(count, len(damaged))
+PY
+```
+
 ## Retrieving a known work
 
 After building the vectors for the combined file, run

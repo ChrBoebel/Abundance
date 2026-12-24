@@ -80,18 +80,21 @@ source files. The combined index input holds **499,839 abstracts**. Its
 first 499,013 records are exactly the English file, in the same order.
 The [Portuguese and Spanish supplement](rag-languages.md) adds another
 21,897 abstracts. This brings the optional four-language input to
-**521,736 abstracts**, all from works already in the catalog.
+**521,736 abstracts**, all from works already in the catalog. A separate
+[text check](rag-languages.md#damaged-text) identified six damaged English
+documents. Their nine passages are excluded from search. This leaves
+**521,730 searchable texts** in the combined file.
 
 An independent pass recomputed the output digest, checked all field totals,
 confirmed unique work IDs and unique exact texts, and found all 26 targets
 of the earlier [German question set](rag-vectors.md#carry-the-same-questions-to-a-larger-corpus).
 Target presence alone says nothing about ranking.
 
-These are reconstructed abstracts, not full articles. The upstream
+Each record contains a reconstructed abstract. The upstream
 `cc-by` label is a selection filter. The [license spot check](rag-corpus.md)
 on the smaller collection found conflicting information. Keep the text,
-its indexes and its embeddings private. Only aggregate counts and hashes
-are committed here.
+its indexes and its embeddings private. The public text exclusion list
+contains work identifiers, text digests and a reason code.
 
 ## Steps
 

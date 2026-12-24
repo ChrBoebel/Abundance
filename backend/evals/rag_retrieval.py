@@ -158,6 +158,24 @@ def measure(
     return counts
 
 
+def excluded_targets(
+    source: LocalCorpusEvidenceSource, cases: Iterable[Case]
+) -> dict[str, int]:
+    """Count wanted works that the list of damaged texts keeps out of the search.
+
+    They stay in the number of queries and can never be found. The adapter has
+    confirmed every listed work of this corpus. Without a list, nothing is added.
+    """
+    exclusions = source._exclusions
+    if exclusions is None:
+        return {}
+    return {
+        "excluded_targets": sum(
+            document_id in exclusions.digests for _, document_id, _ in cases
+        )
+    }
+
+
 def compare(
     source: LocalCorpusEvidenceSource,
     questions: Path | None = None,
@@ -201,11 +219,12 @@ def compare(
         source._vectors = vectors
 
     def group(name: str) -> dict[str, Any]:
-        queries = sum(name in (field, "overall") for field, _, _ in cases)
+        members = [case for case in cases if name in (case[0], "overall")]
         return {
-            "queries": queries,
+            "queries": len(members),
             "lexical": lexical[name],
             "combined": combined[name],
+            **excluded_targets(source, members),
         }
 
     versions |= {item.name: item.version for item in source.observability_artifacts("")}

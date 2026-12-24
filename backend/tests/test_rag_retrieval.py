@@ -6,7 +6,7 @@ from hashlib import sha256
 import numpy as np
 import pytest
 
-from abundance_research.adapters import passage_vectors
+from abundance_research.adapters import passage_vectors, text_exclusions
 from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource
 from evals import rag_retrieval as diagnostic
 
@@ -92,6 +92,58 @@ def test_comparison_separates_other_results_from_empty_ones(corpus, vectors):
         "empty": 1,
     }
     assert report["versions"]["local-corpus-vectors"] == passage_vectors.VERSION
+
+
+def exclude(monkeypatch, path, *rows):
+    """Freeze a corpus file together with a list of its damaged texts."""
+    entries = [
+        {
+            "id": row["id"],
+            "sha256": sha256(row["text"].encode()).hexdigest(),
+            "reason": text_exclusions.REASON,
+        }
+        for row in rows
+    ]
+    # A work of another corpus is on the same list and must not count.
+    other = {"id": "W999", "sha256": "0" * 64, "reason": text_exclusions.REASON}
+    content = json.dumps([*entries, other]).encode()
+    digest = sha256(path.read_bytes()).hexdigest()
+    monkeypatch.setattr(text_exclusions, "CORPORA", {digest: len(rows)})
+    monkeypatch.setattr(text_exclusions, "_read_resource", lambda: content)
+
+
+def test_excluded_targets_are_counted_and_stay_among_the_queries(
+    corpus, monkeypatch, capsys
+):
+    damaged = DOCUMENTS[0] | {"text": "The copper lattice bends \ufffe under load."}
+    rows = [damaged, *DOCUMENTS[1:]]
+    corpus.write_text("".join(json.dumps(row) + "\n" for row in rows), "utf-8")
+    source = LocalCorpusEvidenceSource(corpus)
+    version = source.observability_artifacts("")[0].version
+    passage_vectors.build_vectors(source._index(), version, encoder=FakeEncoder())
+    before = diagnostic.compare(LocalCorpusEvidenceSource(corpus))
+    assert "excluded_targets" not in json.dumps(before)
+
+    exclude(monkeypatch, corpus, damaged)
+    assert diagnostic.main([str(corpus)]) == 0
+    output = capsys.readouterr().out
+    report = json.loads(output)
+    assert report["overall"] == {
+        "queries": 4,
+        "excluded_targets": 1,
+        "lexical": {"hit@1": 0, "hit@5": 0, "other_only": 1, "empty": 3},
+        "combined": {"hit@1": 1, "hit@5": 1, "other_only": 1, "empty": 2},
+    }
+    fields = report["fields"]
+    assert {name: part["excluded_targets"] for name, part in fields.items()} == {
+        "Arts": 0,
+        "Physics": 1,
+    }
+    assert fields["Physics"]["queries"] == before["fields"]["Physics"]["queries"] == 2
+    assert fields["Arts"] == before["fields"]["Arts"] | {"excluded_targets": 0}
+    added = report["versions"].keys() - before["versions"].keys()
+    assert added == {"local-corpus-text-exclusions"}
+    assert not [row["id"] for row in rows if row["id"] in output]
 
 
 def test_output_is_stable_and_contains_no_corpus_content(corpus, vectors, capsys):

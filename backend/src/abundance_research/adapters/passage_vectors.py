@@ -328,9 +328,14 @@ class PassageVectors:
     """Search passage vectors that belong to one exact lexical index."""
 
     def __init__(
-        self, matrix: np.ndarray, encoder: TextEncoder, space: VectorSpace
+        self,
+        matrix: np.ndarray,
+        encoder: TextEncoder,
+        space: VectorSpace,
+        excluded: Iterable[int] = (),
     ) -> None:
         """Use `open` to obtain validated vectors."""
+        self._excluded = np.fromiter(excluded, np.int64) - 1
         self.version = space.version
         self._min_lead = space.min_lead
         self._matrix = matrix
@@ -345,8 +350,12 @@ class PassageVectors:
         directory: Path | None = None,
         encoder: TextEncoder | None = None,
         space: VectorSpace | None = None,
+        excluded: Iterable[int] = (),
     ) -> PassageVectors | None:
-        """Return matching vectors, or None so that lexical search continues alone."""
+        """Return matching vectors, or None so that lexical search continues alone.
+
+        Excluded passages stay in the file, but no search returns them.
+        """
         try:
             space = space or _local_space()
             path, size = _location(
@@ -354,7 +363,8 @@ class PassageVectors:
             )
             if not path.is_file():
                 return None
-            return cls(_read(path, size, space), encoder or _encoder(), space)
+            matrix = _read(path, size, space)
+            return cls(matrix, encoder or _encoder(), space, excluded)
         # The optional runtime raises its own exception types.
         except Exception as exc:
             logger.warning("Passage vectors disabled: %s", _reason(exc))
@@ -373,6 +383,8 @@ class PassageVectors:
         lead = np.einsum(
             "ij,j->i", self._matrix, np.append(vector, 1).astype(np.float32)
         )
+        # Before ranking, so that they take no place from other passages.
+        lead[self._excluded] = -np.inf
         rows = np.flatnonzero(lead >= self._min_lead)
         best = rows[np.argsort(-lead[rows], kind="stable")][:limit]
         return [(int(row) + 1, float(lead[row])) for row in best]

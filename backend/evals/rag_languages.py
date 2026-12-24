@@ -13,6 +13,8 @@ Read the counts with these limits:
 - The index knows the titles. Their words are no evidence for a hit, but a passage that
   lacks them loses nothing. Real questions do not have this advantage.
 - The languages differ greatly in size, so there is no overall figure.
+- Damaged texts named by a fixed list are never found. If the list applies,
+  `excluded_targets` counts them, and they remain among the queries.
 
 The output holds counts, versions and checksums, never titles, texts, IDs or paths. The
 run stops if a file or the vectors are missing or if the search falls back to words. It
@@ -35,7 +37,13 @@ from typing import Any
 from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource
 from abundance_research.application.errors import ResearchFailure
 from evals import corpus_languages as origin
-from evals.rag_retrieval import LIMIT, Case, MissingVectorsError, measure
+from evals.rag_retrieval import (
+    LIMIT,
+    Case,
+    MissingVectorsError,
+    excluded_targets,
+    measure,
+)
 
 COMBINED = "atlas-en-de-pt-es.jsonl"
 PER_LANGUAGE = 50
@@ -110,6 +118,7 @@ def compare(
             "queries": sum(case[0] == language for case in cases),
             "lexical": lexical[language],
             "combined": combined[language],
+            **excluded_targets(source, (case for case in cases if case[0] == language)),
         }
         for language in dict.fromkeys(case[0] for case in cases)
     }

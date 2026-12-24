@@ -172,7 +172,11 @@ abstract than a question from daily research.
 
 The [English abstract corpus](rag-corpus.md) yielded 68,242 passages. The
 questions and the minimum similarity were fixed before this comparison.
-Both runs of each command produced byte-identical JSON on the test host.
+The [text quality check](rag-languages.md#damaged-text) later excluded
+two passages of one damaged abstract. Testing each of them as a query
+found that passage with both methods before exclusion and with neither
+afterwards. None of the 286 target works was affected. Repeating the
+benchmark reproduced every count, including the breakdown by field.
 
 | Queries | Retrieval | Hit@1 | Hit@5 | Other works only | Empty |
 | --- | --- | ---: | ---: | ---: | ---: |

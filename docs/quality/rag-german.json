@@ -7,6 +7,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -22,6 +23,7 @@
         "hit@5": 0,
         "other_only": 1
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -37,6 +39,7 @@
         "hit@5": 0,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -52,6 +55,7 @@
         "hit@5": 0,
         "other_only": 1
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -67,6 +71,7 @@
         "hit@5": 0,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -82,6 +87,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -97,6 +103,7 @@
         "hit@5": 0,
         "other_only": 1
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -112,6 +119,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -127,6 +135,7 @@
         "hit@5": 0,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -142,6 +151,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -157,6 +167,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -172,6 +183,7 @@
         "hit@5": 0,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -187,6 +199,7 @@
         "hit@5": 0,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -202,6 +215,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -217,6 +231,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -232,6 +247,7 @@
         "hit@5": 0,
         "other_only": 1
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -247,6 +263,7 @@
         "hit@5": 0,
         "other_only": 1
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -262,6 +279,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -277,6 +295,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -292,6 +311,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -307,6 +327,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -322,6 +343,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -337,6 +359,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -352,6 +375,7 @@
         "hit@5": 1,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -367,6 +391,7 @@
         "hit@5": 0,
         "other_only": 0
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -382,6 +407,7 @@
         "hit@5": 0,
         "other_only": 1
       },
+      "excluded_targets": 0,
       "lexical": {
         "empty": 1,
         "hit@1": 0,
@@ -398,6 +424,7 @@
       "hit@5": 14,
       "other_only": 6
     },
+    "excluded_targets": 0,
     "lexical": {
       "empty": 26,
       "hit@1": 0,
@@ -410,6 +437,7 @@
   "protocol": "german-question-to-abstract-v1",
   "versions": {
     "local-corpus": "fts5-de-en-v2-1500-92402ec43578ecde",
+    "local-corpus-text-exclusions": "v1-d5de240dca562c82",
     "local-corpus-vectors": "e5-614241f622-passage-512-7cd55dea-v1",
     "questions": "31fcc7d18abd3af4db1c1b8f627917da32db79f907e0c7a41ad2c52beac7b9fe"
   }

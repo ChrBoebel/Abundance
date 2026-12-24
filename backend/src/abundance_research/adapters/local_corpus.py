@@ -21,6 +21,11 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from abundance_research.adapters.index_cache import index_directory, open_index
+from abundance_research.adapters.text_exclusions import (
+    ExclusionError,
+    TextExclusions,
+    load_exclusions,
+)
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.policy import ResearchCapabilityPolicy
 from abundance_research.application.works import doi_url, normalize_doi, work_key
@@ -331,6 +336,9 @@ class LocalCorpusEvidenceSource:
         self._embeddings = embeddings
         self._usage: dict[str, ModelUsage] = {}
         self._passage_count = 0
+        # Passages of damaged texts. They keep their IDs but are never returned.
+        self._excluded: frozenset[int] = frozenset()
+        self._exclusions: TextExclusions | None = None
         # Sorted for prefix search. The second list holds reversed terms.
         self._vocabulary: tuple[list[str], list[str]] = ([], [])
         try:
@@ -364,10 +372,21 @@ class LocalCorpusEvidenceSource:
             return (corpus,)
         # State the fallback explicitly instead of leaving out the vectors.
         matching = self._vectors.version if self._vectors else "lexical-only"
-        return (
+        artifacts = (
             corpus,
             ArtifactRevision(
                 kind=ArtifactKind.MODEL, name=f"{self.name}-vectors", version=matching
+            ),
+        )
+        if self._exclusions is None:
+            return artifacts
+        # The corpus version above names stored vectors and must stay the same.
+        return (
+            *artifacts,
+            ArtifactRevision(
+                kind=ArtifactKind.DATASET,
+                name=f"{self.name}-text-exclusions",
+                version=self._exclusions.version,
             ),
         )
 
@@ -480,10 +499,19 @@ class LocalCorpusEvidenceSource:
             from abundance_research.adapters.passage_vectors import PassageVectors
 
             try:
+                # Check the list first, because building the index takes longer.
+                exclusions = load_exclusions(self._digest)
                 db = self._build()
+                if exclusions is not None:
+                    try:
+                        self._excluded = self._find_excluded(db, exclusions)
+                    except BaseException:
+                        db.close()
+                        raise
             except (OSError, ValueError, sqlite3.Error) as exc:
                 # Name the line, never the path or the document.
-                reason = str(exc) if isinstance(exc, _CorpusError) else type(exc).__name__
+                safe = isinstance(exc, (_CorpusError, ExclusionError))
+                reason = str(exc) if safe else type(exc).__name__
                 logger.error("Local corpus rejected: %s", reason)
                 raise self._unavailable(exc) from exc
             # Optional. Without matching vectors the search stays lexical.
@@ -492,9 +520,50 @@ class LocalCorpusEvidenceSource:
                 self.observability_artifacts("")[0].version,
                 encoder=self._embeddings,
                 space=self._embeddings.space if self._embeddings else None,
+                excluded=self._excluded,
             )
+            self._exclusions = exclusions
             self._db = db
         return self._db
+
+    def _find_excluded(
+        self, db: sqlite3.Connection, exclusions: TextExclusions
+    ) -> frozenset[int]:
+        """Return all passages of listed documents after confirming their text.
+
+        This runs once per process and does not read the corpus file again.
+        """
+        ids = list(exclusions.digests)
+        documents = db.execute(
+            f"SELECT doc, id FROM documents WHERE id IN ({','.join('?' * len(ids))})", ids
+        ).fetchall()
+        exclusions.confirm_count(len(documents))
+        found: set[int] = set()
+
+        def document_of(passage: int) -> int:
+            query = "SELECT doc FROM passages WHERE passage=?"
+            return db.execute(query, (passage,)).fetchone()[0]
+
+        for doc, document_id in documents:
+            # Passages follow the order of the documents, so no scan is needed.
+            numbers = range(1, self._passage_count + 1)
+            first = numbers[bisect_left(numbers, doc, key=document_of)]
+            text = ""
+            for passage, owner, start, part in db.execute(
+                "SELECT passage, doc, start, text FROM passages WHERE passage>=? ORDER BY passage",
+                (first,),
+            ):
+                if owner != doc:
+                    break
+                found.add(passage)
+                # Passages overlap or leave out the space between sentences. The
+                # frozen corpora contain no other whitespace. If one did, the
+                # digest would differ and the corpus would be rejected.
+                text += " " * (start - len(text))
+                text += part[len(text) - start :]
+            exclusions.confirm(document_id, text)
+        logger.info("Excluded %d damaged texts from search", len(documents))
+        return frozenset(found)
 
     def _related_terms(self, term: str) -> dict[str, float]:
         """Find index terms that share a word with one question term."""
@@ -535,6 +604,12 @@ class LocalCorpusEvidenceSource:
         with self._lock:
             self._index()
             return self._vectors.version if self._vectors is not None else None
+
+    def exclusion_version(self) -> str | None:
+        """Identify this corpus together with the applied list of damaged texts."""
+        with self._lock:
+            self._index()
+            return self._exclusions.version if self._exclusions else None
 
     def retrieve(self, question: str, *, limit: int = 5) -> list[PassageHit]:
         """Return at most one relevant passage per work, best match first."""
@@ -621,6 +696,8 @@ class LocalCorpusEvidenceSource:
 
         ranked = []
         for row, value in support.items():
+            if row in self._excluded:
+                continue  # Before ranking, so that it takes no place.
             coverage = value / (total - neutral.get(row, 0.0))
             if matched[row] >= min(2, len(terms)) and coverage >= MIN_COVERAGE:
                 ranked.append((row, value))
