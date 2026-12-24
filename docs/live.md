@@ -46,9 +46,14 @@ reports 7.2% for the control group and 4.8% for the hybrid group. The
 absolute difference is 2.4 percentage points, about one third in relative
 terms. Other outcomes require their own evidence.
 
+The third case, `--case class-size`, asks about Tennessee's STAR experiment.
+It has no corresponding editorial note. The [paired protocol](paired-eval.md)
+compares each question separately with a web-only control. In web mode
+`--no-retries` sets the same transport retry count as hybrid mode.
+
 The results go to `backend/evals/results/`. In web mode, the default question
-writes `live-<alias>.json` and the hybrid work case writes
-`live-hybrid-work-<alias>.json`. The other modes write
+writes `live-<alias>.json` and the other questions write
+`live-<case>-<alias>.json`. The other modes write
 `live-<mode>-<embeddings>-<case>-<alias>.json`. The script never overwrites a
 result. Further runs end in `-2`, `-3` and so on. Keep these
 ignored files local. They contain report text, source links and metrics.

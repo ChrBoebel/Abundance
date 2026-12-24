@@ -44,7 +44,21 @@ HYBRID_WORK = EvalCase(
     mode=ResearchMode.QUICK,
     focus_terms=["Trip.com", "Bloom", "Kündigung", "Leistungsbewertung"],
 )
-CASES = {case.id: case for case in (CASE, HYBRID_WORK)}
+# The bundled notes cover the studies of the first two cases, but none on this topic.
+CLASS_SIZE = EvalCase(
+    id="class-size",
+    category="education",
+    inquiry=(
+        "Was zeigte das randomisierte Tennessee-STAR-Experiment zu Klassengröße und "
+        "Schulleistungen? Vergleiche die Auswertung von Krueger (1999) mit der Kritik von "
+        "Hanushek (1999), nenne Zuteilung, Messgrößen und Ergebnisse und erkläre die "
+        "Grenzen der Übertragbarkeit. Berücksichtige auch Studien, die keinen Effekt "
+        "kleinerer Klassen fanden."
+    ),
+    mode=ResearchMode.QUICK,
+    focus_terms=["STAR", "Krueger", "Hanushek", "Klassen"],
+)
+CASES = {case.id: case for case in (CASE, HYBRID_WORK, CLASS_SIZE)}
 OUTPUT = Path(__file__).parent / "results"
 SAMPLE = Path(__file__).resolve().parents[1] / "data/rag-sample.jsonl"
 # The only license that lets passage text leave the machine (ADR 0005).
@@ -440,6 +454,11 @@ def main() -> int:
         action="store_true",
         help="Fail unless all requested vectors and tracks were active and a passage was cited",
     )
+    parser.add_argument(
+        "--no-retries",
+        action="store_true",
+        help="Do not repeat refused model calls in web mode, as in the other modes",
+    )
     args = parser.parse_args()
     case = CASES[args.case]
     if not args.live:
@@ -483,6 +502,8 @@ def main() -> int:
             "rag_embeddings": embeddings,
             "provider_max_retries": 0,
         }
+    elif args.no_retries:
+        options["provider_max_retries"] = 0
     settings = AbundanceSettings(**options)
     if args.require_vectors and not vectors_available(settings):
         parser.error(
@@ -495,6 +516,8 @@ def main() -> int:
             "retrieval_mode": args.retrieval_mode,
             "claim_verification_mode": settings.claim_verification_mode,
         }
+        if web_only and args.no_retries:
+            setup["provider_max_retries"] = 0
         if not web_only:
             extra = corpus_size(args.corpus) if args.corpus else {"notes": 0, "abstracts": 0}
             scope = {"catalog": catalog_size(client), **extra}

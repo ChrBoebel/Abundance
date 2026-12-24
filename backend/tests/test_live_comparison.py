@@ -204,6 +204,20 @@ def test_web_defaults_keep_settings_file_names_and_output(run):
     assert "provenance" not in out and "scope" not in out
 
 
+def test_web_repeats_refused_calls_unless_told_otherwise(run):
+    _, settings, _, out = run("--models", MODEL)
+    assert settings.provider_max_retries == 2
+    assert "provider_max_retries" not in out
+    _, settings, files, out = run("--models", MODEL, "--no-retries", "--case", "class-size")
+    assert settings.provider_max_retries == 0
+    assert json.loads(out.splitlines()[-1])["setup"] == {
+        "retrieval_mode": "web",
+        "claim_verification_mode": "off",
+        "provider_max_retries": 0,
+    }
+    assert f"live-class-size-{MODEL}.json" in files
+
+
 @pytest.mark.parametrize("mode", ["local", "hybrid"])
 def test_local_modes_ignore_the_environment_and_disable_retries(run, local_result, mode):
     code, settings, files, out = run(
