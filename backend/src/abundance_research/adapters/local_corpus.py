@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 from abundance_research.adapters.index_cache import index_directory, open_index
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.policy import ResearchCapabilityPolicy
-from abundance_research.application.works import normalize_doi, work_key
+from abundance_research.application.works import doi_url, normalize_doi, work_key
 from abundance_research.domain import (
     EvidenceRecord,
     Lead,
@@ -185,7 +185,7 @@ def bibliographic_lead(
         # Preprints are open, while a DOI may lead to a paywall.
         f"https://arxiv.org/abs/{key.removeprefix('arxiv:')}" if key.startswith("arxiv:") else "",
         url,
-        f"https://doi.org/{doi}" if doi else "",
+        doi_url(doi) if doi else "",
     ]
     safe = [link for link in map(_citation_url, links) if link]
     # A catalog page describes the work but is not the original.

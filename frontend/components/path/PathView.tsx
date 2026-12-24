@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { initial, number, paperKey, params, type Paper } from '@/lib/scholar'
 import type { ReadingQuery, ReadingResult, ReadingStage, PathViewProps } from '@/lib/lesepfad-types'
 import Icon from '../Icon'
-import { useLive } from '../useLive'
+import { NoticeMark } from '../Notice'
 import SiteHeader, { deepHref, pathLimit } from '../scholar/SiteHeader'
 import { byline } from '../scholar/PaperRow'
 import Plan from '../thread/Plan'
@@ -82,6 +82,7 @@ function Reading({
                     {byline(paper, 2)}
                     {paper.citations !== null && ` · ${number(paper.citations)} Zitationen`}
                   </p>
+                  <NoticeMark notice={paper.notice} />
                   <div className="actions">
                     <button
                       className={'btn small' + (saved ? ' on' : '')}
@@ -159,6 +160,7 @@ function Reading({
                     <small>
                       {byline(paper, 1)}, {paper.year || 'o. J.'}
                     </small>
+                    <NoticeMark notice={paper.notice} />
                   </button>
                 ))}
               </li>
@@ -171,6 +173,7 @@ function Reading({
 }
 
 export default function PathView({
+  ready: live,
   question,
   onQuestion,
   samples,
@@ -187,12 +190,14 @@ export default function PathView({
   isSaved,
   onExport,
   notice,
-}: PathViewProps) {
+}: PathViewProps & {
+  /** False until the question in the address has been read. */
+  ready: boolean
+}) {
   const field = useRef<HTMLTextAreaElement>(null)
   const box = useRef<HTMLDivElement>(null)
   // The finished reading path makes room as soon as the reader wants to ask again.
   const [left, setLeft] = useState<ReadingResult | null>(null)
-  const live = useLive()
 
   const running = stage !== null
   const step = stations.findIndex((s) => s.stage === stage)

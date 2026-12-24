@@ -122,10 +122,36 @@ const unchecked = {
   },
 }
 
+const retraction = {
+  status: 'retracted', source: 'retraction_watch', date: '2026-11-03', url: 'https://doi.org/10.5555/notice.1',
+}
+const possible = { status: 'retracted', source: 'retraction_watch', uncertain: true }
+const concern = { status: 'expression_of_concern', source: 'page' }
+const listed = { title: 'Im Katalog gesperrte Studie', url: 'https://example.test/listed', origins: ['catalog'], notice: retraction }
+/** Announced as a source first. Its own page then reveals the retraction. */
+const revealed = {
+  evidence_id: 'revealed', title: 'Später gesperrte Studie', url: 'https://example.test/revealed?token=PRIVATE',
+  origins: ['web'], notice: { status: 'retracted', source: 'page' },
+}
+const uncheckedNotices = 'Hinweise auf zurückgezogene Arbeiten konnten nicht vollständig geprüft werden.'
+
+/** Two retracted works were removed. An uncertain match and a concern stay as warnings. */
+const noted = {
+  report: {
+    ...report, title: 'Bericht mit Publikationshinweisen',
+    evidence: evidence.map((source) => ({
+      ...source, ...(source.id === 'original' ? { notice: concern } : source.id === 'reply' ? { notice: possible } : {}),
+    })),
+    excluded: [listed, revealed], notices: { available: true, as_of: '2026-12-20' },
+  },
+  evaluation, claim_checks, metrics,
+}
+
 /** Every new field is damaged. The report must stay readable without them. */
 const damaged = {
   report: {
-    ...report, title: 'Bericht mit defekten Feldern', tracks: [{ origin: 'web', status: 'ok' }, null, 'web'],
+    ...report, title: 'Bericht mit defekten Feldern', excluded: [{ ...listed, notice: possible }],
+    notices: { available: true }, tracks: [{ origin: 'web', status: 'ok' }, null, 'web'],
     claims: claims.map((claim) => ({ ...claim, verdict: { name: 'supports' } })),
     evidence: evidence.map((source) => ({ ...source, origins: ['future', 7], used: 'yes', cited: 1, secondary: null, passage: { start: -1 } })),
   },
@@ -175,6 +201,8 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   const protocol = page.locator('.runDetails summary')
   const foot = page.locator('.runFoot')
   const checks = page.getByRole('region', { name: 'Prüfung je Quelle' })
+  const excluded = page.locator('details.excluded')
+  const noticeState = page.locator('.noticeState').filter({ visible: true })
 
   // Confirmed, opposing, unconfirmed and uncited sources of the open report.
   const evidenceCounts = async (...expected) => {
@@ -353,12 +381,73 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   assert.doesNotMatch(unverified, /gestützt|## Kernaussagen|\*\*Einwand:\*\*/)
   assert.match(unverified, /\*\*Einwand, nicht geprüft:\*\* Die Replikation/)
 
+  // Only a certain retraction removes a work, even after it was announced as a source.
+  await start('Lauf mit Publikationshinweisen')
+  search('a', 'catalog', 1, 'Suchtext')
+  for (const source of [...noted.report.evidence, { ...evidence[0], id: 'revealed', title: revealed.title, url: revealed.url }])
+    send('evidence.discovered', { evidence: source }, 'evidence')
+  const trail = page.locator('details').filter({ hasText: 'Quellen gefunden' })
+  await expect(trail.locator('summary')).toHaveText(/6 Quellen gefunden/)
+  await trail.locator('summary').click()
+  await expect(trail.getByRole('link', { name: revealed.title })).toBeVisible()
+  await expect(excluded).toHaveCount(0)
+  // The service never excludes an uncertain match. The browser must not follow if it does.
+  send('evidence.excluded', { round: 1, works: [listed, { ...listed, evidence_id: 'reply', title: 'Kritische Replikation', notice: possible }] }, 'evidence')
+  await expect(excluded.locator('summary')).toHaveText(/1 zurückgezogenes Werk ausgeschlossen/)
+  await expect(trail.locator('summary')).toHaveText(/6 Quellen gefunden/)
+  send('evidence.excluded', { round: 2, works: [listed, revealed] }, 'evidence')
+  await expect(excluded.locator('summary')).toHaveText(/2 zurückgezogene Werke ausgeschlossen/)
+  await expect(trail.locator('summary')).toHaveText(/5 Quellen gefunden/)
+  await expect(trail.getByRole('link', { name: revealed.title })).toHaveCount(0)
+  await expect(trail.getByRole('link', { name: /Kritische Replikation/ })).toContainText('Möglicherweise zurückgezogen, Zuordnung unsicher')
+  await expect(trail.getByRole('link', { name: /Randomisiertes Experiment/ })).toContainText('Bedenken der Redaktion')
+  const checkExcluded = async () => {
+    await expect(excluded.locator('summary')).toHaveText(/2 zurückgezogene Werke ausgeschlossen/)
+    await excluded.locator('summary').click()
+    await expect(excluded.getByRole('listitem')).toHaveText([
+      /Im Katalog gesperrte Studie.*Zurückgezogen\s*laut Retraction Watch, 3\. November 2026 · Mitteilung lesen/,
+      /Später gesperrte Studie.*Zurückgezogen\s*laut Seite der Publikation$/,
+    ])
+    await expect(excluded.getByRole('link')).toHaveCount(3)
+    assert.doesNotMatch(await page.content(), /PRIVATE/)
+    await fits()
+  }
+  await checkExcluded()
+  finish(noted)
+  await expect(heading(noted.report.title)).toBeVisible()
+  await checkExcluded()
+  await expect(noticeState).toHaveCount(0)
+  await evidenceCounts(2, 1, 1, 1)
+  // A closed claim already warns about its source.
+  await expect(section('Durch Quellen gestützt').locator('.claimNotice')).toHaveText(/Quelle mit Hinweis:\s*Bedenken der Redaktion/)
+  assert.match(await stored(), /"excluded"/)
+  assert.doesNotMatch(await stored(), leaked)
+  const notices = await exported()
+  const [sources, removed] = notices.split('## Ausgeschlossene Arbeiten')
+  assert.match(sources, /Kritische Replikation[^\n]+Möglicherweise zurückgezogen, Zuordnung unsicher laut Retraction Watch/)
+  assert.match(sources, /Randomisiertes Experiment[^\n]+Bedenken der Redaktion laut Seite der Publikation/)
+  assert.doesNotMatch(sources, /gesperrte Studie/)
+  assert.match(removed, /Der Bericht stützt sich nicht auf sie\./)
+  assert.match(removed, /Im Katalog gesperrte Studie — <https:\/\/example\.test\/listed> · Zurückgezogen laut Retraction Watch · 3\. November 2026 · <https:\/\/doi\.org\/10\.5555\/notice\.1>/)
+  assert.match(removed, /Später gesperrte Studie — <https:\/\/example\.test\/revealed> · Zurückgezogen laut Seite der Publikation/)
+  assert.match(removed, /Publikationshinweise nach Retraction Watch, Stand 20\. Dezember 2026/)
+  assert.doesNotMatch(removed, /Replikation/)
+  assert.doesNotMatch(notices, leaked)
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.printVersion').getByRole('heading', { name: '2 zurückgezogene Werke ausgeschlossen' })).toBeVisible()
+  await page.emulateMedia({ media: 'screen' })
+
   await start('Lauf mit defekten Feldern')
+  // The exclusions of the previous run must not carry over.
+  await expect(excluded).toHaveCount(0)
   finish(damaged)
   await expect(heading(damaged.report.title)).toBeVisible()
   await expect(section('Kernaussagen').locator('summary')).toHaveCount(4)
   await expect(page.locator('.verdictMark')).toHaveCount(0)
   await expect(lanes).toHaveCount(0)
+  // An uncertain match in the list of exclusions counts as an incomplete check, not as retracted.
+  await expect(excluded).toHaveCount(0)
+  await expect(noticeState).toHaveText(uncheckedNotices)
   await protocol.click()
   await expect(foot).not.toContainText('Credits')
   await expect(checks).toHaveCount(0)
@@ -424,6 +513,7 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   // Shared pages show verdicts and tracks, but no private diagnostics.
   for (const { run, title, counts } of [
     { run: { report, evaluation, claim_checks, metrics }, title: 'Nicht bestätigt', counts: [2, 1, 1, 1] },
+    { run: noted, title: 'Nicht bestätigt', counts: [2, 1, 1, 1] },
     { run: unchecked, title: 'Aussagen ohne Prüfergebnis', counts: [0, 0, 4, 1] },
     { run: older, title: 'Kernaussagen', counts: [3, 0, undefined, 2] },
   ]) {
@@ -437,8 +527,16 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
     await expect(lanes).toHaveCount(run === older ? 0 : 3)
     await expect(section(title)).toBeVisible()
     await evidenceCounts(...counts)
+    // Reports from before the check say nothing about it.
+    await expect(noticeState).toHaveCount(0)
+    if (run === noted) await checkExcluded()
+    else await expect(excluded).toHaveCount(0)
     await fits()
   }
+  // The bundled catalog sample has no list of notices and must say so.
+  await page.goto('/?view=results&q=deep+learning')
+  await expect(page.locator('.sRow').first()).toBeVisible({ timeout: 30000 })
+  await expect(noticeState).toHaveText(uncheckedNotices)
   assert.deepEqual(crashes, [])
   service.runs = service.shared = undefined
   await context.close()

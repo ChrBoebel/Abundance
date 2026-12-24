@@ -58,6 +58,7 @@ def test_pagination_filters_sort_and_refresh(client, tmp_path):
         "size": 4,
         "fields": ["Biology", "Energy"],
         "method": "hybrid",
+        "notices": {"available": True, "as_of": "2026-12-23"},
     }
     assert client.get(SEARCH, params={"sort": "year"}).json()["items"] == PAPERS[::-1]
     result = client.get(SEARCH, params={"sort": "citations"}).json()

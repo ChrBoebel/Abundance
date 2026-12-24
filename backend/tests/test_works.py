@@ -1,8 +1,11 @@
+from urllib.parse import quote
+
 import pytest
 
 from abundance_research.application.works import (
     WorkIndex,
     bare_title,
+    doi_url,
     normalize_doi,
     publication_id,
     title_key,
@@ -27,6 +30,55 @@ TITLE = "Hybrid working from home improves retention without damaging performanc
 )
 def test_doi_notations(value, expected) -> None:
     assert normalize_doi(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("link", "name"),
+    [
+        ("https://doi.org/10.1234/Fog?utm_source=abc", "10.1234/fog"),
+        ("https://doi.org/10.1234/fog#reference", "10.1234/fog"),
+        ("https://dx.doi.org/10.1234%2Ffog?a=1&b=2#reference", "10.1234/fog"),
+        # An encoded sign belongs to the name, a plain one ends the path.
+        ("https://doi.org/10.1234/a%23b?utm_source=abc", "10.1234/a#b"),
+        ("https://doi.org/10.1234/a%3Fb#reference", "10.1234/a?b"),
+        ("https://doi.org/10.1234/a#b", "10.1234/a"),
+        # Links are decoded once.
+        ("https://doi.org/10.1234/a%2523b", "10.1234/a%23b"),
+        ("https://doi.org/10.1234/a%252Fb", "10.1234/a%2fb"),
+        ("https://doi.org/10.1234%252Ffog", None),
+        ("https://doi.org/?doi=10.1234/fog", None),
+        ("https://doi.org/#10.1234/fog", None),
+        ("https://doi.org/", None),
+    ],
+)
+def test_only_the_path_of_a_link_names_the_work(link, name) -> None:
+    assert normalize_doi(link) == name
+    assert publication_id(link) == (f"doi:{name}" if name else None)
+
+
+@pytest.mark.parametrize("name", ["10.1234/a#b", "10.1234/a?b", "10.1234/a%23b", "10.1234/a%2523b"])
+def test_a_bare_name_keeps_its_signs_and_matches_its_link(name) -> None:
+    link = doi_url(name)
+    assert link == f"https://doi.org/{quote(name)}"
+    for value in (name, f"doi:{name}", link, normalize_doi(link)):
+        assert normalize_doi(value) == name
+    assert work_key(doi=name) == work_key(url=link) == f"doi:{name}"
+    assert work_key(doi=name) != work_key(doi="10.1234/a")
+
+
+def test_a_link_keeps_the_other_signs_of_a_name() -> None:
+    name = "10.1002/(sici)1-2(1999)3:4+5;6_7"
+    assert doi_url(name) == f"https://doi.org/{name}"
+
+
+@pytest.mark.parametrize("times", [2, 3, 5000])
+def test_a_value_encoded_more_than_once_is_no_doi(times) -> None:
+    assert normalize_doi(f"10.1000%{'25' * (times - 1)}2Fabc") is None
+
+
+def test_a_value_encoded_as_a_whole_is_still_read() -> None:
+    assert normalize_doi("10.1000%2Fabc") == "10.1000/abc"
+    assert normalize_doi("https%3A%2F%2Fdoi.org%2F10.1000%2Fabc") == "10.1000/abc"
 
 
 def test_versions_and_resolvers_name_the_same_work() -> None:

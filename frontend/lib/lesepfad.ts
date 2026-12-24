@@ -1,5 +1,6 @@
 /** A provider-free, bounded reading list. The only network boundary is our catalog. */
 import { catalogIdentifiers, quotedPhrases, titleWords } from './catalog-query'
+import { isRetracted, noticeCheckText, noticeLine } from './notices'
 import { cleanMetadata, withdrawn } from './publication'
 import {
   citation,
@@ -13,6 +14,7 @@ import {
   type Result,
 } from './scholar'
 import { isSavedPaper } from './scholar-library'
+import type { NoticeCheck } from './types'
 import type { ReadingQuery, ReadingResult, ReadingStage, ReadingTrail } from './lesepfad-types'
 
 export const exampleQuestions = [
@@ -158,12 +160,16 @@ export function planReading(
   return plan.slice(0, 3)
 }
 
-type HitList = { step: ReadingQuery; items: Paper[] }
+type HitList = { step: ReadingQuery; items: Paper[]; notices?: NoticeCheck }
 export function selectPapers(groups: HitList[], question = '') {
   // A rank is meaningful only within one method. Fuse reciprocal ranks,
   // giving the translated query priority when a German translation pass
   // completed. Never compare the models' raw similarity scores.
   const combined = new Map<string, { paper: Paper; score: number }>()
+  // Another copy of a retracted work may lack the notice.
+  const retracted = new Set(
+    groups.flatMap(({ items }) => items.filter((item) => isSavedPaper(item) && isRetracted(item.notice)).map(paperKey)),
+  )
   const translated = groups.find(({ step, items }) => step.translated && items.length)?.step.query
   for (const { step, items } of groups) {
     if (step.method === 'semantic' && !step.translated && translated === step.query) continue
@@ -172,7 +178,7 @@ export function selectPapers(groups: HitList[], question = '') {
     for (const [rank, item] of items.entries()) {
       if (!isSavedPaper(item) || !/^W\d+$/.test(item.id) || withdrawn(item)) continue
       const key = paperKey(item)
-      if (seen.has(key)) continue
+      if (seen.has(key) || retracted.has(key)) continue
       seen.add(key)
       const row = combined.get(key) ?? { paper: cleanMetadata(item), score: 0 }
       row.score += weight / (10 + rank + 1)
@@ -342,6 +348,7 @@ export async function researchCatalog(
           ...(step.translate ? { translated: true } : {}),
         },
         items: data.items.slice(0, 12),
+        notices: data.notices,
       }
     },
     signal,
@@ -380,6 +387,13 @@ export async function researchCatalog(
   onStage('review')
   signal.throwIfAborted()
   const links = traceLinks(papers, details)
+  // An older server sends no check. Then there is nothing to report about it.
+  const checks = [...groups, ...details].flatMap((part) => part.notices ?? [])
+  const [as_of] = checks.flatMap((check) => check.as_of ?? []).sort()
+  const notices = checks.length
+    ? { available: checks.every((check) => check.available), ...(as_of ? { as_of } : {}) }
+    : undefined
+  if (notices && !notices.available) limitations.push(noticeCheckText(notices))
   if (details.length < seeds.length)
     limitations.push('Das Zitationsnetz konnte nur teilweise geladen werden.')
   if (links.some(({ from, to }) => from.year > 0 && to.year > from.year))
@@ -417,6 +431,7 @@ export async function researchCatalog(
     summary,
     searches: groups.map((g) => g.step),
     limitations,
+    ...(notices ? { notices } : {}),
     elapsedMs: Math.round(performance.now() - start),
   }
 }
@@ -457,7 +472,9 @@ export function readingMarkdown(result: ReadingResult) {
     '',
     '## Leseauswahl',
     '',
-    ...papers.map((p, i) => i + 1 + '. ' + plain(citation(p))),
+    ...papers.map(
+      (p, i) => i + 1 + '. ' + plain(citation(p)) + (p.notice ? ' · ' + noticeLine(p.notice) : ''),
+    ),
     ...(result.links.length
       ? [
           '',

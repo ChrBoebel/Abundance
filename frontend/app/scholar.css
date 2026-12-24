@@ -374,6 +374,9 @@
   text-decoration-color: var(--edge);
   text-underline-offset: 3px;
 }
+.hitsHead .noticeState {
+  grid-column: 1/-1;
+}
 .hitsSource:hover {
   color: var(--ink);
   text-decoration-color: var(--thread);
@@ -638,6 +641,9 @@
   grid-template-columns: 1fr 80px 1fr;
   margin: 52px 0 18px;
 }
+.braidLeft .notice {
+  justify-content: flex-end;
+}
 .braid h4,
 .related h4 {
   margin-bottom: 8px;
@@ -651,7 +657,7 @@
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.braid svg {
+.braid > svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1044,6 +1050,9 @@
   }
   .braidMiddle {
     height: 24px;
+  }
+  .braidLeft .notice {
+    justify-content: flex-start;
   }
   .braidLeft,
   .braidLeft .work {

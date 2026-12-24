@@ -25,6 +25,7 @@ from abundance_research.application.claim_verification import (
 from abundance_research.application.contracts import (
     ClaimVerificationModel,
     LeadOpener,
+    NoticeRegister,
     ReportText,
     ResearchCommand,
     ResearchModel,
@@ -83,6 +84,7 @@ from abundance_research.domain import (
     Confidence,
     EvidenceAssessmentSummary,
     EvidenceRecord,
+    ExcludedWork,
     Finding,
     Lead,
     Origin,
@@ -103,7 +105,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v15"
+RESEARCH_GRAPH_VERSION = "research-graph-v16"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 
@@ -122,6 +124,7 @@ class ResearchGraphState(TypedDict, total=False):
     attempted_leads: list[str]
     evidence: list[dict[str, Any]]
     pending_works: list[str]
+    excluded_works: list[dict[str, Any]]
     readings: Annotated[list[dict[str, Any]], operator.add]
     evidence_assessments: list[dict[str, Any]]
     evidence_assessment_summary: dict[str, Any]
@@ -144,6 +147,7 @@ _CLEAN_STATE: dict[str, Any] = {
     "attempted_leads": [],
     "evidence": [],
     "pending_works": [],
+    "excluded_works": [],
     "evidence_assessments": [],
     "evidence_assessment_summary": {},
     "second_reading": {},
@@ -230,6 +234,7 @@ class AbundanceResearchGraph:
         verifier: ClaimVerificationModel | None = None,
         verification_model_alias: str | None = None,
         reading_model_alias: str | None = None,
+        notices: NoticeRegister | None = None,
         checkpointer: BaseCheckpointSaver[Any] | None = None,
     ) -> None:
         """Bind model roles, one agent per search track and optional reviewers."""
@@ -243,6 +248,7 @@ class AbundanceResearchGraph:
         self._verifier = verifier
         self._verification_model_alias = verification_model_alias
         self._reading_model_alias = reading_model_alias
+        self._notices = notices
         self._runs: dict[str, _RunResources] = {}
         self.compiled = self._compile(checkpointer)
 
@@ -581,7 +587,13 @@ class AbundanceResearchGraph:
         limits = ResearchCapabilityPolicy(command.mode).limits
         round_number = state["round"]
         admitted = _validated(state["evidence"], EvidenceRecord)
-        selection = WorkSelection(_validated(state["units"], ResearchUnit), admitted)
+        earlier = _validated(state["excluded_works"], ExcludedWork)
+        selection = WorkSelection(
+            _validated(state["units"], ResearchUnit),
+            admitted,
+            notices=self._notices,
+            excluded=earlier,
+        )
         selection.add_results(
             {
                 row["unit_id"]: TrackResult.model_validate(row["result"])
@@ -590,6 +602,8 @@ class AbundanceResearchGraph:
             }
         )
 
+        # Before the titles are screened, so that no step is paid for such a work.
+        retracted = selection.exclude_retracted()
         attempted = set(state["attempted_leads"])
         budget = limits.max_opened - len(attempted)
         if round_number == 1:
@@ -601,14 +615,29 @@ class AbundanceResearchGraph:
             opened = await self._open_leads(command, writer, leads, state)
             selection.add_opened(opened, leads)
             attempted.update(lead.key for lead in leads)
+            retracted += selection.exclude_retracted()
+        if retracted:
+            _emit(
+                writer,
+                ResearchEvent(
+                    type="evidence.excluded",
+                    stage=ResearchStage.EVIDENCE,
+                    message="Zurückgezogene Arbeiten ausgeschlossen",
+                    data={
+                        "run_id": command.run_id,
+                        "round": round_number,
+                        "works": [work.public() for work in retracted],
+                    },
+                ),
+            )
 
         limit = limits.first_round_works if round_number == 1 else limits.max_works
         if round_number > 1 and self._to_reread(command, state):
             # The missing part of a central study is worth more than one more page.
             limit -= 1
         selected = selection.works_to_read(limit - len(admitted))
-        if not admitted and not selected:
-            self._fail_without_evidence()
+        if not selection.known_works() and not selected:
+            self._fail_without_evidence(only_retracted=bool(selection.excluded))
         for record in selected:
             _emit(
                 writer,
@@ -630,6 +659,7 @@ class AbundanceResearchGraph:
                                 record.published_at.isoformat() if record.published_at else None
                             ),
                             "origins": [origin.value for origin in record.origins],
+                            **({"notice": record.notice.public()} if record.notice else {}),
                         },
                     },
                 ),
@@ -651,6 +681,7 @@ class AbundanceResearchGraph:
             "evidence": _dump([*selection.known_works(), *selected]),
             "pending_works": [record.id for record in selected],
             "attempted_leads": sorted(attempted),
+            "excluded_works": _dump(list(selection.excluded.values())),
         }
 
     async def _screen_works(
@@ -755,7 +786,12 @@ class AbundanceResearchGraph:
         )
         return opened
 
-    def _fail_without_evidence(self) -> None:
+    def _fail_without_evidence(self, *, only_retracted: bool) -> None:
+        if only_retracted:
+            raise ResearchFailure(
+                FailureCode.PROVIDER_UNAVAILABLE,
+                "Alle nutzbaren Funde sind zurückgezogene Arbeiten. Ein Bericht wäre nicht belegt.",
+            )
         if Origin.WEB not in self._agents:
             # The same corpus returns the same result. Do not suggest a retry
             # that would only pay for another plan.
@@ -1498,6 +1534,8 @@ class AbundanceResearchGraph:
                     evidence,
                     claims,
                 ),
+                excluded=_validated(state["excluded_works"], ExcludedWork),
+                notices=None if self._notices is None else self._notices.check,
                 confidence=Confidence.HIGH,
             ),
             inquiry_id=command.inquiry.id,

@@ -14,6 +14,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from abundance_research.application.contracts import (
     ClaimVerificationModel,
     LeadOpener,
+    NoticeRegister,
     ResearchCommand,
     ResearchModel,
     RetrievalAgent,
@@ -52,6 +53,7 @@ class AbundanceResearchEngine:
         verifier: ClaimVerificationModel | None = None,
         verification_model_alias: str | None = None,
         reading_model_alias: str | None = None,
+        notices: NoticeRegister | None = None,
         checkpointer: BaseCheckpointSaver[Any] | None = None,
     ) -> None:
         """Compile the graph with explicit model roles and read-only search agents."""
@@ -62,6 +64,7 @@ class AbundanceResearchEngine:
             verifier=verifier,
             verification_model_alias=verification_model_alias,
             reading_model_alias=reading_model_alias,
+            notices=notices,
             checkpointer=checkpointer,
         )
 
@@ -76,7 +79,9 @@ class AbundanceResearchEngine:
         self._artifact_reporters = reporters([model, verifier], "observability_artifacts")
         self._search_usage_reporters = reporters([*agents, opener], "drain_usage")
         self._web_usage_reporters = reporters([*agents, opener], "drain_web_usage")
-        self._evidence_reporters = reporters([*agents, opener], "observability_artifacts")
+        self._evidence_reporters = reporters(
+            [*agents, opener, notices], "observability_artifacts"
+        )
         self._model_aliases = (reading_model_alias, verification_model_alias)
 
     async def stream(self, command: ResearchCommand) -> AsyncGenerator[ResearchEvent, None]:

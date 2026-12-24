@@ -26,6 +26,7 @@ from abundance_research.adapters.verification import ClaimVerificationAgent
 from abundance_research.application.contracts import RetrievalAgent
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.application.errors import FailureCode, ResearchFailure
+from abundance_research.publication_notices import bundled_notices
 from abundance_research.scholar import ScholarCatalog
 from abundance_research.settings import AbundanceSettings
 
@@ -166,6 +167,7 @@ def build_research_engine(
         verifier=models.verification if runtime.claim_verification_mode == "on" else None,
         verification_model_alias=runtime.verification_model_alias,
         reading_model_alias=runtime.reading_model_alias,
+        notices=bundled_notices(),
         checkpointer=checkpointer,
     )
 

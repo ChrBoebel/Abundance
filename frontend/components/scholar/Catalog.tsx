@@ -2,6 +2,7 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { fieldLabel, names, number, type CatalogStats } from '@/lib/scholar'
 import Icon from '../Icon'
+import { noticeCheckText } from '@/lib/notices'
 import { Modal } from './Modal'
 import './Catalog.css'
 
@@ -119,6 +120,15 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
               </a>
               . Viel zitierte Arbeiten sind überrepräsentiert. Das Zitationsnetz zeigt nur Verweise innerhalb des Bestands.
             </p>
+            {stats?.notices && (
+              <>
+                <h3>Sind zurückgezogene Arbeiten markiert?</h3>
+                <p>
+                  {noticeCheckText(stats.notices)}
+                  {stats.notices.available && '. Steht an einer Arbeit nichts, ist nur kein Hinweis bekannt.'}
+                </p>
+              </>
+            )}
             <h3>Was findet die Suche?</h3>
             <p>
               {stats?.preview

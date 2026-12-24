@@ -384,3 +384,12 @@ async def test_a_retracted_page_is_not_kept_for_a_second_reading():
     )
     assert await agent.open([lead(urls=[OPEN], doi=None)])
     assert agent.drain_texts("unit-1") == {}
+
+
+@pytest.mark.parametrize(("sign", "code"), [("#", "%23"), ("?", "%3F"), ("%23", "%2523")])
+async def test_a_doi_with_special_signs_opens_its_own_page(sign, code):
+    name, link = f"10.1234/a{sign}b", f"https://doi.org/10.1234/a{code}b"
+    target = lead(key=f"doi:{name}", doi=name, urls=[])
+    client = FakeClient(extract=[[page(url=link, raw_content=FULL_TEXT)]])
+    records = await TavilyWebAgent(client=client).open([target])
+    assert client.calls[0][1] == [link] and list(records) == [target.key]

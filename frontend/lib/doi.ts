@@ -15,3 +15,8 @@ export function bareDoi(value: unknown) {
   if (/https?:\/\/|<\/?a\b|href=|&quot;|["\uFFFD]/iu.test(doi)) return ''
   return doi.split('/').some((part) => part === '.' || part === '..') ? '' : doi
 }
+
+export function doiUrl(doi: string) {
+  // Encode the path segment by segment so #, ? and % remain part of the DOI.
+  return 'https://doi.org/' + doi.split('/').map(encodeURIComponent).join('/')
+}

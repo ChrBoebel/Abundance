@@ -1,5 +1,6 @@
-import { bareDoi } from './doi'
+import { bareDoi, doiUrl } from './doi'
 import { cleanMetadata } from './publication'
+import type { NoticeCheck, PublicationNotice } from './types'
 
 export type Paper = {
   id: string
@@ -17,8 +18,10 @@ export type Paper = {
   openAccess: boolean | null
   source: string
   keywords: string[]
+  notice?: PublicationNotice
 }
 export type Result = {
+  notices?: NoticeCheck
   items: Paper[]
   total: number
   size: number
@@ -29,6 +32,7 @@ export type Result = {
   profile?: Pick<CatalogStats, 'years' | 'fields' | 'openAccess'>
 }
 export type CatalogStats = {
+  notices?: NoticeCheck
   size: number
   withDoi: number
   openAccess: number
@@ -40,6 +44,7 @@ export type CatalogStats = {
   preview?: boolean
 }
 export type Detail = {
+  notices?: NoticeCheck
   paper: Paper
   references: Paper[]
   citedBy: Paper[]
@@ -188,11 +193,6 @@ function firstText(values: unknown) {
   return Array.isArray(values) ? values.map(plainText).find(Boolean) || '' : ''
 }
 
-function doiUrl(doi: string) {
-  // Encode the path segment by segment so #, ? and % remain part of the DOI.
-  return 'https://doi.org/' + doi.split('/').map(encodeURIComponent).join('/')
-}
-
 function publicationYear(value: unknown) {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 9999 ? value : 0
 }
@@ -253,6 +253,8 @@ export async function search(query: Query, offset: number, signal: AbortSignal, 
       size: 0,
       fields: [],
       method: 'crossref',
+      // Crossref results do not pass through our list of notices.
+      notices: { available: false },
     }
   }
   const p = params(query)

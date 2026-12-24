@@ -3,6 +3,7 @@ import { cleanMetadata, publicationQuestion, publicationWarning, withdrawn } fro
 import { bibliography, citation, download, fieldLabel, number, type Detail, type Paper } from '@/lib/scholar'
 import Icon from '../Icon'
 import { narrow } from '../thread/geometry'
+import { NoticeLine, NoticeMark, NoticeState } from '../Notice'
 import { byline } from './PaperRow'
 
 export type PaperDetailProps = {
@@ -12,16 +13,20 @@ export type PaperDetailProps = {
   /** Works visited on the way here, the last one is shown. */
   trail?: Paper[]
   cite?: boolean
+  /** The list beside it already says that the status was not checked. */
+  listed?: boolean
   open: (w: Paper) => void
   bookmark: (w: Paper) => void
   read: () => void
 }
 
-export default function PaperDetail({ paper, workspace, marked, trail = [], cite = false, open, bookmark, read }: PaperDetailProps) {
+export default function PaperDetail({ paper, workspace, marked, trail = [], cite = false, listed, open, bookmark, read }: PaperDetailProps) {
   const [citing, setCiting] = useState(cite)
   const [copy, setCopy] = useState('Kopieren')
   const [detail, setDetail] = useState<Detail | null>()
-  const warning = publicationWarning(paper)
+  // A saved work keeps the notice of the day it was saved. The catalogue knows better.
+  const notice = detail?.notices?.available ? detail.paper.notice : (detail?.paper.notice ?? paper.notice)
+  const warning = publicationWarning(notice ? { ...paper, notice } : paper)
   const question = workspace ? publicationQuestion(paper) : ''
   const local = paper.source !== 'Crossref'
   const place = paper.venue || (paper.field ? fieldLabel(paper.field) : '')
@@ -78,6 +83,8 @@ export default function PaperDetail({ paper, workspace, marked, trail = [], cite
       </p>
       <h3 className="sPaperTitle">{paper.title}</h3>
       <p>{byline(paper, 8)}</p>
+      <NoticeLine notice={notice} box />
+      {!listed && <NoticeState check={detail?.notices} />}
       {warning && <p className="metadataWarning">{warning}</p>}
       <ul className="facts">
         {paper.citations !== null && (
@@ -240,6 +247,7 @@ function Network({ paper, detail, open }: { paper: Paper; detail: Detail; open: 
                         {work.year || 'o. J.'}
                         {work.citations !== null && `, ${number(work.citations)} Zitationen`}
                       </small>
+                      <NoticeMark notice={work.notice} />
                     </button>
                   </li>
                 ))}
@@ -314,6 +322,7 @@ function Network({ paper, detail, open }: { paper: Paper; detail: Detail; open: 
                   <small>
                     {byline(work, 1)}, {work.year || 'o. J.'}
                   </small>
+                  <NoticeMark notice={work.notice} />
                 </button>
               </li>
             ))}

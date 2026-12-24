@@ -1,4 +1,5 @@
 import { bareDoi } from './doi'
+import { isRetracted, noticeFromUnknown } from './notices'
 import type { Paper } from './scholar'
 
 function clean(value: string) {
@@ -10,12 +11,14 @@ function clean(value: string) {
 
 // Keep the archive intact. A damaged DOI is omitted from display and exports,
 // with the OpenAlex work ID retained as a traceable fallback.
-export function cleanMetadata(paper: Paper): Paper {
+export function cleanMetadata({ notice: saved, ...paper }: Paper): Paper {
+  const notice = noticeFromUnknown(saved)
   const venue = clean(paper.venue)
   const parts = venue.split(' - ')
   const damaged = paper.doi && !bareDoi(paper.doi) && /^W\d+$/.test(paper.id)
   return {
     ...paper,
+    ...(notice ? { notice } : {}),
     ...(damaged ? { doi: '', doiWarning: true as const, url: 'https://openalex.org/' + paper.id } : {}),
     title: clean(paper.title),
     authors: paper.authors.map(clean),
@@ -44,8 +47,11 @@ export function publicationQuestion({ title, year, doi }: Pick<Paper, 'title' | 
   )
 }
 
-export function withdrawn(paper: Paper) {
-  const title = clean(paper.title)
+/** Works to leave out of reading lists and recommendations. Search still finds them. */
+export const withdrawn = (paper: Paper) => isRetracted(paper.notice) || withdrawnTitle(paper.title)
+
+function withdrawnTitle(value: string) {
+  const title = clean(value)
   return (
     /^(?:withdrawn|retracted|notice of retraction)(?:\s*[:\-–—]|$)/iu.test(title) ||
     /^\[(?:retracted|withdrawn)\]/iu.test(title) ||
@@ -55,7 +61,8 @@ export function withdrawn(paper: Paper) {
 }
 
 export function publicationWarning(paper: Paper) {
-  if (withdrawn(paper))
+  // A notice is shown on its own and says more than the title.
+  if (!paper.notice && withdrawnTitle(paper.title))
     return 'Hinweis auf Rücknahme im Titel. Bitte prüfe den Publikationsstatus im Original.'
   if (paper.doiWarning || (paper.doi && !bareDoi(paper.doi))) {
     return 'Die DOI in den Metadaten ist beschädigt. Bitte prüfe die Publikation bei OpenAlex.'

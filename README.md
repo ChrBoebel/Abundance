@@ -124,8 +124,9 @@ reconcile counts, IDs, dates and links against the manifests.
 The collections overlap. Atlas spans 26 fields and supplies **499,839 abstracts**
 for a separate local retrieval index, including [826 in German](docs/rag-german.md).
 The abstracts, model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
-found conflicting metadata. A [Retraction Watch audit](docs/notices.md)
-flagged 11 withdrawn papers. Coverage is uneven and about half the Atlas works
+found conflicting metadata. The [Retraction Watch snapshot](docs/notices.md)
+flags 11 withdrawn papers in Atlas. They remain discoverable, and DeepSearch
+excludes them from evidence. Coverage is uneven and about half the Atlas works
 have no local citation edge. A systematic review needs additional databases
 and explicit inclusion criteria.
 
@@ -215,6 +216,8 @@ exact Git index before a commit, or `--suite frontend` or `--suite backend`
 for a narrower check. Unstaged edits, local datasets and environment files
 stay out of the export. Dependency installation, fonts and audits need
 network access. No research credentials or paid searches are involved.
+On a busy machine, `--browser-workers 1` runs the same Playwright tests
+sequentially with the original timeouts.
 
 The full run creates a temporary PostgreSQL cluster on a private Unix socket,
 executes 1,560 ranked searches on the bundled catalog, rebuilds the browser

@@ -1,5 +1,6 @@
 /** Runtime-safe adapters for streamed and persisted research records. */
 
+import { excludedFromUnknown, isNoticeReadable, noticeCheckFromUnknown, noticeFromUnknown } from './notices'
 import {
   ORIGINS,
   type ClaimVerdict,
@@ -137,6 +138,7 @@ export function sourceFromUnknown(value: unknown): Source | null {
   const relations = ['supports', 'challenges', 'context'] as const
   const passage = passageFromUnknown(value.passage)
   const origins = originsFromUnknown(value.origins)
+  const notice = noticeFromUnknown(value.notice)
   const sourceKinds = ['primary', 'secondary', 'academic', 'news', 'other'] as const
   return {
     ...(typeof value.id === 'string' ? { id: value.id } : {}),
@@ -158,6 +160,7 @@ export function sourceFromUnknown(value: unknown): Source | null {
     ...(typeof value.used === 'boolean' ? { used: value.used } : {}),
     ...(typeof value.secondary === 'boolean' ? { secondary: value.secondary } : {}),
     ...(typeof value.read === 'boolean' ? { read: value.read } : {}),
+    ...(notice ? { notice } : {}),
   }
 }
 
@@ -232,10 +235,14 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
       ...(source.used === undefined ? {} : { used: source.used }),
       ...(source.secondary === undefined ? {} : { secondary: source.secondary }),
       ...(source.read === undefined ? {} : { read: source.read }),
+      ...(source.notice ? { notice: source.notice } : {}),
     }]
   })
 
   const tracks = tracksFromUnknown(value.tracks)
+  const excluded = excludedFromUnknown(value.excluded)
+  const notices = noticeCheckFromUnknown(value.notices, excluded.complete &&
+    value.evidence.every(item => !isRecord(item) || isNoticeReadable(item.notice)))
   const openQuestions = value.open_questions.flatMap(item => {
     if (
       !isRecord(item) ||
@@ -260,6 +267,8 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
     evidence,
     open_questions: openQuestions,
     ...(tracks.length ? { tracks } : {}),
+    ...(excluded.works.length ? { excluded: excluded.works } : {}),
+    ...(notices ? { notices } : {}),
     markdown: value.markdown,
     completed_at: value.completed_at,
   }

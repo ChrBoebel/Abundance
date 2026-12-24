@@ -80,6 +80,16 @@ def agent_for(tmp_path: Path, *rows: dict) -> CatalogAgent:
     return CatalogAgent(ScholarCatalog(tmp_path))
 
 
+@pytest.mark.parametrize(("sign", "code"), [("#", "%23"), ("?", "%3F"), ("%23", "%2523")])
+def test_the_link_of_a_lead_names_its_whole_doi(sign, code):
+    lead = local_corpus.bibliographic_lead(
+        ResearchUnit(question="fog", purpose="test"), Origin.CATALOG, document_id="W1",
+        title="Fog", authors=[], year=2024, url="https://openalex.org/W1", doi=f"10.1234/a{sign}b",
+    )
+    assert lead and lead.doi == f"10.1234/a{sign}b" and lead.key == f"doi:{lead.doi}"
+    assert lead.urls == [f"https://doi.org/10.1234/a{code}b"]
+
+
 @pytest.mark.asyncio
 async def test_catalog_returns_bibliographic_leads_and_no_text(tmp_path):
     agent = agent_for(

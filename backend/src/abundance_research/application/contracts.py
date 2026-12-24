@@ -13,8 +13,10 @@ from abundance_research.domain import (
     Finding,
     Inquiry,
     Lead,
+    NoticeCheck,
     OpenQuestion,
     Origin,
+    PublicationNotice,
     ResearchFacet,
     ResearchMode,
     ResearchPlan,
@@ -106,6 +108,17 @@ class RetrievalAgent(Protocol):
 
     async def search(self, unit: ResearchUnit, *, max_results: int) -> TrackResult:
         """Run one approved query and return citable text, leads or both."""
+
+
+class NoticeRegister(Protocol):
+    """Look up what publishers announced about a work."""
+
+    @property
+    def check(self) -> NoticeCheck:
+        """Tell whether a list is available, and its date."""
+
+    def find(self, *identifiers: str | None) -> PublicationNotice | None:
+        """Return the weightiest notice under any exact DOI, link or work key."""
 
 
 class LeadOpener(Protocol):

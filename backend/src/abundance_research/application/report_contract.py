@@ -16,6 +16,7 @@ from abundance_research.domain import (
     Confidence,
     CounterEvidence,
     EvidenceRecord,
+    PublicationStatus,
     ResearchReport,
 )
 
@@ -157,6 +158,24 @@ def _bind_claim(
             if german
             else "Only an abstract or a short text of at least one source was available. "
             "Conditions and exact values may be missing."
+        )
+
+    noted = {record.notice.status for record in cited if record.notice}
+    if PublicationStatus.RETRACTED in noted:
+        # A sure retraction never gets this far.
+        confidence = Confidence.LOW
+        notes.append(
+            "Für eine zitierte Quelle ist eine Rücknahme verzeichnet, deren Stand oder Zuordnung unklar ist."
+            if german
+            else "A retraction with an unclear state or match is on record for a cited source."
+        )
+    elif noted & {PublicationStatus.EXPRESSION_OF_CONCERN, PublicationStatus.UNCLEAR}:
+        if confidence is Confidence.HIGH:
+            confidence = Confidence.MEDIUM
+        notes.append(
+            "Zu einer zitierten Quelle ist ein Warnhinweis verzeichnet, siehe Quellen."
+            if german
+            else "A notice of concern is on record for a cited source, see sources."
         )
 
     if cited:

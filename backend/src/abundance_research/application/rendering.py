@@ -17,6 +17,8 @@ from abundance_research.domain import (
     Confidence,
     CounterEvidence,
     EvidenceRecord,
+    PublicationNotice,
+    PublicationStatus,
     ResearchReport,
 )
 
@@ -26,6 +28,29 @@ _VERDICTS = {
     ClaimVerdict.UNVERIFIABLE: ("Nicht prüfbar", "Cannot be verified"),
     ClaimVerdict.NOT_CHECKED: ("Nicht geprüft", "Not checked"),
 }
+
+
+_NOTICES = {
+    PublicationStatus.RETRACTED: ("Zurückgezogen", "Retracted"),
+    PublicationStatus.EXPRESSION_OF_CONCERN: ("Expression of Concern", "Expression of concern"),
+    PublicationStatus.CORRECTED: (
+        "Korrigiert, der gelesene Text kann älter sein",
+        "Corrected, the text read here may be older",
+    ),
+    PublicationStatus.REINSTATED: ("Nach Rücknahme wieder eingesetzt", "Reinstated after retraction"),
+    PublicationStatus.UNCLEAR: ("Hinweis ohne klare Zuordnung", "Notice without a clear match"),
+}
+
+
+def _notice_label(notice: PublicationNotice | None, german: bool) -> str:
+    """Name the status of a source, its date and the link to the notice."""
+    if notice is None:
+        return ""
+    label = _NOTICES[notice.status][0 if german else 1]
+    if notice.uncertain and notice.status is not PublicationStatus.UNCLEAR:
+        label += ", unsicher" if german else ", uncertain"
+    day = f" ({notice.date})" if notice.date else ""
+    return f" – **{label}**{day}" + (f": {notice.url}" if notice.url else "")
 
 
 def _inline(value: str) -> str:
@@ -146,6 +171,7 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
     cited = set(cited_evidence_ids(report.claims))
     entries = {
         record.id: f"[{number}] {_inline(record.title)}{_passage_label(record, german)}: {record.url}"
+        f"{_notice_label(record.notice, german)}"
         for number, record in enumerate(report.evidence, start=1)
     }
     lines.extend(entry for ref, entry in entries.items() if ref in cited)
@@ -164,6 +190,21 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         if unused:
             lines.extend([*([""] if listed else []), heading, "", *unused])
             listed = True
+    if report.excluded:
+        heading = "### Ausgeschlossen, da zurückgezogen" if german else "### Excluded as retracted"
+        lines.extend([*([""] if listed else []), heading, ""])
+        for work in report.excluded:
+            link = f": {work.url}" if work.url else ""
+            lines.append(f"- {_inline(work.title)}{link}{_notice_label(work.notice, german)}")
+    if report.notices and not report.notices.available:
+        lines.extend(
+            [
+                "",
+                "Rücknahmen und Korrekturen konnten nicht geprüft werden."
+                if german
+                else "Retractions and corrections could not be checked.",
+            ]
+        )
 
     return "\n".join(lines).strip() + "\n"
 
@@ -227,6 +268,7 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
                 "used": record.id in used,
                 **({} if record.secondary is None else {"secondary": record.secondary}),
                 **({} if record.read is None else {"read": record.read}),
+                **({"notice": record.notice.public()} if record.notice else {}),
                 # A location in the corpus, never the passage itself.
                 **(
                     {
@@ -243,6 +285,8 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
         ],
         "open_questions": [item.model_dump(mode="json") for item in report.open_questions],
         "tracks": [track.model_dump(mode="json") for track in report.tracks],
+        **({"excluded": [work.public() for work in report.excluded]} if report.excluded else {}),
+        **({"notices": report.notices.public()} if report.notices else {}),
         # This Markdown is rendered from the same public fields above. Keeping
         # it with the run lets history and capability shares reproduce the
         # exact report without retaining raw source excerpts.

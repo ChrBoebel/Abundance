@@ -20,6 +20,7 @@ from urllib.parse import unquote
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query
 
+from .publication_notices import PublicationNotices, bundled_notices
 from .scholar_index import (
     SCHEMA,
     build,
@@ -544,8 +545,18 @@ class ScholarCatalog:
             return self._index
 
 
-def scholar_router(data: Path | ScholarCatalog) -> APIRouter:
+def scholar_router(
+    data: Path | ScholarCatalog, notices: PublicationNotices | None = None
+) -> APIRouter:
     """Expose bounded, read-only search and graph operations."""
+    register = bundled_notices() if notices is None else notices
+    check = register.check.public()
+
+    def noted(paper: dict[str, Any]) -> dict[str, Any]:
+        """Show the status beside a work. The index and its order stay the same."""
+        notice = register.find(paper.get("doi"), paper.get("url"))
+        return {**paper, "notice": notice.public()} if notice else paper
+
     catalog = data if isinstance(data, ScholarCatalog) else ScholarCatalog(data)
     router = APIRouter(prefix="/api/v1/scholar", tags=["scholar"])
     slots = BoundedSemaphore(4)
@@ -609,7 +620,8 @@ def scholar_router(data: Path | ScholarCatalog) -> APIRouter:
             )
             if translate:
                 result["translatedQuery"] = q
-            return result
+            result["items"] = [noted(item) for item in result["items"]]
+            return {**result, "notices": check}
         finally:
             slots.release()
 
@@ -624,6 +636,7 @@ def scholar_router(data: Path | ScholarCatalog) -> APIRouter:
                 **service.statistics,
                 "semanticAvailable": service.neural is not None,
                 "translationAvailable": service.translator is not None,
+                "notices": check,
             }
         finally:
             slots.release()
@@ -636,7 +649,13 @@ def scholar_router(data: Path | ScholarCatalog) -> APIRouter:
             result = current().paper(id)
             if result is None:
                 raise HTTPException(404, "Paper not found")
-            return result
+            lists = ("references", "citedBy", "related")
+            return {
+                **result,
+                "paper": noted(result["paper"]),
+                **{name: [noted(item) for item in result[name]] for name in lists},
+                "notices": check,
+            }
         finally:
             slots.release()
 

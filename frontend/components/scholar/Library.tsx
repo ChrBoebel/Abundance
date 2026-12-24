@@ -1,5 +1,6 @@
 import { bibliography, download, number, paperKey, type Paper } from '@/lib/scholar'
 import Icon from '../Icon'
+import { NoticeMark } from '../Notice'
 import Scene from '../thread/Scene'
 import { byline } from './PaperRow'
 
@@ -71,6 +72,7 @@ export default function Library({ papers, open, remove, read, matrix, search }: 
                 {paper.year || 'o. J.'}
                 {paper.venue && ', ' + paper.venue}
               </small>
+              <NoticeMark notice={paper.notice} />
             </button>
             <button className="iconBtn" aria-label={'Entfernen: ' + paper.title} onClick={() => remove(paper)}>
               <Icon name="trash" />

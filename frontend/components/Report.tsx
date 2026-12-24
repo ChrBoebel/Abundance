@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { CounterEvidence, DiscoveredEvidence, PublicResearchReport } from '@/lib/types'
+import { excludedText } from '@/lib/notices'
 import { asMarkdown, confidence, groupEvidence, passageLabel } from '@/lib/report'
 import { RecordedRun } from './deepsearch/RunDiagnostics'
 import TrackLanes, { lanesOf, foundBy } from './deepsearch/TrackLanes'
 import Verdict, { verdictNames, verdictNote } from './deepsearch/Verdict'
 import Icon from './Icon'
+import Excluded, { ExcludedList, NoticeLine, NoticeMark, NoticeState } from './Notice'
 import Mark from './Mark'
 import SiteHeader from './scholar/SiteHeader'
 
@@ -275,17 +277,20 @@ function Sources({ items }: { items: DiscoveredEvidence[] }) {
   return (
     <div className="citations">
       {items.map((source) => (
-        <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer nofollow">
-          <span>{source.title}</span>
-          <small>
-            {new URL(source.url).hostname.replace(/^www\./, '')}
-            {source.published_at && ', ' + source.published_at.slice(0, 4)}
-            {Boolean(source.passage) && ' · ' + passageLabel(source)}
-            {source.origins?.length ? ' · ' + foundBy(source.origins) : ''}
-            {source.secondary && ' · Sekundärbericht'}
-            {source.read === false && ' · nicht ausgewertet'}
-          </small>
-        </a>
+        <Fragment key={source.id}>
+          <a href={source.url} target="_blank" rel="noopener noreferrer nofollow">
+            <span>{source.title}</span>
+            <small>
+              {new URL(source.url).hostname.replace(/^www\./, '')}
+              {source.published_at && ', ' + source.published_at.slice(0, 4)}
+              {Boolean(source.passage) && ' · ' + passageLabel(source)}
+              {source.origins?.length ? ' · ' + foundBy(source.origins) : ''}
+              {source.secondary && ' · Sekundärbericht'}
+              {source.read === false && ' · nicht ausgewertet'}
+            </small>
+          </a>
+          <NoticeLine notice={source.notice} />
+        </Fragment>
       ))}
     </div>
   )
@@ -366,6 +371,11 @@ function Findings({ report, target }: { report: PublicResearchReport; target: nu
     const items = report.evidence.filter((e) => ids.includes(e.id))
     return items.length ? <Sources items={items} /> : <p>Keine Quelle zugeordnet.</p>
   }
+  /** A closed claim must not hide that one of its sources carries a warning. */
+  const warned = (ids: string[]) =>
+    report.evidence.find(
+      ({ id, notice }) => ids.includes(id) && notice && notice.status !== 'corrected' && notice.status !== 'reinstated',
+    )?.notice
   const rows = report.claims.map((claim, index) => ({ claim, index }))
   // Reports from before the joint search carry no verdict and stay one list.
   const judged = rows.some(({ claim }) => claim.verdict)
@@ -406,6 +416,11 @@ function Findings({ report, target }: { report: PublicResearchReport; target: nu
             <span>
               {claim.statement}
               {claim.verdict && claim.verdict !== 'supports' && <Verdict verdict={claim.verdict} />}
+              {warned(claim.evidence_ids) && (
+                <small className="claimNotice">
+                  Quelle mit Hinweis: <NoticeMark notice={warned(claim.evidence_ids)} />
+                </small>
+              )}
             </span>
             <Icon name="down" />
           </summary>
@@ -642,6 +657,8 @@ export function ReportBody({
               <TrackLanes label="Suchwege" lanes={lanesOf(report.tracks)} />
             </section>
           )}
+          <Excluded works={report.excluded} />
+          <NoticeState check={report.notices} />
           {tab !== 'questions' && report.open_questions.length > 0 && (
             <button className="nextStep" onClick={() => navigate('questions')}>
               <Icon name="search" />
@@ -703,6 +720,13 @@ export function ReportBody({
         <Questions report={report} />
         <h2>Quellenverzeichnis</h2>
         <Sources items={report.evidence} />
+        <NoticeState check={report.notices} />
+        {report.excluded && report.excluded.length > 0 && (
+          <>
+            <h2>{excludedText(report.excluded.length)}</h2>
+            <ExcludedList works={report.excluded} />
+          </>
+        )}
       </div>
     </article>
   )

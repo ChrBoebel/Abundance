@@ -122,7 +122,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     assert data["evaluation"]["evidence_assessment"]["status"] == "complete"
 
     metrics = events[-2].data["metrics"]
-    assert metrics["manifest"]["graph_version"] == "research-graph-v15"
+    assert metrics["manifest"]["graph_version"] == "research-graph-v16"
     assert {item["operation"] for item in metrics["operations"]} == {
         "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",

@@ -280,23 +280,23 @@
 .challenge h3 {
   margin-top: 0;
 }
-.citations a {
+.citations > a {
   display: block;
   margin: 0 -10px;
   padding: 9px 10px;
   border-radius: 10px;
 }
-.citations a:hover {
+.citations > a:hover {
   background: var(--wash);
 }
-.citations span {
+.citations > a span {
   font: 560 16.5px/1.3 var(--serif);
   text-decoration: underline;
   text-decoration-color: var(--edge);
   text-decoration-thickness: 1.3px;
   text-underline-offset: 3px;
 }
-.citations a:hover span {
+.citations > a:hover span {
   text-decoration-color: var(--thread);
 }
 .citations small {
@@ -384,6 +384,25 @@
   width: 9px;
   height: 9px;
   border-width: 2.2px;
+}
+.reportAside > :is(.excluded, .noticeState) {
+  padding-bottom: 22px;
+}
+.citations .noticeLine {
+  margin: -3px 0 9px;
+}
+.findings summary .claimNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  margin-top: 6px;
+  font: 400 14.5px/1.35 var(--ui);
+  letter-spacing: 0;
+  color: var(--soft);
+}
+.claimNotice .notice {
+  margin: 0;
 }
 .distribution {
   padding-bottom: 26px;
@@ -1372,19 +1391,19 @@
   .printVersion > section:not(.questions) {
     break-inside: avoid;
   }
-  .printVersion .citations a {
+  .printVersion .citations > a {
     margin: 0;
     padding: 5pt 0;
     break-inside: avoid;
   }
-  .printVersion .citations span {
+  .printVersion .citations > a span {
     font-size: 10.5pt;
     text-decoration: none;
   }
-  .printVersion .citations small {
+  .printVersion .citations > a small {
     display: none;
   }
-  .printVersion .citations a::after {
+  .printVersion .citations > a::after {
     content: attr(href);
     display: block;
     font-size: 9pt;

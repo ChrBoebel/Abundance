@@ -1,6 +1,7 @@
 import { publicationWarning } from '@/lib/publication'
 import type { Paper } from '@/lib/scholar'
 import Icon from '../Icon'
+import { NoticeMark } from '../Notice'
 
 export const byline = (paper: Paper, count = 3) =>
   paper.authors.slice(0, count).join(', ') + (paper.authors.length > count ? ' u. a.' : '')
@@ -36,6 +37,7 @@ export default function PaperRow({ paper: w, marked, current, relation, show, bo
       <p>
         {byline(w)}
         {w.venue && (w.authors.length ? ', ' : '') + w.venue}
+        <NoticeMark notice={w.notice} />
         {warning && <strong>{warning}</strong>}
         {relation && <em>{relation}</em>}
       </p>

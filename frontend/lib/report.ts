@@ -1,3 +1,4 @@
+import { noticeCheckText, noticeLine } from './notices'
 import type { ClaimVerdict, DiscoveredEvidence, PublicClaim, PublicResearchReport, Source } from './types'
 
 export const confidence = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' }
@@ -97,6 +98,7 @@ function claimSections(report: PublicResearchReport, demo: boolean) {
 }
 
 export function asMarkdown(report: PublicResearchReport, demo = false) {
+  const { excluded = [], notices } = report
   const indices = new Map(report.evidence.map((entry, i) => [entry.id, i + 1]))
   const cite = (ids: string[]) =>
     ids
@@ -145,7 +147,8 @@ export function asMarkdown(report: PublicResearchReport, demo = false) {
         new URL(e.url).href +
         '>' +
         (passage && ' · ' + prose(passage)) +
-        (e.read === false && !demo ? ' · nicht ausgewertet' : '')
+        (e.read === false && !demo ? ' · nicht ausgewertet' : '') +
+        (e.notice ? ' · ' + noticeLine(e.notice) : '')
       )
     }),
     ...(report.evidence.some((e) => e.passage)
@@ -153,5 +156,16 @@ export function asMarkdown(report: PublicResearchReport, demo = false) {
           'Zeichenpositionen beziehen sich auf den gespeicherten Text im Belegkorpus, nicht auf die Originalpublikation. Das Ende ist nicht eingeschlossen.',
         ]
       : []),
+    ...(excluded.length
+      ? [
+          '## Ausgeschlossene Arbeiten',
+          'Diese Arbeiten sind zurückgezogen. Der Bericht stützt sich nicht auf sie.',
+          ...excluded.map(
+            ({ title, url, notice }) =>
+              '- ' + prose(title) + (url ? ' — <' + new URL(url).href + '>' : '') + ' · ' + noticeLine(notice),
+          ),
+        ]
+      : []),
+    ...(notices ? [noticeCheckText(notices)] : []),
   ].join('\n\n')
 }

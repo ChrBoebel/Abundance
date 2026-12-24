@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
-from urllib.parse import unquote, urlsplit
+from collections.abc import Iterable, Sequence
+from urllib.parse import parse_qsl, unquote, urlsplit
+
+from abundance_research.domain import (
+    NoticeSource,
+    PublicationNotice,
+    PublicationStatus,
+)
 
 _DOI = re.compile(r"10\.\d{4,9}/[^\s\"<>]+")
+_DOI_SIGNS = str.maketrans({"%": "%25", "#": "%23", "?": "%3F"})
 _ARXIV_WORK = re.compile(
     r"(?:(?:abs|pdf|html)/|10\.48550/arxiv\.)"
     r"(?P<work>\d{4}\.\d{4,5}|[a-z][a-z.-]*/\d{7})(?:v\d+)?(?:\.pdf)?/?",
@@ -37,12 +44,28 @@ _TITLE_TAG = re.compile(r"^\s*\[(?:pdf|\d{4}\.\d{4,5}(?:v\d+)?)\]", re.IGNORECAS
 
 
 def normalize_doi(value: str | None) -> str | None:
-    """Return a bare lower-case DOI from a DOI, a DOI link or `doi:` notation."""
+    """Return a bare lower-case DOI from a DOI, a DOI link or `doi:` notation.
+
+    Only links are encoded and can carry a query. In a bare DOI, the signs `%`, `?`
+    and `#` belong to the name, so normalizing twice changes nothing.
+    """
     if not value:
         return None
-    text = unquote(value.strip()).casefold()
-    text = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", text)
+    text = value.strip().casefold()
+    if "/" not in text:
+        # The value was encoded as a whole. Decode it once, never until it fits.
+        text = unquote(text).casefold()
+    if link := re.match(r"https?://(?:dx\.)?doi\.org/", text):
+        # Cut before decoding. An encoded "?" or "#" is part of the name.
+        text = unquote(re.split(r"[?#]", text[link.end() :], maxsplit=1)[0]).casefold()
+    else:
+        text = re.sub(r"^doi:\s*", "", text)
     return text if _DOI.fullmatch(text) else None
+
+
+def doi_url(doi: str) -> str:
+    """Return the link of a bare DOI. Signs that would end or decode the path are encoded."""
+    return "https://doi.org/" + doi.translate(_DOI_SIGNS)
 
 
 def publication_id(url: str) -> str | None:
@@ -61,11 +84,86 @@ def publication_id(url: str) -> str | None:
         return "doi:10.3386/" + match["work"] if match else None
     path = path.lstrip("/").casefold()
     if host in _DOI_HOSTS:
-        return _doi_key(normalize_doi(path))
+        # The path is decoded already. A second time would change names with "%".
+        path = re.sub(r"^doi:\s*", "", path)
+        return _doi_key(path) if _DOI.fullmatch(path) else None
     if host in _ARXIV_HOSTS:
         match = _ARXIV_WORK.fullmatch(path)
         return "arxiv:" + match["work"] if match else None
     return None
+
+
+# Views of one article that publishers append to its DOI.
+_VIEW = re.compile(
+    r"(?:/(?:abstract|epdf|epub|full|fulltext|html|meta|pdf|references|summary|tables)"
+    r"|\.(?:abstract|epdf|full|full-text|html?|long|pdf|short))$"
+)
+_PATH_DOI = re.compile(r"(?:^|/)(10\.\d{4,9}/[^\s?#]+)$")
+
+
+def page_dois(url: str) -> list[str]:
+    """Return the possible spellings of the DOI in the link of an article page.
+
+    Only a DOI that ends the path names the page itself. One in a search query or
+    in the text can belong to any other work.
+    """
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return []
+    path = unquote(parts.path).lower()
+    if parts.hostname == "journals.plos.org":
+        path = "/" + next((v for k, v in parse_qsl(parts.query.lower()) if k == "id"), "")
+    match = _PATH_DOI.search(path.rstrip("/"))
+    if match is None:
+        return []
+    names = [match[1]]
+    while (shorter := _VIEW.sub("", names[-1])) != names[-1] and _DOI.fullmatch(shorter):
+        names.append(shorter)
+    if names[-1].startswith("10.1101/"):
+        # Preprint servers number the versions of one DOI.
+        names.append(re.sub(r"v\d+$", "", names[-1]))
+    return list(dict.fromkeys(names))
+
+
+# A mark set by the publisher. A headline such as "Why retracted papers live on" has none.
+_MARK = re.compile(
+    r"^\W*(?:retracted|withdrawn)(?:\s+(?:article|chapter|paper))?\s*[:\])]\s*"
+    r"|\s*[(\[]\s*(?:retracted|withdrawn)\b[^)\]]{0,80}[)\]]\s*$",
+    re.IGNORECASE,
+)
+
+
+def is_marked_retracted(title: str) -> bool:
+    """Tell whether a title carries the publisher's mark of a retraction."""
+    return bool(_MARK.search(title))
+
+
+_WEIGHT = [
+    PublicationStatus.CORRECTED,
+    PublicationStatus.REINSTATED,
+    PublicationStatus.UNCLEAR,
+    PublicationStatus.EXPRESSION_OF_CONCERN,
+    PublicationStatus.RETRACTED,
+]
+
+
+def weightiest(notices: Iterable[PublicationNotice]) -> PublicationNotice | None:
+    """Combine the notices of all copies of one work.
+
+    Pages often keep their old mark after a reinstatement. The dated entry of the
+    list then counts, with a doubt.
+    """
+    found = list(notices)
+    reinstated = [n for n in found if n.status is PublicationStatus.REINSTATED]
+    if reinstated and all(
+        n.source is NoticeSource.PAGE for n in found if n.status is PublicationStatus.RETRACTED
+    ):
+        marked = any(n.source is NoticeSource.PAGE for n in found)
+        found = [n for n in found if n.source is NoticeSource.REGISTRY]
+        if marked:
+            return reinstated[0].model_copy(update={"uncertain": True})
+    return max(found, key=lambda n: (n.excludes, _WEIGHT.index(n.status)), default=None)
 
 
 def _doi_key(doi: str | None) -> str | None:
@@ -100,8 +198,10 @@ _BYLINE = re.compile(
 
 
 def bare_title(title: str, url: str = "") -> str:
-    """Cut format tags, a list of authors and the site that shows the page."""
+    """Cut format tags, a retraction mark, a list of authors and the name of the site."""
     text = _TITLE_TAG.sub("", unicodedata.normalize("NFKC", title)).strip()
+    # A marked and an unmarked copy are the same work.
+    text = _MARK.sub("", text) or text
     while (match := _TITLE_TAIL.search(text)) and _is_site_name(match["tail"], url):
         text = text[: match.start()]
     return _BYLINE.sub("", text)

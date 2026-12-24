@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { download, paperKey, type Paper } from '@/lib/scholar'
 import { blankNote, compareNotes, matrixCsv, readNote, stances, type Note } from '@/lib/matrix'
 import Icon from '../Icon'
+import { NoticeMark } from '../Notice'
 import './Matrix.css'
 
 const storageKey = (id: string) => 'abundance.matrix.v1.' + id
@@ -173,6 +174,7 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
                       {paper.authors.slice(0, 2).join(', ')}
                       {paper.authors.length > 2 && ' et al.'}
                     </small>
+                    <NoticeMark notice={paper.notice} />
                   </div>
                   <div>
                     <label>

@@ -1,5 +1,6 @@
 /** Small standards-oriented SSE decoder for fetch response streams. */
 
+import { excludedFromUnknown, noticeFromUnknown } from './notices'
 import { RESEARCH_STAGES, type ResearchEvent, type ResearchEventData } from './types'
 
 // Every event name is listed, so TypeScript reports a missing one.
@@ -16,6 +17,7 @@ const EVENT_TYPES: Record<ResearchEvent['type'], true> = {
   'evidence.search.failed': true,
   'evidence.opening.completed': true,
   'evidence.discovered': true,
+  'evidence.excluded': true,
   'evidence.review.started': true,
   'review.completed': true,
   'synthesis.started': true,
@@ -34,6 +36,17 @@ function gapReview({ gap_count, gap_review_failed: failed, ...data }: ResearchEv
   return { ...data, gap_count, ...(failed === false ? { gap_review_failed: false } : {}) }
 }
 
+/** Keep readable notices only. The finished report states whether the check was complete. */
+function withNotices({ evidence, works, ...data }: ResearchEventData): ResearchEventData {
+  const { notice: sent, ...source } = evidence ?? {}
+  const notice = noticeFromUnknown(sent)
+  return {
+    ...data,
+    ...(evidence ? { evidence: { ...source, ...(notice ? { notice } : {}) } as typeof evidence } : {}),
+    ...(works === undefined ? {} : { works: excludedFromUnknown(works).works }),
+  }
+}
+
 /** Return null for events of a newer server. An unknown stage keeps the current one visible. */
 export function parseResearchEvent(data: string): ResearchEvent | null {
   const event: unknown = JSON.parse(data)
@@ -41,6 +54,8 @@ export function parseResearchEvent(data: string): ResearchEvent | null {
   const { type, stage, ...rest } = event as ResearchEvent
   if (!Object.hasOwn(EVENT_TYPES, type)) return null
   if (type === 'review.completed' && rest.data) rest.data = gapReview(rest.data)
+  if ((type === 'evidence.discovered' || type === 'evidence.excluded') && rest.data)
+    rest.data = withNotices(rest.data)
   return { ...rest, type, ...(stage && RESEARCH_STAGES.includes(stage) ? { stage } : {}) }
 }
 

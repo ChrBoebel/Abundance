@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { filterSources, type SourceFilter } from '@/lib/research-records'
 import Icon from './Icon'
 import Mark from './Mark'
+import Excluded, { NoticeMark } from './Notice'
 import TrackLanes, { originKeys, foundBy, type Lane } from './deepsearch/TrackLanes'
-import type { Origin, ResearchStage, Source } from '@/lib/types'
+import type { ExcludedWork, Origin, ResearchStage, Source } from '@/lib/types'
 
 const stages: Record<ResearchStage, string> = {
   inquiry: 'Frage eingrenzen',
@@ -100,9 +101,10 @@ interface ResearchTrailProps {
   searches: LiveSearch[]
   rounds: LiveRound[]
   sources: Source[]
+  excluded?: ExcludedWork[]
 }
 
-export default function ResearchTrail({ stage, searches, rounds, sources }: ResearchTrailProps) {
+export default function ResearchTrail({ stage, searches, rounds, sources, excluded }: ResearchTrailProps) {
   const [filter, setFilter] = useState<SourceFilter>('all')
   const visible = filterSources(sources, filter)
   const steps = Object.keys(stages) as ResearchStage[]
@@ -206,10 +208,12 @@ export default function ResearchTrail({ stage, searches, rounds, sources }: Rese
                 {source.title && new URL(source.url).hostname.replace(/^www\./, '')}
                 {source.origins?.length ? ' · ' + foundBy(source.origins) : ''}
               </small>
+              <NoticeMark notice={source.notice} />
             </a>
           ))}
         </details>
       )}
+      <Excluded works={excluded} />
     </section>
   )
 }

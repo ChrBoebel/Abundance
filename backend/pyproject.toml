@@ -52,6 +52,7 @@ include = ["abundance_research*"]
 
 [tool.setuptools.package-data]
 "*" = ["py.typed", "*.sql"]
+abundance_research = ["resources/*.xz"]
 
 [tool.ruff]
 lint.select = [

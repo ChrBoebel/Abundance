@@ -12,6 +12,7 @@ import {
   type Result,
 } from '@/lib/scholar'
 import Icon from '../Icon'
+import { NoticeState } from '../Notice'
 import { useLive } from '../useLive'
 import Scene from '../thread/Scene'
 import { calm, narrow, trace } from '../thread/geometry'
@@ -535,6 +536,7 @@ function Hits({
                 : 'OpenAlex'}
             {results.size > 0 && `, ${number(results.size)} Publikationen`}
           </button>
+          <NoticeState check={results.notices} />
           {results.profile && total > 0 && (
             <Profile
               result={results}
@@ -607,7 +609,7 @@ function Hits({
       {!phone && (
         <>
           <section ref={pane} className="pane" aria-label="Publikation">
-            {detail && <PaperDetail key={detail.paper.id} {...detail} trail={trail} />}
+            {detail && <PaperDetail key={detail.paper.id} {...detail} trail={trail} listed={results.notices?.available === false} />}
           </section>
           <svg className="wire" aria-hidden="true">
             <path ref={wire} className="thread" strokeWidth={2.6} />

@@ -112,6 +112,57 @@ test('carry a draft through a URL fragment and use the exact work in a reading l
   ).toBeVisible()
 })
 
+// The page reads its address in the first animation frame. A busy device can paint that frame long after React
+// has taken over. Until then a question may be refused, but it must never be accepted and then dropped.
+for (const started of [false, true]) {
+  test(`keep an early question${started ? ' and its start' : ''} if the first frame is late`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const { requestAnimationFrame: next, cancelAnimationFrame: cancel } = window
+      const held = new Map<number, FrameRequestCallback>()
+      let id = 0
+      window.requestAnimationFrame = (callback) => {
+        held.set(--id, callback)
+        return id
+      }
+      window.cancelAnimationFrame = (frame) => void (held.delete(frame) || cancel.call(window, frame))
+      addEventListener('test:frames', () => {
+        window.requestAnimationFrame = next
+        for (const callback of held.values()) next.call(window, callback)
+      })
+    })
+    // The first request leaves in the same effect that waits for the frame, so React is running by then.
+    await Promise.all([page.waitForRequest('**/api/scholar?stats=1'), page.goto('/lesepfad')])
+    const sample = page.getByRole('button', { name: sampleQuestion, exact: true })
+    const open = await expect(field(page)).toBeEditable({ timeout: 3000 }).then(() => true, () => false)
+    // Every run begins with one such request. A second one means that the first run was dropped.
+    let runs = 0
+    page.on('request', (request) => void (runs += Number(request.url().endsWith('/api/scholar?stats=1'))))
+    if (open) {
+      await field(page).fill(sampleQuestion)
+      if (started) await start(page).click()
+    } else {
+      await expect(start(page)).toBeDisabled()
+      await expect(sample).toBeDisabled()
+    }
+    await page.evaluate(async () => {
+      dispatchEvent(new Event('test:frames'))
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    })
+    if (!open) {
+      await field(page).fill(sampleQuestion)
+      if (started) await start(page).click()
+    }
+    if (!started) {
+      await expect(field(page)).toHaveValue(sampleQuestion)
+      await start(page).click()
+    }
+    await expect(page.locator('.deepResult').getByRole('heading', { name: sampleQuestion })).toBeVisible({
+      timeout: 15000,
+    })
+    expect(runs).toBe(1)
+  })
+}
+
 test('cancel an in-flight plan and handle an interrupted citation lookup', async ({ page }) => {
   await Promise.all([page.waitForResponse('**/api/scholar?stats=1'), page.goto('/lesepfad')])
   const sample = page.getByRole('button', {

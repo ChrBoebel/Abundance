@@ -18,6 +18,8 @@ const Reader = dynamic(() => import('@/components/scholar/Reader'), { ssr: false
  */
 export default function PathSearch({ workspace }: { workspace: boolean }) {
   const [question, setQuestion] = useState('')
+  // The question field opens together with the question from the address, never before it.
+  const [ready, setReady] = useState(false)
   const [stage, setStage] = useState<ReadingStage | null>(null)
   const [result, setResult] = useState<ReadingResult | null>(null)
   const [error, setError] = useState('')
@@ -79,9 +81,13 @@ export default function PathSearch({ workspace }: { workspace: boolean }) {
       setTrail([])
       void run(q)
     }
-    const mounted = requestAnimationFrame(() => {
+    let active = true
+    // Not a frame callback: a slow or hidden page may paint seconds after it takes input.
+    queueMicrotask(() => {
+      if (!active) return
       restore()
       visit()
+      setReady(true)
     })
     const catalog = new AbortController()
     fetch('/api/scholar?stats=1', { signal: catalog.signal })
@@ -91,7 +97,7 @@ export default function PathSearch({ workspace }: { workspace: boolean }) {
     window.addEventListener('storage', restore)
     window.addEventListener('popstate', visit)
     return () => {
-      cancelAnimationFrame(mounted)
+      active = false
       catalog.abort()
       current.current?.abort()
       clearTimeout(timer.current)
@@ -139,6 +145,7 @@ export default function PathSearch({ workspace }: { workspace: boolean }) {
   return (
     <>
       <PathView
+        ready={ready}
         question={question}
         onQuestion={(value) => {
           setError('')

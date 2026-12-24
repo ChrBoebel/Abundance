@@ -27,6 +27,40 @@ export type ResearchMode = 'quick' | 'balanced' | 'thorough'
 export const ORIGINS = ['catalog', 'passages', 'web'] as const
 export type Origin = (typeof ORIGINS)[number]
 
+export const PUBLICATION_STATUSES = [
+  'retracted', 'expression_of_concern', 'corrected', 'reinstated', 'unclear',
+] as const
+export type PublicationStatus = (typeof PUBLICATION_STATUSES)[number]
+
+/** A public notice about a work. It comes from a list or from the opened page. */
+export interface PublicationNotice {
+  status: PublicationStatus
+  source: 'retraction_watch' | 'page'
+  /** YYYY-MM-DD */
+  date?: string
+  /** Always a safely encoded https://doi.org/ link to the notice. */
+  url?: string
+  /** The notice may belong to another work. Never call the work retracted then. */
+  uncertain?: true
+}
+
+/** Missing in older data, which makes no statement at all. Unavailable never means "no notice". */
+export interface NoticeCheck {
+  available: boolean
+  /** State of the list, YYYY-MM-DD */
+  as_of?: string
+}
+
+/** A certainly retracted work that the run found and left out. */
+export interface ExcludedWork {
+  title: string
+  url?: string
+  origins: Origin[]
+  notice: PublicationNotice
+  /** Set if evidence.discovered already announced this work. Remove that source then. */
+  evidence_id?: string
+}
+
 /** What one track contributed to a finished run. Counts never include research text. */
 export interface ReportTrack {
   origin: Origin
@@ -79,6 +113,7 @@ export interface Source {
   secondary?: boolean
   /** False if the source was found but never evaluated. Missing means unknown. */
   read?: boolean
+  notice?: PublicationNotice
 }
 
 export interface DiscoveredEvidence {
@@ -99,6 +134,7 @@ export interface DiscoveredEvidence {
   secondary?: boolean
   /** False if the source was found but never evaluated. Missing means unknown. */
   read?: boolean
+  notice?: PublicationNotice
 }
 
 export interface ResearchEventData {
@@ -117,6 +153,8 @@ export interface ResearchEventData {
   gap_review_failed?: boolean
   follow_up_count?: number
   evidence?: DiscoveredEvidence
+  /** Only in evidence.excluded. */
+  works?: ExcludedWork[]
   content?: string
   code?: string
   correlation_id?: string
@@ -144,6 +182,7 @@ export interface ResearchEvent {
     | 'evidence.search.failed'
     | 'evidence.opening.completed'
     | 'evidence.discovered'
+    | 'evidence.excluded'
     | 'evidence.review.started'
     | 'review.completed'
     | 'synthesis.started'
@@ -217,6 +256,9 @@ export interface PublicResearchReport {
   evidence: DiscoveredEvidence[]
   open_questions: OpenQuestion[]
   tracks?: ReportTrack[]
+  /** Certainly retracted works that no claim may rest on. */
+  excluded?: ExcludedWork[]
+  notices?: NoticeCheck
   markdown: string
   completed_at: string
 }

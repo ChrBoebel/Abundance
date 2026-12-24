@@ -1,11 +1,14 @@
-import { catalogIdentifiers, quotedPhrases, titleWords } from '@/lib/catalog-query'
-import { withPageLinks } from '@/lib/catalog-links'
-import { backendRequest } from '@/lib/backend'
-import { type CatalogStats, type Paper, perPage, readQuery } from '@/lib/scholar'
-import sample from '@/lib/sample.json'
-import { previewMatcher } from '@/lib/scholar-preview'
+import { catalogIdentifiers, quotedPhrases, titleWords } from '../../../lib/catalog-query'
+import { withPageLinks } from '../../../lib/catalog-links'
+import { backendRequest } from '../../../lib/backend'
+import { cleanCatalogNotices } from '../../../lib/notices'
+import { type CatalogStats, type Paper, perPage, readQuery } from '../../../lib/scholar'
+import sample from '../../../lib/sample.json'
+import { previewMatcher } from '../../../lib/scholar-preview'
 
 const works: Paper[] = sample
+// The bundled sample has no list of notices, so it must not look checked.
+const unchecked = { available: false }
 const byCitations = (a: Paper, b: Paper) => (b.citations ?? 0) - (a.citations ?? 0)
 const fields = [...new Set(works.map((w) => w.field))].sort()
 function previewStats(records = works): CatalogStats {
@@ -23,6 +26,7 @@ function previewStats(records = works): CatalogStats {
     years: counts('year'),
     semanticAvailable: false,
     preview: true,
+    notices: unchecked,
   }
 }
 
@@ -74,6 +78,7 @@ export async function GET(request: Request) {
     )
     if (upstream.ok) {
       const payload = await upstream.json()
+      cleanCatalogNotices(payload)
       // Only a detail's source record needs its full list of reference IDs.
       if (Array.isArray(payload.items)) payload.items = withPageLinks(payload.items)
       for (const group of ['references', 'related', 'citedBy']) {
@@ -99,6 +104,7 @@ export async function GET(request: Request) {
     return Response.json({
       paper,
       preview: true,
+      notices: unchecked,
       referenceCount: references.length,
       citedByCount: citedBy.length,
       references: references.slice(0, 40),
@@ -130,6 +136,7 @@ export async function GET(request: Request) {
     total: matches.length,
     fields,
     method: 'sample',
+    notices: unchecked,
     profile: previewStats(matches),
   })
 }

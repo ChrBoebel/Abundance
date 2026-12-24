@@ -6,23 +6,33 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import zip_longest
-from typing import TypeVar
+from typing import Any, TypeVar
 
-from abundance_research.application.contracts import Screening, WorkCandidate
+from abundance_research.application.contracts import (
+    NoticeRegister,
+    Screening,
+    WorkCandidate,
+)
 from abundance_research.application.focus import terms
 from abundance_research.application.policy import ResearchCapabilityPolicy
 from abundance_research.application.works import (
     WorkIndex,
     bare_title,
+    is_marked_retracted,
     is_same_text,
     publication_id,
+    weightiest,
     work_key,
 )
 from abundance_research.domain import (
     EvidenceRecord,
     EvidenceRelation,
+    ExcludedWork,
     Lead,
+    NoticeSource,
     Origin,
+    PublicationNotice,
+    PublicationStatus,
     ResearchUnit,
     SourceKind,
     TrackResult,
@@ -85,9 +95,14 @@ class WorkSelection:
     """Rebuild the same selection from saved results in every graph step."""
 
     def __init__(
-        self, units: Sequence[ResearchUnit], admitted: Sequence[EvidenceRecord]
+        self,
+        units: Sequence[ResearchUnit],
+        admitted: Sequence[EvidenceRecord],
+        *,
+        notices: NoticeRegister | None = None,
+        excluded: Sequence[ExcludedWork] = (),
     ) -> None:
-        """Register works that were already read, so no copy is read again."""
+        """Register works that were already read or excluded, so no copy is read again."""
         self._units = {unit.id: unit for unit in units}
         # Every wording of a facet, because titles and questions differ in language.
         self._subjects: dict[str, set[str]] = defaultdict(set)
@@ -97,6 +112,14 @@ class WorkSelection:
         self._ids = {record.id for record in admitted}
         self.candidates = Candidates()
         self._screening: Screening | None = None
+        self._register = notices
+        # Notices by work, whichever copy carries the DOI.
+        self._notices: dict[str, list[PublicationNotice]] = defaultdict(list)
+        self.excluded: dict[str, ExcludedWork] = {}
+        for work in excluded:
+            key = self._index.resolve(work.key, url=work.url or "", title=work.title)
+            self._notices[key].append(work.notice)
+            self.excluded[key] = work
         for record in admitted:
             # A page judged as a report must not stand for the study of the same name.
             key = (
@@ -105,6 +128,55 @@ class WorkSelection:
                 else self._index.resolve(record.work_key, url=record.url, title=record.title)
             )
             self.candidates.known[key] = record
+            self._note_record(key, record)
+
+    def _note(self, key: str, title: str, *identifiers: str | None) -> None:
+        """Collect what one copy tells about the status of its work."""
+        if self._register is not None and (found := self._register.find(*identifiers)):
+            self._notices[key].append(found)
+        if is_marked_retracted(title):
+            self._notices[key].append(
+                PublicationNotice(status=PublicationStatus.RETRACTED, source=NoticeSource.PAGE)
+            )
+
+    def _note_record(self, key: str, record: EvidenceRecord) -> None:
+        if record.notice:
+            self._notices[key].append(record.notice)
+        self._note(key, "", record.work_key, record.url, record.metadata.get("doi"))
+
+    def _noted(self, key: str, record: EvidenceRecord) -> EvidenceRecord:
+        notice = weightiest(self._notices.get(key, []))
+        return record if notice == record.notice else record.model_copy(update={"notice": notice})
+
+    def exclude_retracted(self) -> list[ExcludedWork]:
+        """Take every copy of a retracted work out, also one that was already read.
+
+        Return the works that were not excluded before.
+        """
+        pool, added = self.candidates, []
+        for key, notices in self._notices.items():
+            notice = weightiest(notices)
+            if notice is None or not notice.excludes:
+                continue
+            read = pool.known.get(key)
+            groups: tuple[dict[str, Any], ...] = (pool.known, pool.records, pool.leads)
+            copies = [copy for group in groups if (copy := group.pop(key, None))]
+            if not copies:
+                continue
+            before = self.excluded.get(key)
+            links = [link for c in copies for link in (c.urls if isinstance(c, Lead) else [c.url])]
+            url = next(iter(links), None)
+            self.excluded[key] = work = ExcludedWork(
+                key=key,
+                title=before.title if before else bare_title(copies[0].title),
+                url=(before.url if before else None) or url,
+                origins=_origins(before.origins if before else [], *(c.origins for c in copies)),
+                notice=notice,
+                evidence_id=read.id if read else before.evidence_id if before else None,
+            )
+            if before is None:
+                added.append(work)
+        return added
 
     def add_results(self, results: Mapping[str, TrackResult]) -> None:
         """Merge search results by unit. The latest round and each first hit lead."""
@@ -151,7 +223,9 @@ class WorkSelection:
         lead = pool.leads.pop(key, None)
         if key not in pool.known and key not in pool.records and (twin := self._twin(checked)):
             self._index.join(key, twin)
+            self._notices[twin] += self._notices.pop(key, [])
             key, lead = twin, lead or pool.leads.pop(twin, None)
+        self._note_record(key, checked)
         origins = _origins(checked.origins, lead.origins if lead else [])
         for group in (pool.known, pool.records):
             if existing := group.get(key):
@@ -205,6 +279,7 @@ class WorkSelection:
     def _add_lead(self, lead: Lead) -> None:
         url = lead.urls[0] if lead.urls else ""
         key = self._index.resolve(lead.key, url=url, title=lead.title)
+        self._note(key, lead.title, lead.key, lead.doi, *lead.urls)
         pool = self.candidates
         for group in (pool.known, pool.records):
             if existing := group.get(key):
@@ -293,7 +368,8 @@ class WorkSelection:
             reports = [pool[key] for key in self._screening.reports if key in pool]
             # Reports lead to studies in the follow-up round. They must not crowd
             # out studies, but may be all there is on a current question.
-            return [*studies, *(reports[: max(1, limit // 3)] if studies else reports)][:limit]
+            chosen = [*studies, *(reports[: max(1, limit // 3)] if studies else reports)][:limit]
+            return [self._noted(record.work_key, record) for record in chosen]
         rounds: dict[int, dict[str, dict[Origin, list[EvidenceRecord]]]] = defaultdict(
             lambda: defaultdict(lambda: defaultdict(list))
         )
@@ -309,8 +385,8 @@ class WorkSelection:
                     for tracks in rounds[number].values()
                 ]
             )
-        return selected[:limit]
+        return [self._noted(record.work_key, record) for record in selected[:limit]]
 
     def known_works(self) -> list[EvidenceRecord]:
         """Return the works already read, with tracks that found them again."""
-        return list(self.candidates.known.values())
+        return [self._noted(key, record) for key, record in self.candidates.known.items()]

@@ -108,6 +108,57 @@ class VerificationStatus(str, Enum):
     UNAVAILABLE = "unavailable"
 
 
+class PublicationStatus(str, Enum):
+    """What a publisher announced about a work after it appeared."""
+
+    RETRACTED = "retracted"
+    EXPRESSION_OF_CONCERN = "expression_of_concern"
+    CORRECTED = "corrected"
+    REINSTATED = "reinstated"
+    # A notice exists, but it may belong to another work under the same DOI.
+    UNCLEAR = "unclear"
+
+
+class NoticeSource(str, Enum):
+    """Where a notice comes from."""
+
+    REGISTRY = "retraction_watch"
+    # The page or title of the work itself carries the mark.
+    PAGE = "page"
+
+
+class PublicationNotice(BaseModel):
+    """One known notice about a work. Without one, nothing is known, not all is well."""
+
+    status: PublicationStatus
+    source: NoticeSource
+    date: str | None = None
+    # The link to the notice itself, not to the work.
+    url: str | None = None
+    uncertain: bool = False
+
+    @property
+    def excludes(self) -> bool:
+        """Tell whether the work can no longer serve as a finding."""
+        return self.status is PublicationStatus.RETRACTED and not self.uncertain
+
+    def public(self) -> dict[str, Any]:
+        """Leave out empty fields and a doubt that does not exist."""
+        payload = self.model_dump(mode="json", exclude_none=True)
+        return payload if self.uncertain else {k: v for k, v in payload.items() if k != "uncertain"}
+
+
+class NoticeCheck(BaseModel):
+    """Whether notices could be looked up, and the date of the list."""
+
+    available: bool
+    as_of: str | None = None
+
+    def public(self) -> dict[str, Any]:
+        """Leave out the date if there is no list."""
+        return self.model_dump(mode="json", exclude_none=True)
+
+
 class Inquiry(BaseModel):
     """A research question together with explicit scope constraints."""
 
@@ -176,6 +227,29 @@ class Lead(BaseModel):
     question: str = Field(min_length=3, max_length=500)
 
 
+class ExcludedWork(BaseModel):
+    """A retracted work that a search found and that no claim may use."""
+
+    # Private name of the work within the run.
+    key: str
+    title: str
+    url: str | None = None
+    origins: list[Origin] = Field(default_factory=list)
+    notice: PublicationNotice
+    # Set if the source was already announced and read before the notice was found.
+    evidence_id: str | None = None
+
+    def public(self) -> dict[str, Any]:
+        """Name the work and its notice."""
+        return {
+            "title": self.title,
+            **({"url": self.url} if self.url else {}),
+            "origins": [origin.value for origin in self.origins],
+            "notice": self.notice.public(),
+            **({"evidence_id": self.evidence_id} if self.evidence_id else {}),
+        }
+
+
 class SourceAssessment(BaseModel):
     """Quality signals associated with a source."""
 
@@ -207,6 +281,7 @@ class EvidenceRecord(BaseModel):
     # Whether a reader evaluated the text. False if every attempt failed, so that
     # an opened source is never presented as a read one. None in older reports.
     read: bool | None = None
+    notice: PublicationNotice | None = None
 
     @property
     def text_basis(self) -> str | None:
@@ -408,6 +483,9 @@ class ResearchReport(BaseModel):
     evidence: list[EvidenceRecord] = Field(default_factory=list)
     open_questions: list[OpenQuestion] = Field(default_factory=list)
     tracks: list[TrackSummary] = Field(default_factory=list)
+    excluded: list[ExcludedWork] = Field(default_factory=list)
+    # None in reports made before notices were looked up.
+    notices: NoticeCheck | None = None
     confidence: Confidence = Confidence.MEDIUM
     markdown: str = ""
     completed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

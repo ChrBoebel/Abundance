@@ -131,7 +131,7 @@ def backend_checks(root: Path, env: dict[str, str]) -> None:
     check("-m", "pip_audit", "--progress-spinner", "off")
 
 
-def frontend_checks(root: Path, env: dict[str, str]) -> None:
+def frontend_checks(root: Path, env: dict[str, str], browser_workers: int = 3) -> None:
     """Install from the lockfile and exercise the standalone build in Chrome."""
     web = root / "frontend"
 
@@ -149,7 +149,7 @@ def frontend_checks(root: Path, env: dict[str, str]) -> None:
     check("npm", "test")
     for script in ("lint", "typecheck", "build"):
         check("npm", "run", script)
-    check("npm", "run", "test:e2e", "--", "--workers=3")
+    check("npm", "run", "test:e2e", "--", f"--workers={browser_workers}")
     check("node", "scripts/workspace-smoke.mjs")
     check("npm", "audit", "--audit-level=high")
 
@@ -285,7 +285,15 @@ def main() -> None:
     parser.add_argument(
         "--suite", choices=["all", "backend", "frontend"], default="all"
     )
+    parser.add_argument(
+        "--browser-workers",
+        type=int,
+        default=3,
+        help="Parallel Playwright workers (default 3). Use 1 on a busy machine.",
+    )
     args = parser.parse_args()
+    if args.browser_workers < 1:
+        parser.error("--browser-workers must be positive")
     git = ["git", "-C", str(ROOT)]
     tree = subprocess.check_output(
         git + (["write-tree"] if args.staged else ["rev-parse", "HEAD^{tree}"]),
@@ -313,7 +321,7 @@ def main() -> None:
         if args.suite != "frontend":
             backend_checks(root, env)
         if args.suite != "backend":
-            frontend_checks(root, env)
+            frontend_checks(root, env, args.browser_workers)
         if args.suite == "all":
             smoke(root, env)
     sys.stdout.write(f"Passed {args.suite} checks for Git tree {tree}\n")

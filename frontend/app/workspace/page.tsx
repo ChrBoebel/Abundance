@@ -33,6 +33,7 @@ import type {
   ReportEvaluation,
   RunMetrics,
   Source,
+  ExcludedWork,
 } from '@/lib/types'
 
 const ReportComparison = dynamic(() => import('@/components/ReportComparison'))
@@ -97,6 +98,7 @@ export default function ResearchWorkspace() {
   const [searches, setSearches] = useState<LiveSearch[]>([])
   const [rounds, setRounds] = useState<LiveRound[]>([])
   const [sources, setSources] = useState<Source[]>([])
+  const [excluded, setExcluded] = useState<ExcludedWork[]>([])
   const [sessionExpired, setSessionExpired] = useState(false)
   const [selectedModel, setSelectedModel] = useState<string>(DEFAULT_MODEL)
   const [selectedMode, setSelectedMode] = useState<ResearchMode>('balanced')
@@ -220,6 +222,7 @@ export default function ResearchWorkspace() {
     setRounds([])
     setSessionExpired(false)
     setSources([])
+    setExcluded([])
     contentRef.current = ''
     setError('')
     setResult(null)
@@ -308,6 +311,7 @@ export default function ResearchWorkspace() {
             is_primary: evidence.is_primary,
             published_at: evidence.published_at,
             origins: evidence.origins,
+            notice: evidence.notice,
           }
           setSources((prev) => {
             if (prev.some((item) => item.url === source.url)) return prev
@@ -318,6 +322,13 @@ export default function ResearchWorkspace() {
           // The backend applies the same URL policy; ignore malformed transport data.
         }
       }
+    } else if (data.type === 'evidence.excluded') {
+      const works = data.data?.works ?? []
+      const same = (a: ExcludedWork, b: ExcludedWork) => (a.url ?? a.title) === (b.url ?? b.title)
+      setExcluded((prev) => [...prev, ...works.filter((work) => !prev.some((known) => same(known, work)))])
+      // A page can reveal the retraction after the work was already listed as found.
+      const gone = new Set(works.map((work) => work.evidence_id))
+      setSources((prev) => prev.filter((source) => !gone.has(source.id)))
     } else if (data.type === 'report.completed' && data.data?.content) {
       const report = data.data.content
       const structuredReport = publicReportFromUnknown(data.data.report)
@@ -504,7 +515,7 @@ export default function ResearchWorkspace() {
             ) : isStreaming ? (
               <>
                 <h1 className="workspaceTitle">{question}</h1>
-                <ResearchTrail stage={stage} searches={searches} rounds={rounds} sources={sources} />
+                <ResearchTrail stage={stage} searches={searches} rounds={rounds} sources={sources} excluded={excluded} />
                 <button className="action-button" onClick={() => abortControllerRef.current?.abort()}>
                   <Square size={14} /> Lauf abbrechen
                 </button>

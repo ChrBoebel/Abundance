@@ -149,7 +149,9 @@ class OpenRouterClient:             # adapters/openrouter_client.py
 - `evidence.search.completed`: `unit_id, origin, round, hit_count, lead_count`
 - `evidence.search.failed`: `unit_id, origin, round` and the public error fields
 - `evidence.opening.completed`: `round, lead_count, opened_count`
-- `evidence.discovered`: existing source fields and `origins`
+- `evidence.discovered`: existing source fields, `origins` and an optional `notice`
+- `evidence.excluded`: `round` and `works`. A previously announced work
+  carries `evidence_id` so clients can remove it from the live source list.
 - `review.completed` always contains `round` and `follow_up_count`. A successful
   review adds `gap_review_failed: false` and `gap_count`, including a real zero.
   A failed one adds only `gap_review_failed: true`. A skipped review has neither
@@ -264,6 +266,18 @@ enter the second round. The graph reuses a public web text held in memory
 for this run only. Each selection is at most 12,000 characters, so the
 combined excerpt retained for that work can reach roughly 24,000.
 The step cannot recover a figure omitted from the downloaded text.
+
+### Publication status in graph v16
+
+Catalog, passage and web candidates share a [versioned notice register](../notices.md).
+The graph checks work identities before spending a reading slot and again
+after opening original sources. A confirmed withdrawal excludes all matched
+copies. If the identifier appears only in round two, the graph also removes
+findings from round one. The report keeps `excluded` separate from `evidence`.
+Optional `notices` fields record availability and snapshot date. The run
+manifest names the digest of the register. A missing file leaves search
+available with an explicit warning. This keeps old reports and data indexes
+readable across releases.
 
 ### Claim verification
 

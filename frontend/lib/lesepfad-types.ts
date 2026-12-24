@@ -1,4 +1,5 @@
 import type { Paper } from './scholar'
+import type { NoticeCheck } from './types'
 
 export type ReadingStage = 'plan' | 'retrieve' | 'cite' | 'review'
 export type ReadingQuery = {
@@ -18,6 +19,7 @@ export type ReadingResult = {
   links: ReadingTrail[] // up to 4 real edges to trace
   summary: string // descriptive counts only, no assertions about findings
   limitations: string[]
+  notices?: NoticeCheck // available only if every catalog answer was checked
   elapsedMs: number
 }
 

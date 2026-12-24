@@ -24,13 +24,23 @@ from abundance_research.application.claim_verification import sentence_spans
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.focus import GAP, Focus, focus, screen
 from abundance_research.application.policy import ResearchCapabilityPolicy
-from abundance_research.application.works import normalize_doi, publication_id, work_key
+from abundance_research.application.works import (
+    doi_url,
+    is_marked_retracted,
+    normalize_doi,
+    page_dois,
+    publication_id,
+    work_key,
+)
 from abundance_research.domain import (
     Confidence,
     EvidenceRecord,
     EvidenceRelation,
     Lead,
+    NoticeSource,
     Origin,
+    PublicationNotice,
+    PublicationStatus,
     ResearchUnit,
     SourceAssessment,
     SourceKind,
@@ -279,7 +289,19 @@ _NOTICE = re.compile(
     r"(?:correction|corrigendum|erratum|addendum)(?: to)?\b"
     r"|(?:reply|response) to\b|(?:comments?|commentary) on\b|(?:review|summary) of\b"
 )
-_RETRACTED = re.compile(r"\b(?:retracted|withdrawn|retraction)\b")
+# The mark of a publisher directly before the title of the work, in `_words` form.
+_MARK_BEFORE = re.compile(
+    r"\b(?:(?:retracted|withdrawn)(?: (?:article|chapter|paper))?"
+    r"|retraction(?: (?:note|notice))?(?: (?:to|of))?)$"
+)
+_LABELLED_DOI = re.compile(r"(?:\bdoi\s*:?\s*|\bdoi\.org/)(10\.\d{4,9}/[^\s\"<>]+)", re.IGNORECASE)
+# On such a line, a DOI names the work that the page answers or changes.
+_ABOUT_ANOTHER = re.compile(
+    r"\b(?:comment(?:s|ary)?|repl(?:y|ies)|response|erratum|corrections?|corrigendum|refers?|cited?"
+    r"|cites|retractions?|retracted|related|updates?|references?)\b[^\n]*$",
+    re.IGNORECASE,
+)
+_IDENTITY_CHARS = 3000
 _MAX_QUERY_CHARS = 400
 _MAX_URLS = 20
 _EXTRACT_ROUNDS = 2
@@ -410,6 +432,35 @@ def _same_work(lead: Lead, url: str, title: str, text: str) -> bool:
     return identified or any(f" {name} " in words for name in surnames)
 
 
+def _page_doi(url: str, text: str) -> str | None:
+    """Return the DOI of the page itself, or None if its text names several.
+
+    Cited works also have a DOI. Only the head of a scholarly page counts, and only
+    if it names a single one without relating it to another work.
+    """
+    if (known := publication_id(url)) and known.startswith("doi:"):
+        return known.removeprefix("doi:")
+    if named := page_dois(url):
+        return named[-1]
+    if not _under_domain(urlsplit(url).hostname or "", _ACADEMIC_HOSTS):
+        return None
+    head = text[:_IDENTITY_CHARS]
+    matches = list(_LABELLED_DOI.finditer(head))
+    if any(_ABOUT_ANOTHER.search(head[: match.start()]) for match in matches):
+        return None
+    names = {match[1].rstrip(".,;:)]").lower() for match in matches}
+    return names.pop() if len(names) == 1 else None
+
+
+def _marked(url: str, title: str, *, linked: bool = False) -> PublicationNotice | None:
+    """Accept a mark in the title of a scholarly page, not in a headline about it."""
+    host = urlsplit(url).hostname or ""
+    trusted = linked or _under_domain(host, _ACADEMIC_HOSTS) or bool(page_dois(url))
+    if not trusted or not is_marked_retracted(title):
+        return None
+    return PublicationNotice(status=PublicationStatus.RETRACTED, source=NoticeSource.PAGE)
+
+
 def _site_title(value: Any, text: str) -> str | None:
     """Use the reported title only if the page supports it, else its first heading."""
     title = " ".join(value.split())[:500] if isinstance(value, str) else ""
@@ -436,7 +487,7 @@ def _clip_query(text: str) -> str:
 def _candidate_urls(lead: Lead) -> list[str]:
     """List public full-text links in order of preference, the DOI last."""
     urls: list[str] = []
-    for value in (*lead.urls, *([f"https://doi.org/{lead.doi}"] if lead.doi else [])):
+    for value in (*lead.urls, *([doi_url(lead.doi)] if lead.doi else [])):
         url = _public_url(value)
         if url is None or _under_domain(urlsplit(url).hostname or "", _METADATA_HOSTS):
             continue
@@ -608,7 +659,9 @@ class TavilyWebAgent:
                     "query": unit.question,
                     "score": item.get("score"),
                     "partial": name == "content" or _is_partial(url, text),
+                    "doi": _page_doi(url, text),
                 },
+                notice=_marked(url, title),
             )
             self._keep_text(record, text)
             return record
@@ -763,10 +816,13 @@ class TavilyWebAgent:
         partial = _is_partial(url, text)
         if partial:
             limitations.append("Only an abstract or a short page was available.")
-        position = _words(text[:_OPENING_CHARS]).find(_words(lead.title))
-        notice = _words(title) + " " + _words(text[:_OPENING_CHARS])[max(0, position - 60) : max(0, position)]
-        retracted = bool(_RETRACTED.search(notice)) and not _RETRACTED.search(_words(lead.title))
-        if retracted:
+        before, found, _ = _words(text[:_OPENING_CHARS]).partition(_words(lead.title))
+        notice = _marked(url, title, linked=via == "link")
+        if notice is None and found and _MARK_BEFORE.search(before.strip()):
+            # The mark stands directly at the title of this work. Elsewhere on the page
+            # it can belong to a work that is only cited or listed.
+            notice = PublicationNotice(status=PublicationStatus.RETRACTED, source=NoticeSource.PAGE)
+        if notice:
             limitations.append("The page marks this work as retracted or withdrawn.")
         record = self._record(
             url,
@@ -776,9 +832,15 @@ class TavilyWebAgent:
             research_unit_id=lead.unit_id,
             origins=list(lead.origins),
             work_key=lead.key,
-            metadata={"provider": self.name, "opened_via": via, "partial": partial},
+            metadata={
+                "provider": self.name,
+                "opened_via": via,
+                "partial": partial,
+                "doi": _page_doi(url, text),
+            },
+            notice=notice,
         )
-        if retracted:
+        if notice:
             record.assessment.credibility = Confidence.LOW
         else:
             self._keep_text(record, text)
