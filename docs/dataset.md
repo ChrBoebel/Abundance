@@ -17,7 +17,8 @@ provides 16 German research notes for a fresh checkout. A separate, optional
 in the extended collection. Each work appears in at most one row.
 The [quality report](quality/rag-corpus.json) records the source hashes,
 exclusions and coverage. The [larger Atlas subset](atlas.md#local-passage-corpus)
-contains 499,013 English abstracts. The abstract texts stay out of Git.
+contains 499,013 English abstracts and an [optional German supplement](rag-german.md)
+adds 826 more. The abstract texts stay out of Git.
 
 ## Reproduce the audit
 

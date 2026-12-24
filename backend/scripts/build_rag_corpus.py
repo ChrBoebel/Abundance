@@ -9,8 +9,9 @@ import os
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import dataclass
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -146,6 +147,26 @@ DEFECTS = (
 )
 
 
+@dataclass(frozen=True)
+class Language:
+    """Hold the rules that depend on the language of an abstract."""
+
+    mismatch: str
+    stopwords: frozenset[str]
+    notice: re.Pattern[str]
+    defects: tuple[tuple[str, re.Pattern[str]], ...]
+    heading: re.Pattern[str]
+    keywords: re.Pattern[str]
+    glued: re.Pattern[str]
+    sentence: re.Pattern[str]
+    review: Callable[[str], str | None] | None = None
+
+
+ENGLISH = Language(
+    "not_english", STOPWORDS, NOTICE, DEFECTS, HEADING, KEYWORDS, GLUED, SENTENCE
+)
+
+
 def _doi(value: str | None) -> str:
     """Return one comparable DOI, or an empty string for any other URL."""
     match = re.fullmatch(
@@ -182,11 +203,11 @@ def decode(index: str) -> str | None:
     return " ".join(words[i] for i in range(len(words)))
 
 
-def _space(token: str) -> str:
-    return token if re.search(r"[/@\\]|www", token) else GLUED.sub(" ", token)
+def _space(token: str, glued: re.Pattern[str]) -> str:
+    return token if re.search(r"[/@\\]|www", token) else glued.sub(" ", token)
 
 
-def clean(raw: str) -> tuple[str, set[str]]:
+def clean(raw: str, language: Language = ENGLISH) -> tuple[str, set[str]]:
     """Normalize presentation and report which conservative repairs applied."""
     repairs = set()
 
@@ -198,38 +219,39 @@ def clean(raw: str) -> tuple[str, set[str]]:
     text = unicodedata.normalize("NFC", raw)
     text = step("markup", text, TAG.sub("", html.unescape(text)))
     text = " ".join(step("invisible", text, INVISIBLE.sub("", text)).split())
-    text = step("heading", text, HEADING.sub("", text))
+    text = step("heading", text, language.heading.sub("", text))
     text = step("graphical_label", text, GRAPHICAL.sub("", text))
     # A keyword list near the end is metadata. Anywhere else it stays for rejection.
-    tail = list(KEYWORDS.finditer(text))
+    tail = list(language.keywords.finditer(text))
     if len(tail) == 1 and len(text) - tail[0].start() <= 400:
         text = step("keywords", text, text[: tail[0].start()].rstrip())
-    text = step("sentence_spacing", text, " ".join(map(_space, text.split())))
+    spaced = " ".join(_space(token, language.glued) for token in text.split())
+    text = step("sentence_spacing", text, spaced)
     return text, repairs
 
 
-def _english(words: list[str]) -> bool:
-    """Require English function words overall and in every quarter of the text."""
+def _fluent(words: list[str], stopwords: frozenset[str]) -> bool:
+    """Require function words of the language overall and in every quarter of the text."""
     size = max(1, len(words) // 4)
     parts = [words[i * size : (i + 1) * size] for i in range(4)]
     share = [
-        sum(word in STOPWORDS for word in part) / max(1, len(part)) for part in parts
+        sum(word in stopwords for word in part) / max(1, len(part)) for part in parts
     ]
     return sum(share) / 4 >= 0.2 and min(share) >= 0.08
 
 
-def defect(title: str, text: str) -> str | None:
+def defect(title: str, text: str, language: Language = ENGLISH) -> str | None:
     """Return the first quality problem, or None for a usable abstract."""
-    if NOTICE.search(title) or snapshot.NOTICE.match(title):
+    if language.notice.search(title) or snapshot.NOTICE.match(title):
         return "title_notice"
-    if DEFECTS[0][1].search(title):
+    if language.defects[0][1].search(title):
         return "corrupt_characters"
-    for name, pattern in DEFECTS:
+    for name, pattern in language.defects:
         if pattern.search(text):
             return name
     if len(COMMAND.findall(text)) > 8:
         return "broken_markup"
-    if KEYWORDS.search(text):
+    if language.keywords.search(text):
         return "embedded_keywords"
     words = WORD.findall(text.lower())
     if len(words) < MIN_WORDS or len(text) < MIN_CHARS:
@@ -238,13 +260,15 @@ def defect(title: str, text: str) -> str | None:
         return "too_long"
     if not ENDING.search(text):
         return "incomplete_ending"
-    sentences = [part for part in SENTENCE.split(text) if len(part) > 20]
+    sentences = [part for part in language.sentence.split(text) if len(part) > 20]
     if len(sentences) < MIN_SENTENCES:
         return "too_few_sentences"
     if len(sentences) != len(set(sentences)):
         return "repeated_sentence"
-    if not _english(words):
-        return "not_english"
+    if not _fluent(words, language.stopwords):
+        return language.mismatch
+    if language.review and (reason := language.review(text)):
+        return reason
     stems = {word[:5] for word in words if len(word) > 3}
     if not stems & {word[:5] for word in WORD.findall(title.lower()) if len(word) > 3}:
         return "title_mismatch"
@@ -252,7 +276,7 @@ def defect(title: str, text: str) -> str | None:
 
 
 def assess(
-    row: dict[str, Any], work: dict[str, Any]
+    row: dict[str, Any], work: dict[str, Any], language: Language = ENGLISH
 ) -> tuple[str | None, str, set[str]]:
     """Check provenance first, then rebuild and review the abstract."""
     doi = _doi(row["doi"])
@@ -269,8 +293,8 @@ def assess(
     raw = decode(row["abstract"])
     if raw is None:
         return "invalid_positions", "", set()
-    text, repairs = clean(raw)
-    return defect(work["title"], text), text, repairs
+    text, repairs = clean(raw, language)
+    return defect(work["title"], text, language), text, repairs
 
 
 def assess_pair(
@@ -353,13 +377,15 @@ def read_catalog(path: Path, wanted: Collection[str]) -> Iterator[dict[str, Any]
         raise ValueError(f"{path.name} does not match its manifest")
 
 
-def select(files: list[Path]) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+def select(
+    files: list[Path], gates: tuple[tuple[str, str], ...] = GATES
+) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
     """Collect gated rows by work ID and count what remains after every gate."""
     import duckdb
 
     names = [str(path) for path in files]
     where = [
-        " AND ".join(gate for _, gate in GATES[: i + 1]) for i in range(len(GATES))
+        " AND ".join(gate for _, gate in gates[: i + 1]) for i in range(len(gates))
     ]
     with duckdb.connect(config={"threads": min(4, os.cpu_count() or 1)}) as db:
         counts = ", ".join(f"count(*) FILTER ({gate})" for gate in where)
@@ -367,7 +393,7 @@ def select(files: list[Path]) -> tuple[dict[str, dict[str, Any]], dict[str, int]
             f"SELECT count(*), {counts} FROM read_parquet(?)", [names]
         ).fetchone()
         assert totals is not None
-        funnel = dict(zip(["input", *(name for name, _ in GATES)], totals, strict=True))
+        funnel = dict(zip(["input", *(name for name, _ in gates)], totals, strict=True))
         rows = db.execute(f"{COLUMNS} FROM read_parquet(?) WHERE {where[-1]}", [names])
         columns = [column[0] for column in rows.description]
         found: dict[str, dict[str, Any]] = {}

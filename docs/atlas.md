@@ -71,6 +71,10 @@ with a median of 209 words per abstract. This is a subset of Atlas, so do
 not add these counts to the publication count. Medicine contributes 127,858
 abstracts, compared with 1,134 in chemical engineering.
 
+The [German supplement](rag-german.md) adds 826 articles from the same
+source files. The combined index input holds **499,839 abstracts**. Its
+first 499,013 records are exactly the English file, in the same order.
+
 An independent pass recomputed the output digest, checked all field totals,
 confirmed unique work IDs and unique exact texts, and found all 26 targets
 of the earlier [German question set](rag-vectors.md#carry-the-same-questions-to-a-larger-corpus).

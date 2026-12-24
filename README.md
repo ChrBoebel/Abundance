@@ -120,9 +120,9 @@ reconcile counts, IDs, dates and links against the manifests.
 | [Extended](docs/dataset.md#frozen-snapshot-supplement) | 603,095 | 3,488,259 | Local build |
 | [Atlas](docs/atlas.md) | 6,808,154 | 16,840,305 | Local build, [audit report](docs/quality/atlas.json) |
 
-The collections overlap. Atlas spans 26 fields and includes **499,013 English
-abstracts** eligible for a separate local retrieval index. Those abstracts,
-model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
+The collections overlap. Atlas spans 26 fields and supplies **499,839 abstracts**
+for a separate local retrieval index, including [826 in German](docs/rag-german.md).
+The abstracts, model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
 found conflicting metadata. Coverage is uneven and about half the Atlas works
 have no local citation edge. A systematic review needs additional databases
 and explicit inclusion criteria.

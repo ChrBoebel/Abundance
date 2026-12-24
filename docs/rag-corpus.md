@@ -93,7 +93,9 @@ their longer sentences with an earlier record.
 | 2020–2023 | 17,807 |
 | 2024–2026 | 14,426 |
 
-The median abstract has 208 words. Medicine contributes 10,462 records (22.9%), while Chemical
+The median abstract has 208 whitespace-delimited tokens. The quality
+check counts sequences of letters, so a hyphenated word can count twice
+toward its minimum of 80. Medicine contributes 10,462 records (22.9%), while Chemical
 Engineering has 91 and Veterinary has 131. Report retrieval quality by field because an overall score
 mostly reflects the large ones.
 
