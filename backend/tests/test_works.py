@@ -8,9 +8,12 @@ from abundance_research.application.works import (
     doi_url,
     normalize_doi,
     publication_id,
+    share_printed_title,
     title_key,
     work_key,
+    works_of,
 )
+from abundance_research.domain import EvidenceRecord
 
 TITLE = "Hybrid working from home improves retention without damaging performance"
 
@@ -158,3 +161,47 @@ def test_a_list_of_authors_is_no_part_of_the_title() -> None:
     # A single name or a lower-case continuation can belong to the title.
     for whole in ("A study of the novels by Jane Austen", "Work accidents by season, place and age"):
         assert bare_title(whole) == whole
+
+
+STUDY = "Night shifts and accidents among crane crews in northern harbours"
+
+
+def listed(name: str, title: str, text: str) -> EvidenceRecord:
+    return EvidenceRecord(id=name, title=title, url=f"https://{name}.example.org/x", excerpt=text)
+
+
+PUBLISHER = listed("publisher", f"{STUDY} | Publisher", "Abstract. We studied crews in a trial.")
+FILE = listed("file", "example 1999 JHS 21(2).pdf", f"Harbour Studies, 21(2)\n{STUDY.upper()}*\nA. Example")
+
+
+@pytest.mark.parametrize(
+    ("title", "text", "same"),
+    [
+        ("example 1999 JHS 21(2).pdf", f"Harbour Studies\n{STUDY.upper()}*\nA. Example", True),
+        # Files break words at the end of a line.
+        ("Example (1999)", STUDY.replace("accidents", "acci-\ndents"), True),
+        # Works about the study print its title as well.
+        ("other 2001.pdf", f"Comment on {STUDY}\nB. Sample", False),
+        ("other 2001.pdf", f"{STUDY}: A Replication\nB. Sample", False),
+        ("Longer rest for harbour crews", f"Longer rest for harbour crews. As {STUDY} showed", False),
+        ("other 2001.pdf", "An unrelated text. " * 60 + STUDY, False),
+    ],
+)
+def test_a_file_is_known_by_the_title_that_it_prints(title, text, same) -> None:
+    file = listed("file", title, text)
+    assert share_printed_title(PUBLISHER, file) is share_printed_title(file, PUBLISHER) is same
+
+
+def test_the_name_of_a_series_makes_no_copies() -> None:
+    volume = listed("volume", "Journal of Harbour Studies, Volume 21, Issue 2", "Contents")
+    article = listed("a", "a.pdf", "Journal of Harbour Studies, Volume 21, Issue 2. Tides")
+    assert not share_printed_title(volume, article)
+
+
+def test_two_files_are_linked_by_the_page_that_names_both() -> None:
+    second = listed("scan", "Example (1999)", f"{STUDY}\nExample")
+    other = listed("other", "Ropes and winches in the harbours of the south", "Ropes.")
+    works = works_of([FILE, second, other, PUBLISHER])
+    assert works["file"] == works["scan"] == works["publisher"] != works["other"]
+    # Without that page nothing proves that both files are the same work.
+    assert len(set(works_of([FILE, second]).values())) == 2

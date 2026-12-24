@@ -8,6 +8,7 @@ from collections.abc import Iterable, Sequence
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from abundance_research.domain import (
+    EvidenceRecord,
     NoticeSource,
     PublicationNotice,
     PublicationStatus,
@@ -281,6 +282,80 @@ def work_key(*, doi: str | None = None, url: str = "", title: str = "", year: in
     if name:
         return f"title:{name}" + (f":{year}" if year else "")
     return f"url:{url}"
+
+
+_OPENING_CHARS = 700
+_LINE_BREAK = re.compile(r"(?<=\w)[-\u00ad]\s*\n\s*(?=[^\W\d_])")
+# `Comment on "Title"` and `Title: A Replication` print the title of another work.
+_ABOUT_A_TITLE = frozenset(
+    "comment comments reply response rejoinder correction corrigendum erratum retraction review"
+    " critique reanalysis replication replicating revisited discussion summary kommentar"
+    " erwiderung replikation berichtigung zusammenfassung".split()
+)
+# The name of a series or volume is printed on many different works.
+_SERIES = frozenset("journal proceedings vol volume issue conference handbook series band".split())
+
+
+def _prints_title(record: EvidenceRecord, title: str | None) -> bool:
+    """Tell whether a text opens with this title as its own.
+
+    A file is often listed under its file name or an author and year. If its text also
+    prints the title it is listed under, that one is its own and the other only cited.
+    """
+    words = (title or "").split()
+    if not words or not _SERIES.isdisjoint(words):
+        return False
+    opening = _LINE_BREAK.sub("", record.excerpt[:_OPENING_CHARS])
+    text = f" {' '.join(_title_words(opening))} "
+    before, found, after = text.partition(f" {title} ")
+    if not found or not _ABOUT_A_TITLE.isdisjoint([*before.split()[-4:], *after.split()[:4]]):
+        return False
+    listed = " ".join(_title_words(bare_title(record.title, record.url)))
+    if len(listed.split()) < 3 or f" {listed} " in f" {title} ":
+        return True
+    return f" {listed} " not in text and _ABOUT_A_TITLE.isdisjoint(listed.split())
+
+
+def share_printed_title(first: EvidenceRecord, second: EvidenceRecord) -> bool:
+    """Tell whether one text opens with the title that the other page is listed under.
+
+    Hosts, titles of search results and extracted texts of copies can all differ. What
+    stays is the title that a paper prints at its beginning.
+    """
+    return _prints_title(first, title_key(second.title, second.url)) or _prints_title(
+        second, title_key(first.title, first.url)
+    )
+
+
+def with_printed_title(record: EvidenceRecord, other: EvidenceRecord) -> EvidenceRecord:
+    """List a file under the title it prints, as given by a copy, and not its file name."""
+    if title_key(record.title, record.url) or not _prints_title(
+        record, title_key(other.title, other.url)
+    ):
+        return record
+    return record.model_copy(update={"title": bare_title(other.title, other.url)})
+
+
+def _is_copy(first: EvidenceRecord, second: EvidenceRecord) -> bool:
+    ids = publication_id(first.url), publication_id(second.url)
+    if ids[0] and ids[0] == ids[1]:
+        return True
+    names = title_key(first.title, first.url), title_key(second.title, second.url)
+    if names[0] and names[0] == names[1]:
+        return True
+    return share_printed_title(first, second)
+
+
+def works_of(records: Sequence[EvidenceRecord]) -> dict[str, str]:
+    """Map every record to the first record that holds the same work."""
+    work = {record.id: record.id for record in records}
+    for index, record in enumerate(records):
+        for other in records[:index]:
+            if work[record.id] != work[other.id] and _is_copy(record, other):
+                # Two files without a title can be linked by the page that names both.
+                joined, kept = work[record.id], work[other.id]
+                work = {ref: kept if name == joined else name for ref, name in work.items()}
+    return work
 
 
 class WorkIndex:

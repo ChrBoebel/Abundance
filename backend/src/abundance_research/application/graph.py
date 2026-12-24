@@ -56,6 +56,7 @@ from abundance_research.application.quantities import (
     MissingUnit,
     foreign_numbers,
     keeps_core,
+    without_restated_change,
 )
 from abundance_research.application.rendering import (
     finalize_report,
@@ -112,7 +113,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v17"
+RESEARCH_GRAPH_VERSION = "research-graph-v18"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 
@@ -1206,13 +1207,14 @@ class AbundanceResearchGraph:
     def _plain_wording(
         claim: Claim, statement: str, evidence: Sequence[EvidenceRecord]
     ) -> Claim:
-        """Set a statement without qualifiers that no cited source uses."""
+        """Set a statement without qualifiers that no source uses and without repetition."""
         source = " ".join(
             f"{record.title}. {record.excerpt}"
             for record in evidence
             if record.id in claim.evidence_ids
         )
-        return claim.model_copy(update={"statement": without_unstated_scope(statement, source)})
+        plain = without_restated_change(without_unstated_scope(statement, source))
+        return claim.model_copy(update={"statement": plain})
 
     async def _settle_wording(
         self,

@@ -21,7 +21,9 @@ from abundance_research.application.works import (
     is_marked_retracted,
     is_same_text,
     publication_id,
+    share_printed_title,
     weightiest,
+    with_printed_title,
     work_key,
 )
 from abundance_research.domain import (
@@ -191,6 +193,7 @@ class WorkSelection:
                     self._add_lead(item)
                 else:
                     self._add_record(item)
+        self._merge_copies()
 
     def add_opened(self, opened: Mapping[str, EvidenceRecord], leads: Sequence[Lead]) -> None:
         """Bind opened originals to their lead instead of trusting returned identity."""
@@ -209,6 +212,7 @@ class WorkSelection:
                     }
                 )
             )
+        self._merge_copies()
 
     def _add_record(self, record: EvidenceRecord) -> None:
         checked = _admissible(record)
@@ -221,7 +225,8 @@ class WorkSelection:
         )
         pool = self.candidates
         lead = pool.leads.pop(key, None)
-        if key not in pool.known and key not in pool.records and (twin := self._twin(checked)):
+        is_new = key not in pool.known and key not in pool.records
+        if is_new and (twin := self._twin(checked)) is not None:
             self._index.join(key, twin)
             self._notices[twin] += self._notices.pop(key, [])
             key, lead = twin, lead or pool.leads.pop(twin, None)
@@ -232,11 +237,15 @@ class WorkSelection:
                 merged = _origins(existing.origins, origins)
                 # A copy closer to the original replaces a note or a portal page,
                 # but only until that copy was read and quoted.
-                if group is pool.records and _standing(checked) > _standing(existing):
-                    self._ids.discard(existing.id)
-                    if checked.id not in self._ids:
-                        self._ids.add(checked.id)
-                        existing = checked.model_copy(update={"work_key": key})
+                if group is pool.records:
+                    other = checked
+                    if _standing(checked) > _standing(existing):
+                        self._ids.discard(existing.id)
+                        if checked.id not in self._ids:
+                            self._ids.add(checked.id)
+                            other = existing
+                            existing = checked.model_copy(update={"work_key": key})
+                    existing = with_printed_title(existing, other)
                 group[key] = existing.model_copy(update={"origins": merged})
                 if group is pool.records:
                     self._keep_lead(group[key], lead)
@@ -248,16 +257,30 @@ class WorkSelection:
         self._keep_lead(pool.records[key], lead)
 
     def _twin(self, record: EvidenceRecord) -> str | None:
-        """Find a known work whose text is the same under another title or link."""
+        """Find a known work with the same text or printed title under another link."""
         if _is_note(record):
             return None
         for group in (self.candidates.known, self.candidates.records):
             for key, other in group.items():
+                if other is record or _is_note(other):
+                    continue
                 if other.secondary and _standing(record) > _standing(other):
                     continue
-                if not _is_note(other) and is_same_text(record.excerpt, other.excerpt):
+                if is_same_text(record.excerpt, other.excerpt) or (
+                    # A page judged as a report prints the title of the study, too.
+                    not other.secondary and share_printed_title(record, other)
+                ):
                     return key
         return None
+
+    def _merge_copies(self) -> None:
+        """Merge works that only a later page has shown to be copies."""
+        records = self.candidates.records
+        for key, record in reversed(list(records.items())):
+            if records.get(key) is record and self._twin(record) is not None:
+                del records[key]
+                self._ids.discard(record.id)
+                self._add_record(record)
 
     def _keep_lead(self, record: EvidenceRecord, lead: Lead | None) -> None:
         """Keep looking for the full text of a work known by note or abstract."""

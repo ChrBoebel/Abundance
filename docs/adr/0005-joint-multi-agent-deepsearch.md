@@ -304,6 +304,31 @@ budget and handles them at the following boundaries.
 The [verification gate](../verification.md) tests claim judgments.
 It does not measure whether the composer covered the entire question.
 
+### Short claims and duplicate copies in graph v18
+
+The [next paired run](../paired-eval.md#replay-after-changing-the-composer)
+lost one plan at the output limit. Another run counted several copies of
+a critique. For this iteration the overall request budgets and the
+verifier stay fixed.
+
+- With DeepSeek V4 the planner requests no reasoning and retains the
+  3,000-token cap. If the plan is invalid, stop before paid searches.
+- The composer puts one effect in each claim. It can set aside background
+  details. Conditions, subgroup definitions and missing statistical
+  significance must stay with the result. Uncertainty intervals and
+  imprecision belong in the claim or the visible uncertainty notes.
+  The verifier checks the claim. It does not independently check the notes.
+- Before verification, remove a redundant change only if the arithmetic
+  follows from the reported group values and the extra wording passes
+  the [narrow checks](../../backend/src/abundance_research/application/quantities.py).
+  Intervals and qualifiers block the removal. These checks cannot restore
+  a qualification already omitted by a model.
+- A file that prints another candidate's specific title in its opening
+  can be a copy. Prefer the original text to an index entry. Check work
+  identity again when assigning evidence so copies cannot corroborate or
+  contradict one another. Generic titles, scans and commentary can still
+  be hard to distinguish.
+
 ### Claim verification
 
 - One pair per call. A failed pair never stops another.

@@ -162,3 +162,16 @@ def test_a_sentence_that_is_claim_and_objection_is_checked_once() -> None:
     assert settle(ClaimVerificationVerdict.SUPPORTS)[0].verdict is ClaimVerdict.SUPPORTS
     assert settle()[0].verdict is ClaimVerdict.NOT_CHECKED
     assert settle(ClaimVerificationVerdict.INSUFFICIENT) == []
+
+
+def test_copies_of_one_study_neither_confirm_nor_contradict_each_other() -> None:
+    title = "Night shifts and accidents among crane crews in northern harbours"
+    page = source("study").model_copy(update={"title": title})
+    file = source("file").model_copy(
+        update={"title": "example 1999.pdf", "excerpt": f"{title}. Passage of file."}
+    )
+    evidence = [source("other"), page, file]
+    [bound] = bind_claims([claim(["file", "other", "study"])], evidence)
+    assert bound.evidence_ids == ["file", "other"] and set(bound.quotes) == {"file", "other"}
+    [bound] = bind_claims([claim(["study"], ["file", "other"])], evidence)
+    assert [item.evidence_ids for item in bound.counter_evidence] == [["other"]]

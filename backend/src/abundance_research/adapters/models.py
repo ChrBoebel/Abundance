@@ -56,12 +56,12 @@ from abundance_research.domain import (
 )
 from abundance_research.observability import ArtifactKind, ArtifactRevision, ModelUsage
 
-PLANNING_PROMPT_VERSION = "planning-v8"
+PLANNING_PROMPT_VERSION = "planning-v9"
 SCREENING_PROMPT_VERSION = "title-screening-v2"
 READING_PROMPT_VERSION = "evidence-reading-v7"
 GAP_PROMPT_VERSION = "gap-review-v5"
-COMPOSITION_PROMPT_VERSION = "claim-composition-v8"
-REPAIR_PROMPT_VERSION = "claim-repair-v5"
+COMPOSITION_PROMPT_VERSION = "claim-composition-v10"
+REPAIR_PROMPT_VERSION = "claim-repair-v7"
 REPORT_PROMPT_VERSION = "report-writing-v2"
 
 MAX_QUOTED_SENTENCES = 3
@@ -69,6 +69,8 @@ MAX_QUOTE_CHARS = 2000
 # Screening, extraction and the gap review answer closed fields. Hidden reasoning used up their
 # whole token limit in live runs and left no answer. Without it, five findings or six
 # gaps fit well into these limits, and a longer answer still counts as a failure.
+# Hidden reasoning alone has used up this limit in a live run, before any search.
+PLANNING_ANSWER_TOKENS = 3000
 READING_ANSWER_TOKENS = 2000
 GAP_ANSWER_TOKENS = 1800
 SCREENING_ANSWER_TOKENS = 1000
@@ -95,7 +97,8 @@ _QUERY_RULES = (
 )
 PLANNING_SYSTEM_PROMPT = (
     "You are the Abundance inquiry planner. Write the objective, source strategy and "
-    "criteria in the requested language or the language of the inquiry. Respect the "
+    "criteria in the requested language or the language of the inquiry. The objective is one "
+    "sentence. Source strategy and criteria have at most three short items each. Respect the "
     "timeframe, geography and scope. Divide the inquiry into independent facets about the "
     "decisive evidence, most important first, and stay within the facet budget. Specify "
     "which population, measure, comparison and time period would answer each facet where "
@@ -199,8 +202,18 @@ COMPOSITION_SYSTEM_PROMPT = (
     "facts. Write every statement in the given language, also if a finding uses another one. "
     "Each claim is "
     "one short sentence about one study and one outcome with at most one effect estimate. "
-    "Put a second outcome in a separate claim. The cited finding must establish the entire "
-    "sentence on its own, including population, comparison, period and unit. Never state the "
+    "It says which group had which outcome compared with what, and gives either the values of "
+    "the compared groups with their units or, if the finding lacks them, the reported change. "
+    "Fill in aside first. It takes everything else that the finding reports along with the "
+    "result, such as a change that follows from the group values, test statistics, "
+    "sample, place and period, and is not published. Then write the statement without it. "
+    "Nothing that limits the result belongs in aside. "
+    "The statement keeps every condition, subgroup or form of the intervention on which the "
+    "result depends, and says so if the result is not significant. An interval and every remark "
+    "that an estimate is imprecise, preliminary, inconclusive or sensitive to adjustment stay in "
+    "the statement or go into uncertainty_notes, with the figure that they refer to. "
+    "Put a second outcome in a separate claim. The cited finding must establish every part of "
+    "the sentence on its own. Never state the "
     "same outcome of the same study in two claims. Use the finding with the values of the groups "
     "and their units, and keep the place for another question. Add nothing "
     "that the finding does not state. Cite a second finding only if another work reports "
@@ -218,8 +231,8 @@ COMPOSITION_SYSTEM_PROMPT = (
     "relative percent changes apart from percentage points. A finding with a unit_check holds a "
     "figure whose unit is wrong or missing. If the unit_check says which unit the source gives, "
     "write that unit. Otherwise leave the figure out and state the group values with units or "
-    "the relative change that the finding gives. Keep reported significance with "
-    "the estimate. A non-significant result does not demonstrate equality. "
+    "the relative change that the finding gives. "
+    "A non-significant result does not demonstrate equality. "
     "Report an equivalence test as such, with its margin if given, and never as proof of no "
     "effect at all. Do not turn a "
     "correlation into a cause. Cover the requested outcomes first, then an independent "
@@ -257,7 +270,10 @@ REPAIR_SYSTEM_PROMPT = (
     "establishes every part of it. Narrow the population, period, measure or certainty, or "
     "remove the unsupported part. Remove what surrounds the result first, such as authors, "
     "journal, dates, sample size and place. Keep the result with the values, units and direction "
-    "that the passage states. A remark names what is wrong with the wording. Only if it says "
+    "that the passage states. If the claim gives one effect twice, such as group values and a "
+    "change, keep only the version that the passage states literally. Never remove a limit that "
+    "the passage states for the result, such as an interval, a condition, a subgroup, imprecision "
+    "or a lack of significance. A remark names what is wrong with the wording. Only if it says "
     "which unit the source gives, add that unit. Otherwise leave the named figure out, and state the values of the groups or the "
     "relative change if the passage gives them. Never recalculate a figure. "
     "Write one short sentence in the given language. If a remark asks for that language, "
@@ -441,6 +457,11 @@ class ComparisonDraft(BaseModel):
 class ClaimDraft(BaseModel):
     """A claim whose references must resolve to known findings."""
 
+    # A place of their own keeps these details out of the sentence. Nothing reads them.
+    aside: str = Field(
+        default="",
+        description="Details that the statement leaves out and that do not limit the result, or empty.",
+    )
     statement: str = Field(
         min_length=3,
         max_length=1000,
@@ -666,7 +687,7 @@ class OpenRouterResearchModel:
         draft = await self._client.complete(
             PlanDraft,
             model_alias=model,
-            max_tokens=self._planning_tokens,
+            **_closed_answer(model, self._planning_tokens, PLANNING_ANSWER_TOKENS),
             system=PLANNING_SYSTEM_PROMPT,
             payload={
                 **_scope(inquiry),

@@ -16,7 +16,7 @@ from abundance_research.application.quantities import (
     unit_issue,
 )
 from abundance_research.application.wording import cites_a_work
-from abundance_research.application.works import page_dois, publication_id
+from abundance_research.application.works import page_dois, publication_id, works_of
 from abundance_research.domain import (
     Claim,
     ClaimEvidenceVerification,
@@ -115,8 +115,10 @@ def bind_claims(claims: Sequence[Claim], evidence: Sequence[EvidenceRecord]) -> 
     """Remove unknown sources, foreign quotes and claims without any source.
 
     Next to a study, a report about research is neither a second source nor
-    counterevidence. Alone it may still carry a claim, which is then marked.
+    counterevidence. Alone it may still carry a claim, which is then marked. Copies of
+    one work neither confirm nor contradict each other.
     """
+    works = works_of(evidence)
     records = {record.id: record for record in evidence}
     direct = {record.id for record in evidence if not record.secondary}
     bound: dict[str, Claim] = {}
@@ -127,13 +129,18 @@ def bind_claims(claims: Sequence[Claim], evidence: Sequence[EvidenceRecord]) -> 
         rests_on_study = not direct.isdisjoint(ids)
         if rests_on_study:
             ids = [ref for ref in ids if ref in direct]
-            quotes = {ref: quote for ref, quote in quotes.items() if ref in direct}
+        first = {works[ref]: ref for ref in reversed(ids)}
+        ids = [ref for ref in ids if first[works[ref]] == ref]
+        quotes = {ref: quote for ref, quote in quotes.items() if ref in ids}
+        cited = {works[ref] for ref in ids}
         counters: list[CounterEvidence] = []
         for counter in claim.counter_evidence:
             refs, passages = _bind_references(counter.evidence_ids, counter.quotes, records)
-            # A source cannot object to its own result.
+            # A work cannot object to its own result.
             refs = [
-                ref for ref in refs if ref not in ids and (ref in direct or not rests_on_study)
+                ref
+                for ref in refs
+                if works[ref] not in cited and (ref in direct or not rests_on_study)
             ]
             passages = {ref: quote for ref, quote in passages.items() if ref in refs}
             if refs and counter.summary.strip():

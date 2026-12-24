@@ -213,3 +213,32 @@ def test_the_same_text_under_two_titles_is_one_work() -> None:
     assert len(select(first, second).works_to_read(8)) == 1
     third = second.model_copy(update={"excerpt": "Another text " * 60})
     assert len(select(first, third).works_to_read(8)) == 2
+
+
+def test_files_and_the_page_of_a_publisher_take_one_place() -> None:
+    abstract = page("abstract", TITLE, "https://publisher.example.org/1", SourceKind.ACADEMIC)
+    abstract.metadata["partial"] = True
+    files = [
+        page(name, title, f"https://{name}.example.edu/{name}.pdf", SourceKind.ACADEMIC).model_copy(
+            update={"excerpt": f"{TITLE.upper()}\nText of {name}."}
+        )
+        for name, title in (("one", "bloom 2024 nature.pdf"), ("two", "Bloom et al. (2024)"))
+    ]
+    for order in permutations([abstract, *files]):
+        [chosen] = select(*order).works_to_read(8)
+        # The full text is read, under the title of the work and not a file name.
+        assert chosen.id in {"one", "two"} and chosen.title == TITLE
+    assert len(select(*files).works_to_read(8)) == 2
+
+
+def test_a_copy_of_a_work_that_was_read_is_not_read_again() -> None:
+    known = page(
+        "known", TITLE, "https://publisher.example.org/1", SourceKind.ACADEMIC, work_key="doi:10.1000/1"
+    )
+    file = page("file", "bloom.pdf", "https://x.example.edu/1.pdf", SourceKind.ACADEMIC).model_copy(
+        update={"excerpt": f"{TITLE}. Nicholas Bloom"}
+    )
+    selection = WorkSelection(UNITS, [known])
+    selection.add_results({"web": TrackResult(evidence=[file])})
+    assert selection.works_to_read(8) == []
+    assert [work.id for work in selection.known_works()] == ["known"]

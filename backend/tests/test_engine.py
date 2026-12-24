@@ -122,7 +122,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     assert data["evaluation"]["evidence_assessment"]["status"] == "complete"
 
     metrics = events[-2].data["metrics"]
-    assert metrics["manifest"]["graph_version"] == "research-graph-v17"
+    assert metrics["manifest"]["graph_version"] == "research-graph-v18"
     assert {item["operation"] for item in metrics["operations"]} == {
         "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",
@@ -1236,3 +1236,37 @@ async def test_the_language_of_the_question_holds_for_every_claim(helpful) -> No
     # The reader worded the same passage in the right language already.
     expected = german.format("Schiffen" if helpful else "Werften")
     assert {claim["statement"] for claim in report["claims"]} == {expected}
+
+
+async def test_a_repeated_effect_leaves_the_claim_before_the_check_without_a_call() -> None:
+    values = "Accidents fell to 4.80% against 7.20%"
+
+    class Dense(FakeModel):
+        async def read_work(self, inquiry, record, questions, **options):
+            reading = await super().read_work(inquiry, record, questions, **options)
+            found = [f.model_copy(update={"quote": record.excerpt}) for f in reading.findings]
+            return reading.model_copy(update={"findings": found})
+
+        async def compose_claims(self, *args, **options):
+            first, *_ = await super().compose_claims(*args, **options)
+            text = f"{values}, a reduction of 33% (P = 0.04)."
+            return [first.model_copy(update={"statement": text})]
+
+    class Rates(FakeAgent):
+        def results(self, unit):
+            [found] = super().results(unit).evidence
+            return TrackResult(evidence=[found.model_copy(update={"excerpt": f"{values}."})])
+
+    seen = []
+
+    def decide(claim):
+        seen.append(claim.statement)
+        return SUPPORTS
+
+    model = Dense()
+    report = published(
+        await collect(joint(model, agents=[Rates()], verifier=FakeVerifier(decide)))
+    )["report"]
+    assert f"{values}." in seen and not any("33%" in text for text in seen)
+    assert f"{values}." in [claim["statement"] for claim in report["claims"]]
+    assert "repair" not in model.calls

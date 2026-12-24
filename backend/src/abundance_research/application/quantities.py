@@ -273,6 +273,74 @@ def _conflicts(text: str) -> list[UnitConflict]:
     return found
 
 
+# Only words that add nothing. `An estimated reduction` or `a reduction among crane crews`
+# says something of its own, so any other word keeps the sentence as it is.
+_RESTATED = re.compile(
+    r"(?:\s*[,;]|\s+[–—-])\s+(?:(?:was|das|which|this|also|entspricht|ist|is|means|equals|represents)\s+){0,3}"
+    r"(?:eine[rmn]?|ein|an?|the|die|der)\s+"
+    r"(?:(?:relativen?|absolut(?:en?|er)|relative[rs]|absolute|entsprechenden?|corresponding)\s+)?"
+    rf"{_CHANGE_NOUN}\w{{0,3}}\s+(?:of|von|um)\s+{_APPROX}(?=\d)",
+    re.IGNORECASE,
+)
+_REMAINDER = re.compile(r"\s*(?:\((?P<details>(?:[^()]|\([^()]*\))*)\))?\s*\.?\s*")
+_P_VALUE = r"p(?:[\s-](?:value|wert))?\s*(?P<sign>[<=≤])\s*(?P<value>0?[.,]\d+)"
+_TEST = r"(?:[tzF]|χ[²2]?|chi[²2])\s*(?:\([\d.,;\s]+\))?\s*=\s*[-−–]?\d+(?:[.,]\d+)?"
+_DETAIL = re.compile(rf"\s*(?:{_P_VALUE}|{_TEST})\s*(?:[;,]\s+|$)", re.IGNORECASE)
+
+
+def _is_dispensable(details: str | None) -> bool:
+    """Accept only test statistics that come with a P value clearly below 0.05.
+
+    Everything else may limit the result, such as an interval, a subgroup or a remark on
+    precision. No list of such limits is complete, so only this known form can be cut.
+    """
+    if details is None:
+        return True
+    position, significant = 0, False
+    while position < len(details):
+        item = _DETAIL.match(details, position)
+        if item is None:
+            return False
+        if item["value"]:
+            value = float(item["value"].replace(",", "."))
+            if value > 0.05 or (value == 0.05 and item["sign"] != "<"):
+                return False
+            significant = True
+        position = item.end()
+    return significant
+
+
+def without_restated_change(statement: str) -> str:
+    """Cut a trailing `, a reduction of 55%` that follows from the group values before it.
+
+    Two versions of one effect in a sentence must both be in the passage, and the second
+    tells a reader nothing new. The arithmetic decides, and nothing is rewritten. If the
+    end of the sentence holds anything beyond the change itself, the sentence stays whole.
+    """
+    for match in _RESTATED.finditer(statement):
+        head, rest = statement[: match.start()], statement[match.end() :]
+        change = _QUANTITY.match(rest)
+        if change is None or not (change["points"] or change["percent"]):
+            continue
+        tail = _REMAINDER.fullmatch(rest, change.end())
+        if tail is None or not _is_dispensable(tail["details"]):
+            continue
+        item = _Quantity(change["value"], 0, 0, bool(change["points"]))
+        values = [
+            _Quantity(m["value"], m.start(), m.end())
+            for m in _QUANTITY.finditer(head)
+            if not m["points"] and not _NO_LEVEL_BEFORE.search(head[: m.start()])
+        ]
+        follows = any(
+            first.value != second.value
+            and (_is_difference(item, first, second) or (not item.points and _is_relative(item, first, second)))
+            for first, second in pairwise(values)
+        )
+        if follows and not lacks_unit(head):
+            return f"{head.rstrip()}."
+    return statement
+
+
 def unit_conflict(statement: str, passages: Sequence[str] = ()) -> UnitConflict | None:
     """Find a change in percent that is really a difference of two shares, or the reverse.
 

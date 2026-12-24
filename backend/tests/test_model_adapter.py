@@ -6,7 +6,9 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from abundance_research.adapters.models import (
+    COMPOSITION_SYSTEM_PROMPT,
     MAX_FINDINGS,
+    REPAIR_SYSTEM_PROMPT,
     ClaimDraft,
     ComparisonDraft,
     CompositionDraft,
@@ -155,7 +157,10 @@ async def test_every_model_receives_a_compatible_request(alias, monkeypatch) -> 
         assert "temperature" not in captured
     else:
         assert captured["temperature"] == 0
-    if alias in {"deepseek-v4-flash", "gemini", "deepseek"}:
+    if ModelCatalog.resolve(alias).startswith("deepseek/deepseek-v4"):
+        # Hidden reasoning has used up the whole limit of a plan before.
+        assert captured["reasoning"] == {"effort": "none"}
+    elif alias in {"deepseek-v4-flash", "gemini", "deepseek"}:
         assert "reasoning" not in captured
     else:
         assert captured["reasoning"] == {"effort": "low", "exclude": True}
@@ -435,12 +440,12 @@ def test_every_prompt_version_is_recorded_for_a_run() -> None:
         (item.kind.value, item.name, item.version) for item in model.observability_artifacts(ALIAS)
     } == {
         ("model", ALIAS, "deepseek/deepseek-v4.1-flash-1214"),
-        ("prompt", "planning", "planning-v8"),
+        ("prompt", "planning", "planning-v9"),
         ("prompt", "title-screening", "title-screening-v2"),
         ("prompt", "evidence-reading", "evidence-reading-v7"),
         ("prompt", "gap-review", "gap-review-v5"),
-        ("prompt", "claim-composition", "claim-composition-v8"),
-        ("prompt", "claim-repair", "claim-repair-v5"),
+        ("prompt", "claim-composition", "claim-composition-v10"),
+        ("prompt", "claim-repair", "claim-repair-v7"),
         ("prompt", "report-writing", "report-writing-v2"),
     }
 
@@ -745,3 +750,25 @@ def test_metadata_never_displaces_a_result_of_the_same_source() -> None:
     source, spans = record(excerpt=text), dict(enumerate(sentence_spans(text), start=1))
     found = OpenRouterResearchModel.bind_reading(source, draft, spans).findings
     assert len(found) == MAX_FINDINGS and found[-1].kind is FindingKind.RESULT
+
+
+def test_details_beside_a_result_are_never_published() -> None:
+    [claim] = compose([finding("a")], statement="Attrition fell.", aside="t(1610) = 2.02, one firm")
+    assert claim.statement == "Attrition fell."
+    assert "1610" not in claim.model_dump_json()
+    # The model writes in the order of the fields, so the details leave first.
+    assert next(iter(ClaimDraft.model_fields)) == "aside"
+
+
+def test_limits_of_a_result_have_a_published_place() -> None:
+    unpublished, _, published = COMPOSITION_SYSTEM_PROMPT.partition("Fill in aside first.")[
+        2
+    ].partition("Nothing that limits the result belongs in aside.")
+    assert "interval" not in unpublished
+    for limit in ("condition", "subgroup", "not significant", "interval", "imprecise", "preliminary"):
+        assert limit in published.partition("Put a second outcome")[0]
+    assert "Never remove a limit that the passage states" in REPAIR_SYSTEM_PROMPT
+
+    note = "The 95% interval of the change from 21 to 89 percent is wide."
+    [claim] = compose([finding("a")], aside="t(1610) = 2.02", uncertainty_notes=[note])
+    assert claim.uncertainty_notes == [note]

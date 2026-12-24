@@ -10,6 +10,7 @@ from abundance_research.application.quantities import (
     states_value,
     unit_conflict,
     unit_issue,
+    without_restated_change,
 )
 
 
@@ -174,3 +175,88 @@ def test_a_difference_named_by_a_noun_is_no_percent_change(text: str, wrong: boo
 def test_the_values_of_a_named_difference_can_stand_in_the_passage() -> None:
     passage = "The failure rate was 7.2% in plant A and 4.8% in plant B, so the reduction was 2.4%."
     assert unit_conflict("Die Reduktion der Ausfälle betrug 2,4 %.", [passage]) is not None
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        (
+            "Accidents fell to 4.80% against 7.20%, a difference of 2.4 percentage points "
+            "(t(310) = 2.02; P = 0.043).",
+            "Accidents fell to 4.80% against 7.20%.",
+        ),
+        (
+            "Die 35 Crews brauchten 40,5 Minuten mit Kran und 90 Minuten ohne, eine relative "
+            "Reduktion um 55 %.",
+            "Die 35 Crews brauchten 40,5 Minuten mit Kran und 90 Minuten ohne.",
+        ),
+        # The group values also settle a change with the wrong unit.
+        (
+            "Die Quote sank von 7,2 % auf 4,8 % – das entspricht einem Rückgang um 2,4 %.",
+            "Die Quote sank von 7,2 % auf 4,8 %.",
+        ),
+    ],
+)
+def test_a_change_that_follows_from_the_group_values_is_cut(text: str, kept: str) -> None:
+    assert without_restated_change(text) == kept
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The figure says something else than the values before it.
+        "Accidents fell to 4.8% against 7.2%, a reduction of 21%.",
+        "Accidents fell in both harbours, a reduction of 33%.",
+        # Doubt about the effect stays next to it.
+        "Accidents fell to 4.8% against 7.2%, a reduction of 33% (P = 0.21).",
+        "Accidents fell to 4.8% against 7.2%, a reduction of 33% (95% CI −4 to 70).",
+        "Accidents fell to 4.8% against 7.2%, a reduction of 33% (not significant).",
+        "Accidents fell to 4.8% against 7.2%, a reduction of 33% that was not significant.",
+        "Accidents fell to 4.8% against 7.2%, a non-significant reduction of 33%.",
+        "Die Quote sank auf 4,8 % statt 7,2 %, eine nicht signifikante Reduktion um 33 %.",
+        # The unit of the values is only known from the change.
+        "The accident rate was 4.80 against 7.20, a difference of 2.4 percentage points.",
+    ],
+)
+def test_a_change_with_its_own_meaning_stays(text: str) -> None:
+    assert without_restated_change(text) == text
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        "p >= 0.1", "P = 0.05", "p < 0.1", "p = 0,21", "p > .05", "P = 0.03; P = 0.3", "t(310) = 0.4",
+        "95% CI 0 to 4.8", "95 %-KI: 21–89 %", "95% CI −1 to 6", "P = 0.04; 95% CI 0.1 to 4.7",
+        "estimate imprecise", "adjusted estimates inconclusive", "nur in der kleinen Untergruppe",
+        "P = 0.04, only among new crews", "one-sided P = 0.04", "P = 0.04 before adjustment",
+        "t(310) = 2.02; P = 0.04, unadjusted", "n = 12", "preliminary", "",
+    ],
+)  # fmt: skip
+def test_details_that_may_limit_a_result_keep_the_sentence_whole(details: str) -> None:
+    for text in (
+        "Die Anteile betrugen 7,2 % und 4,8 %, eine Abnahme von 2,4 Prozentpunkten",
+        "The shares were 7.2% and 4.8%, a relative reduction of 33%",
+    ):
+        assert without_restated_change(f"{text} ({details}).") == f"{text} ({details})."
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [
+        "an estimated reduction of 33%", "a possible reduction of 33%", "an adjusted reduction of 33%",
+        "a reduction of 33% among new crews", "a reduction of 33%, but only in winter",
+        "a reduction of up to 33%", "eine vorläufige Abnahme um 33 %", "eine Abnahme um 33 % im Winter",
+    ],
+)  # fmt: skip
+def test_words_that_may_limit_a_change_keep_the_sentence_whole(ending: str) -> None:
+    text = f"The shares were 7.2% and 4.8%, {ending}."
+    assert without_restated_change(text) == text
+
+
+@pytest.mark.parametrize(
+    "details",
+    ["P = 0.043", "p < .001", "P < 0,05", "t(1610) = 2,02; P = 0,043", "F(1, 200) = 9.1, p ≤ 0.01", "z = −2.4; p-value = 0.02"],
+)
+def test_only_plain_significant_test_statistics_are_cut_with_the_change(details: str) -> None:
+    text = f"The shares were 7.2% and 4.8%, a reduction of 2.4 percentage points ({details})."
+    assert without_restated_change(text) == "The shares were 7.2% and 4.8%."
