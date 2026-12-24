@@ -2,45 +2,21 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
-import { useTheme } from 'next-themes'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  CalendarDays,
-  ChartNoAxesColumn,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  CircleHelp,
-  CodeXml,
-  Compass,
-  Download,
-  FileText,
-  Layers3,
-  LayoutGrid,
-  LibraryBig,
-  Link2,
-  ListChecks,
-  Moon,
-  Printer,
-  Scale,
-  Share2,
-  Sparkles,
-  Sun,
-  X,
-} from 'lucide-react'
-import type { DiscoveredEvidence, PublicResearchReport } from '@/lib/types'
-import { asMarkdown, confidence, groupEvidence } from '@/lib/report'
-import alpine from './alpine.png'
+import type { CounterEvidence, DiscoveredEvidence, PublicResearchReport } from '@/lib/types'
+import { asMarkdown, confidence, groupEvidence, passageLabel } from '@/lib/report'
+import { RecordedRun } from './deepsearch/RunDiagnostics'
+import TrackLanes, { lanesOf, foundBy } from './deepsearch/TrackLanes'
+import Verdict, { verdictNames, verdictNote } from './deepsearch/Verdict'
+import Icon from './Icon'
+import Mark from './Mark'
+import SiteHeader from './scholar/SiteHeader'
 
 const project = 'https://github.com/ChrBoebel/Abundance'
 
 export function Brand() {
   return (
     <Link href="/" className="brand">
-      <Image src="/abundance-mark.svg" width={48} height={32} alt="" priority />
+      <Mark />
       Abundance
     </Link>
   )
@@ -53,49 +29,25 @@ type Example = {
   workspace: boolean
 }
 
-function Header({ example }: { example?: Example }) {
+function ReportTools({ example, children }: { example?: Example; children: ReactNode }) {
   const library = useRef<HTMLDialogElement>(null)
-  const { theme, setTheme } = useTheme()
   const method = useRef<HTMLDialogElement>(null)
   return (
-    <header className="masthead no-print">
-      <div className="measure">
-        <Brand />
-        <nav aria-label="Hauptmenü">
-          <button onClick={() => method.current?.showModal()} aria-label="Methodik">
-            <BookOpen />
-            <span>Methodik</span>
-          </button>
-          <a className="project" href={project} target="_blank" rel="noopener noreferrer">
-            <CodeXml /> GitHub
-          </a>
-          <button
-            className="theme"
-            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            aria-label="Farbschema wechseln"
-          >
-            <Sun />
-            <Moon />
-          </button>
-          {example && (
-            <button
-              className={example.workspace ? 'browse' : 'reportPrimary'}
-              onClick={() => library.current?.showModal()}
-            >
-              Beispiele <ChevronDown />
-            </button>
-          )}
-          {(!example || example.workspace) && (
-            <Link href="/workspace" prefetch={false} className="reportPrimary">
-              Arbeitsbereich <ArrowUpRight />
-            </Link>
-          )}
-        </nav>
-      </div>
+    <div className="reportTools no-print">
+      {example && (
+        <button className="btn" onClick={() => library.current?.showModal()}>
+          Beispiele <Icon name="down" />
+        </button>
+      )}
+      <button className="btn" onClick={() => method.current?.showModal()}>
+        <Icon name="help" />
+        Methodik
+      </button>
+      {children}
       {example && (
         <dialog ref={library} className="reportDialog exampleList" aria-labelledby="exampleTitle">
-          <button className="close" aria-label="Schließen" onClick={() => library.current?.close()}>
-            <X />
+          <button className="iconBtn close" aria-label="Schließen" onClick={() => library.current?.close()}>
+            <Icon name="close" />
           </button>
           <h2 id="exampleTitle">Beispielanalysen</h2>
           {example.selection.map(({ key, label, title }, index) => (
@@ -110,23 +62,23 @@ function Header({ example }: { example?: Example }) {
                 <small>{label}</small>
                 {title}
               </span>
-              {key === example.key ? <Check /> : <ChevronRight />}
+              <Icon name={key === example.key ? 'check' : 'next'} />
             </Link>
           ))}
           <Link href="/workspace" prefetch={false}>
-            {example.workspace ? 'Eigene Recherche starten' : 'Arbeitsbereich einrichten'} <ArrowUpRight />
+            {example.workspace ? 'Eigene DeepSearch vorbereiten' : 'Arbeitsbereich einrichten'} <Icon name="arrow" />
           </Link>
         </dialog>
       )}
       <dialog ref={method} className="reportDialog" aria-labelledby="methodTitle">
-        <button className="close" aria-label="Schließen" onClick={() => method.current?.close()}>
-          <X />
+        <button className="iconBtn close" aria-label="Schließen" onClick={() => method.current?.close()}>
+          <Icon name="close" />
         </button>
         <h2 id="methodTitle">Wie Abundance arbeitet</h2>
         {example && (
           <p>
             Dieses Beispiel ist redaktionell zusammengestellt. Die Grafik ordnet die Quellen zur These „
-            {example.thesis}“ ein. Es läuft keine Live-Recherche.
+            {example.thesis}“ ein. Es läuft kein Modell.
           </p>
         )}
         <h3>1 · Planung und Suche</h3>
@@ -144,7 +96,7 @@ function Header({ example }: { example?: Example }) {
         <h3>3 · Unsicherheit</h3>
         <p>
           Die Konfidenz ist eine qualitative Einschätzung. Fehlende Quellen und gewichtige Einwände begrenzen
-          sie bei Live-Recherchen. Auch mehrere Websites können dieselbe Studie zitieren. Öffne eine
+          sie bei einer DeepSearch. Auch mehrere Websites können dieselbe Studie zitieren. Öffne eine
           Kernaussage, um die Belege selbst zu prüfen.
         </p>
         {example?.key === 'entwicklung' && (
@@ -161,7 +113,7 @@ function Header({ example }: { example?: Example }) {
               Prozentpunkte. Der Unterschied war statistisch nicht signifikant.
             </p>
             <a href="https://arxiv.org/pdf/2302.06590#page=5" target="_blank" rel="noreferrer">
-              Originalstudie, S. 5–6 <ArrowUpRight />
+              Originalstudie, S. 5–6 <Icon name="out" />
             </a>
             <h4>Wenige Belege · 76 Sekunden</h4>
             <p>
@@ -181,67 +133,63 @@ function Header({ example }: { example?: Example }) {
               als ausreichend belegt ein.
             </p>
             <a href={project + '/blob/main/docs/live.md'} target="_blank" rel="noreferrer">
-              Messwerte und Prüfverfahren <ArrowUpRight />
+              Messwerte und Prüfverfahren <Icon name="out" />
             </a>
           </details>
         )}
         <a href={project + '/blob/main/docs/architecture.md'} target="_blank" rel="noreferrer">
-          Architektur auf GitHub <ArrowUpRight />
+          Architektur auf GitHub <Icon name="out" />
         </a>
       </dialog>
-    </header>
+    </div>
   )
 }
 
 export function PublicReport({ report, example }: { report: PublicResearchReport; example?: Example }) {
-  const demo = Boolean(example)
+  const facts = [
+    new Date(report.completed_at).toLocaleDateString('de-DE', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }),
+    report.evidence.length + (report.evidence.length === 1 ? ' Quelle' : ' Quellen'),
+    report.claims.length + (report.claims.length === 1 ? ' Kernaussage' : ' Kernaussagen'),
+  ]
+  const recording =
+    example?.key === 'entwicklung' ? (
+      <RecordedRun />
+    ) : example?.key === 'hybrid' ? (
+      <RecordedRun study="hybrid-work" />
+    ) : undefined
   return (
-    <div className="publication">
-      <Header example={example} />
-      <main>
-        <div className="cover">
-          <Image src={alpine} alt="" priority sizes="(max-width: 700px) 100vw, 65vw" />
-          <div className="measure">
-            <div className="kicker">
-              <span />
-              {demo ? 'Beispielanalyse' : 'Geteilte Analyse'}
-            </div>
-            <h1>{report.title}</h1>
-            <div className="byline">
-              <span>
-                <CalendarDays />
-                {new Date(report.completed_at).toLocaleDateString('de-DE', {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                  timeZone: 'UTC',
-                })}
-              </span>
-              <span>
-                <LibraryBig />
-                {report.evidence.length} {report.evidence.length === 1 ? 'Quelle' : 'Quellen'}
-              </span>
-              <span>
-                <Layers3 />
-                {report.claims.length} {report.claims.length === 1 ? 'Kernaussage' : 'Kernaussagen'}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="measure">
-          <ReportBody
-            report={report}
-            thesis={example?.thesis}
-            actions={<ReportActions report={report} demo={demo} />}
-          />
-        </div>
+    <div className="page publication">
+      <SiteHeader workspace={example?.workspace ?? true} />
+      <main className="measure">
+        <header className="cover">
+          <p>{example ? 'Beispielanalyse' : 'Geteilte Analyse'}</p>
+          <h1>{report.title}</h1>
+          <ul className="facts">
+            {facts.map((fact) => (
+              <li key={fact}>{fact}</li>
+            ))}
+          </ul>
+          <ReportTools example={example}>
+            <ReportActions report={report} demo={Boolean(example)} />
+          </ReportTools>
+        </header>
+        <ReportBody report={report} thesis={example?.thesis} recording={recording} />
       </main>
-      <footer className="measure no-print">
-        <Brand />
-        <a href={project} target="_blank" rel="noreferrer">
-          Projekt auf GitHub <ArrowUpRight />
-        </a>
-      </footer>
+      <div className="measure no-print">
+        <footer className="siteFooter">
+          <span>{example ? 'Redaktionell zusammengestelltes Beispiel' : 'Geteilt über Abundance'}</span>
+          <Link href="/">Literatursuche</Link>
+          <Link href="/deepsearch">DeepSearch</Link>
+          <a href={project} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </footer>
+      </div>
     </div>
   )
 }
@@ -263,9 +211,9 @@ function ReportActions({ report, demo }: { report: PublicResearchReport; demo: b
     dialog.current?.close()
   }
   return (
-    <div className="tools">
+    <>
       <button
-        aria-label="Teilen"
+        className="btn"
         onClick={() => {
           setLink(window.location.href)
           setCopied(false)
@@ -273,28 +221,28 @@ function ReportActions({ report, demo }: { report: PublicResearchReport; demo: b
           dialog.current?.showModal()
         }}
       >
-        <Share2 />
-        <span>Teilen</span>
+        <Icon name="share" />
+        Teilen
       </button>
       <button
-        aria-label="Exportieren"
+        className="btn"
         onClick={() => {
           setExporting(true)
           dialog.current?.showModal()
         }}
       >
-        <Download />
-        <span>Exportieren</span>
+        <Icon name="file" />
+        Exportieren
       </button>
       <dialog ref={dialog} className="reportDialog" aria-labelledby="actionTitle">
-        <button className="close" aria-label="Schließen" onClick={() => dialog.current?.close()}>
-          <X />
+        <button className="iconBtn close" aria-label="Schließen" onClick={() => dialog.current?.close()}>
+          <Icon name="close" />
         </button>
         <h2 id="actionTitle">{exporting ? 'Bericht exportieren' : 'Bericht teilen'}</h2>
         {exporting ? (
           <>
             <button className="option" onClick={download}>
-              <FileText />
+              <Icon name="text" />
               Markdown herunterladen
             </button>
             <button
@@ -304,7 +252,7 @@ function ReportActions({ report, demo }: { report: PublicResearchReport; demo: b
                 window.print()
               }}
             >
-              <Printer />
+              <Icon name="print" />
               Drucken oder als PDF speichern
             </button>
           </>
@@ -323,13 +271,13 @@ function ReportActions({ report, demo }: { report: PublicResearchReport; demo: b
                 }
               }}
             >
-              {copied ? <Check /> : <Link2 />}
+              <Icon name={copied ? 'check' : 'link'} />
               {copied ? 'Link kopiert' : 'Link kopieren'}
             </button>
           </>
         )}
       </dialog>
-    </div>
+    </>
   )
 }
 
@@ -338,15 +286,14 @@ function Sources({ items }: { items: DiscoveredEvidence[] }) {
     <div className="citations">
       {items.map((source) => (
         <a key={source.id} href={source.url} target="_blank" rel="noopener noreferrer nofollow">
-          <FileText />
-          <span>
-            {source.title}
-            <small>
-              {new URL(source.url).hostname.replace(/^www\./, '')}
-              {source.published_at && ' · ' + source.published_at.slice(0, 4)}
-            </small>
-          </span>
-          <ArrowUpRight />
+          <span>{source.title}</span>
+          <small>
+            {new URL(source.url).hostname.replace(/^www\./, '')}
+            {source.published_at && ', ' + source.published_at.slice(0, 4)}
+            {Boolean(source.passage) && ' · ' + passageLabel(source)}
+            {source.origins?.length ? ' · ' + foundBy(source.origins) : ''}
+            {source.secondary && ' · Sekundärbericht'}
+          </small>
         </a>
       ))}
     </div>
@@ -372,6 +319,7 @@ function SourceIndex({
       {report.evidence.length > 6 && (
         <input
           type="search"
+          className="field"
           aria-label="Quellen durchsuchen"
           placeholder="Titel oder Website suchen"
           value={query}
@@ -385,14 +333,20 @@ function SourceIndex({
           <div className="sourceUses">
             {report.claims.map((claim, index) => {
               const supports = claim.evidence_ids.includes(source.id)
-              const challenges = claim.counter_evidence.some((counter) =>
-                counter.evidence_ids.includes(source.id),
-              )
+              const counters = claim.counter_evidence.filter((counter) => counter.evidence_ids.includes(source.id))
+              const challenges = counters.length > 0
               if (!supports && !challenges) return null
+              const unconfirmed = supports && claim.verdict && claim.verdict !== 'supports'
+              const cited = unconfirmed ? 'Quelle' : 'Beleg'
+              const open = [
+                unconfirmed && 'Aussage nicht bestätigt',
+                counters.some(({ verdict }) => verdict === 'not_checked') && 'Einwand nicht geprüft',
+              ].filter(Boolean)
               return (
                 <button key={claim.id} onClick={() => reveal(index)}>
-                  {supports && challenges ? 'Beleg und Einwand' : challenges ? 'Einwand' : 'Beleg'} zu Aussage{' '}
-                  {String(index + 1).padStart(2, '0')} <ArrowRight />
+                  {supports && challenges ? `${cited} und Einwand` : challenges ? 'Einwand' : cited} zu Aussage{' '}
+                  {String(index + 1).padStart(2, '0')}
+                  {open.length > 0 && ` (${open.join(', ')})`} <Icon name="arrow" />
                 </button>
               )
             })}
@@ -401,6 +355,10 @@ function SourceIndex({
       ))}
     </div>
   )
+}
+
+function objection({ verdict }: CounterEvidence) {
+  return verdict === 'not_checked' ? 'Einwand, nicht geprüft' : 'Einwand'
 }
 
 function Findings({ report, target }: { report: PublicResearchReport; target: number | null }) {
@@ -417,25 +375,60 @@ function Findings({ report, target }: { report: PublicResearchReport; target: nu
     const items = report.evidence.filter((e) => ids.includes(e.id))
     return items.length ? <Sources items={items} /> : <p>Keine Quelle zugeordnet.</p>
   }
-  return (
-    <section className="findings">
-      <h2>Kernaussagen</h2>
-      {!report.claims.length && <p>Keine einzelnen Aussagen erfasst.</p>}
-      {report.claims.map((claim, i) => (
+  const rows = report.claims.map((claim, index) => ({ claim, index }))
+  // Reports from before the joint search carry no verdict and stay one list.
+  const judged = rows.some(({ claim }) => claim.verdict)
+  const unchecked = judged && rows.every(({ claim }) => claim.verdict === 'not_checked')
+  const groups = unchecked
+    ? [
+        {
+          title: 'Aussagen ohne Prüfergebnis',
+          note: uncheckedNote,
+          empty: '',
+          rows,
+        },
+      ]
+    : judged
+    ? [
+        {
+          title: 'Durch Quellen gestützt',
+          note: verdictNote,
+          empty: 'Keine Aussage dieses Berichts wurde durch ihre Quellen bestätigt.',
+          rows: rows.filter(({ claim }) => claim.verdict === 'supports'),
+        },
+        {
+          title: 'Nicht bestätigt',
+          note: 'Das Kurzfazit stützt sich nicht auf diese Aussagen.',
+          empty: '',
+          rows: rows.filter(({ claim }) => claim.verdict !== 'supports'),
+        },
+      ].filter((group) => group.rows.length || group.empty)
+    : [{ title: 'Kernaussagen', note: '', empty: 'Keine einzelnen Aussagen erfasst.', rows }]
+  return groups.map(({ title, note, empty, rows }) => (
+    <section className="findings" key={title}>
+      <h2>{title}</h2>
+      {rows.length ? note && <p>{note}</p> : <p>{empty}</p>}
+      {rows.map(({ claim, index: i }) => (
         <details key={claim.id} ref={i === target ? selected : undefined}>
           <summary>
-            <span className="number">{String(i + 1).padStart(2, '0')}</span>
-            <span>{claim.statement}</span>
-            <ChevronDown />
+            <span className="number">{i + 1}</span>
+            <span>
+              {claim.statement}
+              {claim.verdict && claim.verdict !== 'supports' && <Verdict verdict={claim.verdict} />}
+            </span>
+            <Icon name="down" />
           </summary>
           <div className="findingBody">
-            <h3>Belege · Konfidenz {confidence[claim.confidence].toLowerCase()}</h3>
+            <h3>
+              {claim.verdict && claim.verdict !== 'supports' ? 'Zitierte Quellen' : 'Belege'}{' '}
+              <span>
+                {claim.verdict ? 'Konfidenz laut Modell' : 'Konfidenz'} {confidence[claim.confidence].toLowerCase()}
+              </span>
+            </h3>
             {citations(claim.evidence_ids)}
             {claim.counter_evidence.map((counter, j) => (
-              <div key={j}>
-                <h3 className="challenge">
-                  <Scale /> Einwand
-                </h3>
+              <div key={j} className="challenge">
+                <h3>{objection(counter)}</h3>
                 <p>{counter.summary}</p>
                 {citations(counter.evidence_ids)}
               </div>
@@ -448,7 +441,7 @@ function Findings({ report, target }: { report: PublicResearchReport; target: nu
         </details>
       ))}
     </section>
-  )
+  ))
 }
 
 function Questions({ report }: { report: PublicResearchReport }) {
@@ -462,7 +455,7 @@ function Questions({ report }: { report: PublicResearchReport }) {
           <p>{q.why_it_matters}</p>
           {q.suggested_next_step && (
             <p>
-              <strong>Nächster Schritt</strong> · {q.suggested_next_step}
+              <strong>Nächster Schritt:</strong> {q.suggested_next_step}
             </p>
           )}
         </div>
@@ -471,7 +464,44 @@ function Questions({ report }: { report: PublicResearchReport }) {
   )
 }
 
+const uncheckedNote = 'Für diesen Bericht liegt kein Prüfergebnis vor. Keine Aussage gilt als bestätigt.'
+
 type Groups = ReturnType<typeof groupEvidence>
+
+/** Every source is one strand. Support comes from the left, objections from the right. */
+/** The drawing is only as tall as its fullest side needs. */
+function reach(groups: Groups) {
+  const most = Math.max(groups.supports.length + (groups.unconfirmed?.length ?? 0), groups.challenges.length)
+  return Math.max(38, Math.min(74, most * 17 + 8))
+}
+
+function strands(groups: Groups, half: number) {
+  const knot = { x: 180, y: 0 }
+  const spread = (count: number, i: number, gap: number) =>
+    (i - (count - 1) / 2) * Math.min(gap, count > 1 ? (2 * half - 10) / (count - 1) : 0)
+  // Cited sources enter from the left. Without a confirmed claim their strand stops before the knot.
+  const left = [...groups.supports, ...(groups.unconfirmed ?? [])].slice(0, 16)
+  return Object.entries(groups).flatMap(([role, items]) => {
+    if (role === 'supports' || role === 'unconfirmed')
+      return left.flatMap((item, i) => {
+        if (!items.includes(item)) return []
+        const y = knot.y + spread(left.length, i, 34)
+        const end = role === 'supports' ? `C96 ${y} 96 ${knot.y} ${knot.x} ${knot.y}` : 'H104'
+        return { id: item.id, role, d: `M6 ${y}H50${end}` }
+      })
+    const shown = items.slice(0, 16)
+    return shown.map((item, i) => {
+      if (role === 'context' || role === 'both') {
+        const x = knot.x + spread(shown.length, i, 30)
+        const y = role === 'both' ? 3 - half : half - 3
+        return { id: item.id, role, d: `M${x} ${y}C${x} ${(y + knot.y) / 2} ${knot.x} ${(y + knot.y) / 2} ${knot.x} ${knot.y}` }
+      }
+      const y = knot.y + spread(shown.length, i, 34)
+      return { id: item.id, role, d: `M354 ${y}H310C264 ${y} 264 ${knot.y} ${knot.x} ${knot.y}` }
+    })
+  })
+}
+
 function Distribution({
   groups,
   labels,
@@ -482,50 +512,28 @@ function Distribution({
   select: (filter: string) => void
 }) {
   const total = Object.values(groups).flat().length
-  const keys = Object.keys(labels)
+  const half = reach(groups)
+  const bare = Boolean(groups.unconfirmed?.length) && !groups.supports.length && !groups.both.length
   return (
     <aside className="distribution">
-      <h2>
-        <Scale /> Evidenzlage
-      </h2>
-      <div className="chart">
-        <div className="sourceRing">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            {keys.map((key, index) => {
-              const portion = (groups[key].length / total) * 100
-              const start = (keys.slice(0, index).reduce((sum, k) => sum + groups[k].length, 0) / total) * 100
-              const gap = Math.min(1, portion / 3)
-              return (
-                portion > 0 && (
-                  <circle
-                    key={key}
-                    className={key}
-                    cx="50"
-                    cy="50"
-                    r="44"
-                    pathLength="100"
-                    strokeDasharray={String(portion === 100 ? 100 : portion - gap) + ' 100'}
-                    strokeDashoffset={-start}
-                  />
-                )
-              )
-            })}
-          </svg>
-          <b>{total}</b>
-          {total === 1 ? 'Quelle' : 'Quellen'}
-        </div>
-        <div className="legend">
-          {keys.map((key) => (
-            <button className={key} key={key} disabled={!groups[key].length} onClick={() => select(key)}>
-              <i />
-              {labels[key]}
-              <b>{groups[key].length}</b>
-            </button>
-          ))}
-        </div>
+      <h2>Evidenzlage</h2>
+      <svg viewBox={`0 ${-half} 360 ${2 * half}`} aria-hidden="true">
+        {strands(groups, half).map(({ id, role, d }) => (
+          <path key={role + id} className={role} d={d} />
+        ))}
+        <circle cx={180} cy={0} r={11} data-open={bare || undefined} />
+      </svg>
+      <div className="legend">
+        {Object.keys(labels).map((key) => (
+          <button className={key} key={key} disabled={!groups[key].length} onClick={() => select(key)}>
+            <i />
+            <span>{labels[key]}</span>
+            <b>{groups[key].length}</b>
+          </button>
+        ))}
       </div>
-      <button className="allSources" onClick={() => select('all')}>
-        Alle Quellen ansehen <ArrowRight />
+      <button className="btn" onClick={() => select('all')}>
+        {total === 1 ? 'Die Quelle ansehen' : `Alle ${total} Quellen ansehen`} <Icon name="arrow" />
       </button>
     </aside>
   )
@@ -534,11 +542,12 @@ function Distribution({
 export function ReportBody({
   report,
   thesis,
-  actions,
+  recording,
 }: {
   report: PublicResearchReport
   thesis?: string
-  actions?: ReactNode
+  /** A measured live run on the same question, shown beside the overview. */
+  recording?: ReactNode
 }) {
   const [tab, setTab] = useState('overview')
   const [target, setTarget] = useState<number | null>(null)
@@ -546,19 +555,22 @@ export function ReportBody({
   const nav = useRef<HTMLDivElement>(null)
   const demo = Boolean(thesis)
   const groups = groupEvidence(report, demo)
+  // The model rates itself. Next to verdicts this must not read like a second check.
+  const rating = groups.unconfirmed ? 'Konfidenz laut Modell' : 'Konfidenz'
   const labels: Record<string, string> = demo
     ? { supports: 'Unterstützend', challenges: 'Gegenbelege', context: 'Kontext' }
     : {
-        supports: 'Belege',
+        supports: groups.unconfirmed ? 'Für bestätigte Aussagen' : 'Belege',
+        ...(groups.unconfirmed ? { unconfirmed: 'Zitiert, nicht bestätigt' } : {}),
         challenges: 'Einwände',
-        context: 'Unzitiert',
+        context: groups.unconfirmed ? 'Nicht zitiert' : 'Unzitiert',
         ...(groups.both.length ? { both: 'Beides' } : {}),
       }
   const tabs = [
-    { id: 'overview', name: 'Überblick', Icon: LayoutGrid },
-    { id: 'claims', name: 'Kernaussagen', Icon: ListChecks },
-    { id: 'sources', name: 'Quellen', Icon: LibraryBig },
-    { id: 'questions', name: 'Offene Fragen', Icon: CircleHelp },
+    { id: 'overview', name: 'Überblick' },
+    { id: 'claims', name: 'Kernaussagen' },
+    { id: 'sources', name: 'Quellen' },
+    { id: 'questions', name: 'Offene Fragen' },
   ]
   function navigate(id: string, selection = 'all', claim: number | null = null) {
     setTarget(claim)
@@ -570,26 +582,21 @@ export function ReportBody({
     <article className="reader">
       <div className="reportNav no-print" ref={nav}>
         <nav aria-label="Berichtsabschnitte">
-          {tabs.map(({ id, name, Icon }) => (
+          {tabs.map(({ id, name }) => (
             <button key={id} aria-pressed={tab === id} onClick={() => navigate(id)}>
-              <Icon />
               {name}
             </button>
           ))}
         </nav>
-        {actions}
       </div>
       <div className="reportGrid">
         <div className="reportMain">
           {tab === 'overview' && (
             <section className="verdict">
               <div className="verdictTitle">
-                <h2>
-                  <Sparkles /> Kurzfazit
-                </h2>
+                <h2>Kurzfazit</h2>
                 <span>
-                  <ChartNoAxesColumn />
-                  {{ low: 'Niedrige', medium: 'Mittlere', high: 'Hohe' }[report.confidence]} Konfidenz
+                  {{ low: 'Niedrige', medium: 'Mittlere', high: 'Hohe' }[report.confidence]} {rating}
                 </span>
               </div>
               {report.summary.split(/\n\s*\n/).map((text, i) =>
@@ -611,11 +618,18 @@ export function ReportBody({
               <p>
                 {demo
                   ? 'Redaktionelle Einordnung zur These „' + thesis + '“.'
-                  : 'Gruppiert nach der Verwendung im Bericht. Eine Quelle kann sowohl Aussagen als auch Einwände belegen.'}
+                  : groups.unconfirmed
+                    ? 'Zitiert heißt noch nicht bestätigt. „Bestätigt“ sind hier Aussagen, die das Prüfmodell durch ihre Quellen gestützt sieht.'
+                    : 'Gruppiert nach der Verwendung im Bericht. Eine Quelle kann sowohl Aussagen als auch Einwände belegen.'}
               </p>
-              <div className="filters">
+              <div className="filters" role="group" aria-label="Quellen filtern">
                 {Object.entries({ all: 'Alle', ...labels }).map(([key, name]) => (
-                  <button key={key} aria-pressed={key === filter} onClick={() => setFilter(key)}>
+                  <button
+                    key={key}
+                    className={'btn small' + (key === filter ? ' on' : '')}
+                    aria-pressed={key === filter}
+                    onClick={() => setFilter(key)}
+                  >
                     {name}
                   </button>
                 ))}
@@ -631,9 +645,15 @@ export function ReportBody({
         </div>
         <div className="reportAside">
           <Distribution groups={groups} labels={labels} select={(key) => navigate('sources', key)} />
+          {report.tracks && report.tracks.length > 0 && (
+            <section className="reportTracks" aria-labelledby="tracks-title">
+              <h2 id="tracks-title">Wo gesucht wurde</h2>
+              <TrackLanes label="Suchwege" lanes={lanesOf(report.tracks)} />
+            </section>
+          )}
           {tab !== 'questions' && report.open_questions.length > 0 && (
             <button className="nextStep" onClick={() => navigate('questions')}>
-              <Compass />
+              <Icon name="search" />
               <span>
                 Was bleibt offen?
                 <small>
@@ -641,34 +661,46 @@ export function ReportBody({
                   {report.open_questions.length === 1 ? 'Frage' : 'Fragen'}
                 </small>
               </span>
-              <ChevronRight />
+              <Icon name="next" />
             </button>
           )}
+          {tab === 'overview' && recording}
         </div>
       </div>
       <div className="printVersion">
         <div className="printHeader">
           <span className="brand">
-            <Image src="/abundance-mark.svg" width={48} height={32} alt="" />
+            <Mark />
             Abundance
           </span>
-          {demo ? 'Beispielanalyse' : 'Recherchebericht'}
+          {demo ? 'Beispielanalyse' : 'DeepSearch-Bericht'}
         </div>
         <h1>{report.title}</h1>
         <p>
-          {report.completed_at.slice(0, 10)} · Konfidenz {confidence[report.confidence].toLowerCase()}
+          {report.completed_at.slice(0, 10)} · {rating} {confidence[report.confidence].toLowerCase()}
         </p>
         <p>{report.summary}</p>
+        {report.claims.some((c) => c.verdict) && (
+          <p>
+            {report.claims.every((c) => !c.verdict || c.verdict === 'not_checked') ? uncheckedNote : verdictNote}
+          </p>
+        )}
         {report.claims.map((claim, index) => (
           <section key={claim.id}>
             <h3>
               {index + 1}. {claim.statement}
             </h3>
-            <p>Konfidenz {confidence[claim.confidence].toLowerCase()}</p>
+            <p>
+              {claim.verdict && verdictNames[claim.verdict] + ' · '}
+              {claim.verdict ? 'Konfidenz laut Modell' : 'Konfidenz'}{' '}
+              {confidence[claim.confidence].toLowerCase()}
+            </p>
             <Sources items={report.evidence.filter((item) => claim.evidence_ids.includes(item.id))} />
             {claim.counter_evidence.map((c, i) => (
               <div key={i}>
-                <p>Einwand · {c.summary}</p>
+                <p>
+                  {objection(c)} · {c.summary}
+                </p>
                 <Sources items={report.evidence.filter((item) => c.evidence_ids.includes(item.id))} />
               </div>
             ))}

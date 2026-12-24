@@ -13,7 +13,7 @@ import {
   type Result,
 } from './scholar'
 import { isSavedPaper } from './scholar-library'
-import type { DeepQuery, DeepResult, DeepStage, DeepTrail } from './deepsearch-types'
+import type { ReadingQuery, ReadingResult, ReadingStage, ReadingTrail } from './lesepfad-types'
 
 export const exampleQuestions = [
   'Welche Grundlagen hat Deep Learning?',
@@ -158,7 +158,7 @@ export function planReading(
   return plan.slice(0, 3)
 }
 
-type HitList = { step: DeepQuery; items: Paper[] }
+type HitList = { step: ReadingQuery; items: Paper[] }
 export function selectPapers(groups: HitList[], question = '') {
   // A rank is meaningful only within one method. Fuse reciprocal ranks,
   // giving the translated query priority when a German translation pass
@@ -192,9 +192,9 @@ export function selectPapers(groups: HitList[], question = '') {
   return { candidates: rows.length, papers: rows.slice(0, 6).map((row) => row.paper) }
 }
 
-export function traceLinks(papers: Paper[], details: Detail[]): DeepTrail[] {
+export function traceLinks(papers: Paper[], details: Detail[]): ReadingTrail[] {
   const selected = new Map(papers.map((p) => [p.id, p]))
-  const edges = new Map<string, DeepTrail>()
+  const edges = new Map<string, ReadingTrail>()
   function add(from: Paper, to: Paper) {
     if (
       !isSavedPaper(from) ||
@@ -238,12 +238,12 @@ export function traceLinks(papers: Paper[], details: Detail[]): DeepTrail[] {
       if (paths.length === 4) return paths
       const options = rows.filter((edge) => edge[direction].id === paper.id && !paths.includes(edge))
       const title = new Set(terms(paper.title).filter((t) => t.length > 2 && !common.has(t)))
-      function affinity(edge: DeepTrail) {
+      function affinity(edge: ReadingTrail) {
         const neighbor = direction === 'from' ? edge.to : edge.from
         const shared = new Set(terms(neighbor.title).filter((t) => title.has(t)))
         return shared.size + (paper.field && neighbor.field === paper.field ? 0.5 : 0)
       }
-      let best: DeepTrail | undefined
+      let best: ReadingTrail | undefined
       let score = -1
       for (const edge of options) {
         const value = affinity(edge)
@@ -301,9 +301,9 @@ async function collect<T, V>(
 export async function researchCatalog(
   question: string,
   signal: AbortSignal,
-  onStage: (stage: DeepStage) => void,
+  onStage: (stage: ReadingStage) => void,
   provider: ReadingSources = catalog,
-): Promise<DeepResult> {
+): Promise<ReadingResult> {
   const start = performance.now()
   signal.throwIfAborted()
   onStage('plan')
@@ -424,17 +424,17 @@ export async function researchCatalog(
 function plain(text: string) {
   return text.replace(/[\s\p{Cc}]+/gu, ' ').replace(/([\\\[\]<>_*#~|`])/g, '\\$1')
 }
-export function readingPapers(result: DeepResult) {
+export function readingPapers(result: ReadingResult) {
   const works = [...result.papers, ...result.links.flatMap(({ from, to }) => [from, to])]
   return [...new Map(works.map((work) => [paperKey(work), work])).values()]
 }
-export function readingMarkdown(result: DeepResult) {
+export function readingMarkdown(result: ReadingResult) {
   const papers = readingPapers(result)
   const position = (paper: Paper) => 1 + papers.findIndex((p) => paperKey(p) === paperKey(paper))
   return [
     '# ' + plain(result.question),
     '',
-    'Abundance DeepSearch · OpenAlex · ' +
+    'Abundance Lesepfad · OpenAlex · ' +
       number(result.size) +
       ' Publikationen' +
       (result.preview ? ' · Vorschau' : ''),

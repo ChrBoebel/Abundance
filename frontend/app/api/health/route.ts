@@ -4,10 +4,18 @@ import { NextResponse } from 'next/server'
 const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://127.0.0.1:8000'
 
 // Forward known values only. Corpus paths and other settings stay on the server.
-function retrieval({ retrieval_mode: mode, corpus_kind: corpus }: Record<string, unknown>) {
+function retrieval({
+  retrieval_mode: mode,
+  corpus_kind: corpus,
+  rag_embeddings: embeddings,
+}: Record<string, unknown>) {
   if (mode === 'web') return { retrieval_mode: mode }
   if ((mode === 'local' || mode === 'hybrid') && (corpus === 'sample' || corpus === 'configured'))
-    return { retrieval_mode: mode, corpus_kind: corpus }
+    return {
+      retrieval_mode: mode,
+      corpus_kind: corpus,
+      ...(embeddings === 'local' || embeddings === 'openrouter' ? { rag_embeddings: embeddings } : {}),
+    }
   return {}
 }
 

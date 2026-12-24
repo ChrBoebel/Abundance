@@ -1,16 +1,19 @@
 # <img src="frontend/public/abundance-mark.svg" width="38" alt="" /> Abundance
 
-**Academic literature search and evidence review.** Start with a question in German,
-find papers across languages, follow their citations and compare what the studies
-actually measured.
+**Search academic literature in German, follow a citation to the original paper and inspect the evidence behind an AI answer.**
 
-[Try it locally](#run-the-public-demo) · [Retrieval results](docs/search.md) · [Data card](docs/dataset.md) · [Local CI](#quality-gates) · [Live model tests](docs/live.md) · [Produktvision auf Deutsch](docs/produktvision.md)
+[Run locally](#run-the-public-demo) · [Example report · PDF](assets/abundance-report.pdf) · [Benchmarks](#what-the-tests-show) · [Architecture](docs/architecture.md) · [Produktvision auf Deutsch](docs/produktvision.md)
 
-![Abundance academic search with illustrated disciplines and local OpenAlex coverage](assets/abundance-scholar.jpg)
+[![Abundance shows the selected Nature paper, the papers it cites and later work citing it. Red lines connect papers on the current page.](assets/abundance-results.jpg)](assets/abundance-results.jpg)
+
+The [red thread](docs/design.md) follows the selected paper from the results
+into the reading pane. Arcs between results represent references recorded by
+OpenAlex. **A citation can also be a disagreement.** The evidence matrix
+lets readers record what each study measured and where findings diverge.
 
 ## Run the public demo
 
-With Node.js 22.13+ (24 recommended), start from the repository root.
+From the repository root, with Node.js 22.13+ (24 recommended) and npm:
 
 ```bash
 cd frontend
@@ -18,181 +21,108 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:4290](http://localhost:4290/). The standalone frontend includes the full
-1,008-work sample, the recorded search comparison and three editorial reports.
-No login, API keys or paid model calls are required.
-
-For **indexed search** over [26,000 works and 203,944 citation links](docs/dataset.md#compact-offline-catalog) with BM25 and hybrid ranking,
-run `docker compose -f compose.demo.yml up --build` from the repository root
-instead. The [Python catalog](backend/README.md#local-catalog) also runs without
-Docker alongside the frontend. The screenshot shows the optional local
-[603,095-work build](docs/dataset.md#frozen-snapshot-supplement) with
-[multilingual E5](docs/search.md#multilingual-title-search) enabled.
-Large datasets, trained indexes and model weights stay outside Git.
+Open [localhost:4290](http://localhost:4290/). The standalone app includes
+1,008 papers, three editorial reports and recorded model runs. No sign-in or
+provider key is required. To start the indexed **26,000-paper** version
+instead, run `docker compose -f compose.demo.yml up --build` at the repository
+root, or start the [Python catalog](backend/README.md#local-catalog) alongside
+Next.js. [E5 and local translation](docs/search.md#multilingual-title-search)
+are separate downloads.
 
 ### A 90-second tour
 
-1. Choose **Deep Learning** and open the Nature paper by LeCun, Bengio and
-   Hinton. Follow a numbered citation, go back and export the paper as RIS.
-2. Save two papers. Open **Bibliothek → Evidenzmatrix** to compare study
-   designs, outcomes and limitations. Add opposing judgments for the same
-   claim and measure to flag a comparison for review.
-3. Open **Suchvergleich** in the footer. Inspect the first five results of
-   three search methods for each German question, including queries on which
-   all three struggled. These recorded results work on a fresh checkout.
-4. In the [coding-assistant example](http://localhost:4290/analyse), open the
-   first claim and follow its counterevidence. **Methodik** compares four
-   separate live model runs with the original study.
-   [Download the two-page report](assets/abundance-report.pdf).
+1. Choose **Deep Learning**. Open the Nature paper, follow **Zitiert** or
+   **Zitiert von** and save two papers. Try the arrow keys and `s` on desktop.
+2. Open **Bibliothek → Evidenzmatrix**. Enter conflicting findings for the
+   same claim and measure. Compare study design before drawing a conclusion.
+3. Try [Lesepfad](http://localhost:4290/lesepfad). This free search combines
+   several queries into a reading list with citation paths and RIS, BibTeX
+   and Markdown exports.
+4. Open [DeepSearch](http://localhost:4290/deepsearch). Trace a recorded
+   answer back to its sources. Expand **Laufzeit und Kosten** to inspect
+   the work done in parallel. In the local RAG demo, try the four-day
+   workweek question to see a case where the model abstained.
 
-## Engineering evidence
+The [home page](assets/abundance-scholar.jpg) and results above show an optional
+603,095-work index. The app always labels the active collection. Personal
+notes, bookmarks and [PDF search](frontend/README.md#data-boundaries) stay
+in the browser. Crossref is a separate, explicitly selected external search.
 
-**Inspect four live model answers against the papers.** The
-[annotated review in German](docs/live-audit.md) reproduces the model's
-wording, the original measurements and where the interpretation needs
-care. The [live runs](docs/live.md) record costs, coverage and failed checks.
+## How DeepSearch works
 
-**Reproduce a search benchmark on a fresh checkout.** With the [Python
-dependencies installed](backend/README.md#local-catalog), run the following
-without credentials or a separate dataset download.
+One submission starts three retrieval agents. The catalog finds papers,
+the passage index searches text by words and embeddings, and Tavily searches
+the web and opens originals. The [LangGraph workflow](docs/orchestration.md)
+merges copies, reads each work, checks for gaps and can run one focused
+follow-up round. A source must be readable before it can support a claim.
+
+[![DeepSearch joins catalog, passage and web retrieval in one investigation.](assets/abundance-deepsearch.jpg)](assets/abundance-deepsearch.jpg)
+
+| Engineering decision | Where to inspect it |
+| --- | --- |
+| Keep private abstracts local | [Retrieval agents](docs/rag.md) turn unreleased text into bibliographic leads. Only approved notes and web text can enter model prompts. |
+| Separate a quote from its interpretation | [Sentence binding and claim checks](docs/verification.md) link the model's selection to source text. Unchecked claims remain labeled. Automatic verification defaults to off, so the writer produces no summary in that mode. |
+| Control cost and partial failure | [Graph budgets](docs/adr/0005-joint-multi-agent-deepsearch.md) limit parallel work, follow-ups and retries. The [run record](docs/live.md) distinguishes model spend, missing prices and web credits. |
+| Make a run inspectable | [FastAPI and Next.js](docs/architecture.md#streaming-contract) stream typed events with cancellation. PostgreSQL stores reports, feedback and checkpoints. Raw evidence quotations stay out of public recordings. |
+
+The default research model is DeepSeek V4.1 Flash 1214 through OpenRouter.
+The [private workspace](#quick-start) is the only UI that can start a paid
+run. Opening a page, preparing a question and replaying examples are free.
+
+## What the tests show
+
+| Task | Result | Interpretation |
+| --- | --- | --- |
+| [Recover a paper from three title words](docs/title-hints.md) | Hybrid **717/780** first, BM25 **680/780** on the bundled catalog | Known-paper lookup. Title reranking explains much of the gain in the larger test. |
+| [Find a cited paper in BEIR SCIDOCS](docs/scidocs.md) | E5 **487/1,000** in the top ten, BM25 **431**, hybrid **401** | The ranking order changes on a citation task. Titles only, with possible pretraining overlap. |
+| [Retrieve a study note for a German question](docs/embeddings.md) | Hosted E5-large **8/10** first, local E5-small **7/10**, FTS5 **5/10** on a second set | Small comparison over 16 notes. All three still returned results for two of six negative controls. |
+| [Follow new German questions into a reading list](docs/lesepfad.md#transfer-to-52-new-questions) | Both topics appeared in a top-five title for **22/52** questions | Word overlap is a rough signal. A reader still needs to judge relevance. |
+| [Check a claim against a source](docs/verification.md) | **129/144** correct verdicts and **0/96** false confirmations | Three repeats on 48 synthetic controls. The 15 errors involved unverifiable claims. |
+| [Answer one research question end to end](docs/joint-eval.md) | The verifier accepted **15/15** claims across three runs. Two answers omitted both requested rates. | A supported statement can still leave part of the question unanswered. The series failed its release criteria. |
+
+**An instructive failure.** One model accepted a citation that confused percent
+and percentage points. The [source review](docs/live-audit.md) compares four
+actual outputs with the original measurements. The [regression tests](backend/tests/test_measurements.py)
+cover that error in English and German. [Release tests](docs/verification.md)
+keep unsupported claims visible during development.
+
+Reproduce the 780-query benchmark and inspect a retrieval result with
+[Python dependencies installed](backend/README.md#local-catalog). Neither
+command requires credentials or an additional data download.
 
 ```bash
 cd backend
 python -m evals.catalog_retrieval --check
+python -m evals.rag_demo --question "Senken zwei Tage Homeoffice pro Woche die Fluktuation?"
 ```
 
-Both rankers search the bundled 26,000 works using three words from each
-target title. In this [balanced lookup test](docs/title-hints.md#run-the-search-on-a-fresh-checkout),
-hybrid search ranked 717 of 780 targets first and BM25 ranked 680 first.
-The larger collection below uses a different set of targets. For
-open-ended questions, the citation and relevance tests are more informative.
+The [local RAG walkthrough](docs/rag-demo.md) adds generation with Qwen3
+and shows the exact text offsets, including a rejected answer.
 
-| Question | Implementation and result |
-| --- | --- |
-| Can a reader find a paper from three title words? | [Weighted BM25, latent semantic analysis, rank fusion and title reranking](docs/search.md#extended-corpus) placed **684 of 780** targets first, versus **634** for BM25 alone. The [no-neighbors control](docs/title-hints.md) found 682. Most of the gain came from reranking. |
-| Does multilingual retrieval help? | [Local ONNX inference](backend/src/abundance_research/scholar_multilingual.py) recovered a preselected work in the first five results for **9 of 26** German questions in the large collection. A separate [blind, model-graded title comparison](docs/search.md#pooled-title-relevance) found at least one directly related title for **20 of 26**. The judgments are provisional. |
-| How well does search transfer to another dataset? | On [BEIR SCIDOCS](docs/scidocs.md), E5 found a labeled citation in the top ten for **487 of 1,000** paper titles. BM25 found one for 431 and hybrid search for 401. The benchmark uses citation labels, and some papers may overlap with model training. |
-| What does the index cover? | A [resumable API import and verified Parquet supplement](docs/dataset.md) cover **26 fields** with **3,488,259 local citation links**. The [offline audit](backend/scripts/audit_corpus.py) reconciles every export against its manifest. |
-| Which decisions belong in code? | [Four model roles in a bounded LangGraph workflow](docs/orchestration.md) share explicit budgets. Application code admits evidence, binds citations, limits confidence, handles cancellation and records partial checks. |
-| Can a valid citation still be wrong? | [Yes.](docs/live.md#diagnosing-a-supported-but-inaccurate-sentence) A verifier accepted a secondary source that confused percent with percentage points. The report now flags specific measurement risks. [Regression tests](backend/tests/test_measurements.py) cover English and German wording. |
-| How can the system be inspected? | [FastAPI and Next.js](docs/architecture.md) stream typed events, record usage and timing, and persist research runs and checkpoints in PostgreSQL. [Browser tests](frontend/e2e/) exercise desktop and mobile layouts and selected accessibility rules. |
+## Data and reproducibility
 
-These measurements cover specific tasks on a dated collection. They do not
-establish factual accuracy, comprehensive field coverage or fitness for a
-systematic review. See the [product and design decisions](docs/design.md).
+The [OpenAlex pipeline](docs/dataset.md) combines a resumable API import
+with checksum-pinned Parquet files. DuckDB filters the snapshot, SQLite
+indexes the records, and [independent checks](backend/scripts/audit_corpus.py)
+reconcile counts, IDs, dates and links against the manifests.
 
-![Filtered search results and the field and publication-year breakdown](assets/abundance-results.jpg)
+| Collection | Works | Internal citation links | Availability |
+| --- | ---: | ---: | --- |
+| Browser sample | 1,008 | 1,600 | In Git |
+| [Compact index](docs/dataset.md#compact-offline-catalog) | 26,000 | 203,944 | Compressed catalog in Git |
+| [Extended](docs/dataset.md#frozen-snapshot-supplement) | 603,095 | 3,488,259 | Local build |
+| [Atlas](docs/atlas.md) | 6,808,154 | 16,840,305 | Local build, [audit report](docs/quality/atlas.json) |
 
-## Two research workflows
-
-**Public search** reads local metadata. A user can explicitly query Crossref
-from the browser. The library, study notes and saved searches stay in browser
-storage. Saved searches compare the first twelve results when opened. The PDF
-reader finds passages with page numbers in a user-selected text PDF. It runs
-on the device and has no OCR or generative answer step.
-
-**Private research** uses a [separate workspace](http://localhost:4290/workspace)
-with a shared password, web retrieval, model synthesis, cited objections and
-run comparison. A search can prefill a question for review. Only submitting
-it starts a paid research run. The public [example reports](frontend/lib/examples.ts)
-are editorial and use the same reader as [shared reports](frontend/components/Report.tsx).
-
-## Why this architecture
-
-- **Orchestration.** LangGraph schedules bounded tasks. Application code
-  authorizes access to external services and sets concurrency limits.
-- **Evidence.** Retrieved text and model outputs pass through URL admission,
-  deduplication, citation binding and deterministic rendering.
-- **Streaming.** Clients receive Abundance events. Internal graph events and
-  provider errors stay behind the API. Disconnects cancel work through
-  Next.js, FastAPI, LangGraph and the active provider calls.
-- **Models.** LangChain's `ChatOpenRouter` adapter uses structured outputs.
-  A separate, pinned verifier scores claim support in shadow mode. Its
-  judgments stay out of the report pending a reproducible promotion test.
-- **Persistence.** PostgreSQL stores run status, reports, evaluation metrics,
-  feedback, read-only shares and graph checkpoints.
-
-## Research flow
-
-```mermaid
-flowchart LR
-    Q["Inquiry"] --> P["Plan and falsification questions"]
-    P --> F["Parallel evidence units"]
-    F --> A["Admission and deduplication"]
-    A --> R["Shadow evidence assessment"]
-    R --> S["Structured synthesis"]
-    S --> C["Citation binding and confidence rules"]
-    C --> V["Shadow claim verification"]
-    V --> E["Deterministic report and evaluation"]
-```
-
-Each research mode has a fixed budget.
-
-| Mode | Evidence units | Results per unit | Search concurrency | Total evidence |
-| --- | ---: | ---: | ---: | ---: |
-| Quick | 3 | 3 | 1 | 9 |
-| Balanced | 6 | 5 | 3 | 30 |
-| Thorough | 10 | 8 | 5 | 60 |
-
-### Model selection
-
-The [reviewed catalog](backend/src/abundance_research/adapters/models.py)
-defaults to DeepSeek V4.1 Flash 1214 for planning and synthesis. It prefers
-lower-priced compatible endpoints. Pricing and availability can change, and the
-cost labels in the workspace are estimates. The separately evaluated claim
-verifier stays pinned to DeepSeek V4 Flash 0731. [Evaluation instructions](backend/README.md#evaluation-baseline-gate)
-explain how to compare candidates before promoting changes.
-
-## Private workspace architecture
-
-```mermaid
-flowchart TB
-    Browser["Next.js research workspace"]
-    BFF["Authenticated stream proxy"]
-    API["FastAPI research API"]
-    Graph["Abundance LangGraph workflow"]
-    Policy["Capability and evidence policy"]
-    Model["LangChain + OpenRouter"]
-    Search["Read-only Tavily adapter"]
-    DB[("PostgreSQL runs + checkpoints")]
-
-    Browser -->|"POST + SSE"| BFF
-    BFF -->|"Internal bearer token"| API
-    API --> Graph
-    Graph --> Policy
-    Graph --> Model
-    Graph --> Search
-    API --> DB
-    Graph --> DB
-    Graph -->|"Abundance events"| API
-```
-
-### Key modules
-
-| Path | Responsibility |
-| --- | --- |
-| `backend/src/abundance_research/domain.py` | Inquiry, evidence, claim, and report models |
-| `backend/src/abundance_research/application/graph.py` | Typed LangGraph topology and nodes |
-| `backend/src/abundance_research/application/policy.py` | Code-enforced budgets and source admission |
-| `backend/src/abundance_research/application/evidence_assessment.py` | Quote binding, content fingerprints, and shadow quality summaries |
-| `backend/src/abundance_research/application/claim_verification.py` | Deterministic claim/quote binding and verification summaries |
-| `backend/src/abundance_research/adapters/` | LangChain/OpenRouter and Tavily integrations |
-| `backend/src/abundance_research/events.py` | Stable streaming event contract |
-| `backend/src/abundance_research/persistence.py` | Run, feedback, and capability-share persistence |
-| `backend/src/abundance_research/eval_harness.py` | Reference-dataset and live quality evaluation |
-| `backend/src/abundance_research/claim_verification_eval_harness.py` | Multi-trial semantic verification promotion gate |
-| `frontend/app/api/research-runs/stream/` | Authenticated, cancellation-aware BFF proxy |
-| `frontend/lib/research-records.ts` | Runtime-safe persisted-report adapters |
-| `frontend/lib/sse.ts` | Chunk-safe browser SSE decoder |
-
-See [Architecture](docs/architecture.md), the
-[architecture decisions](docs/adr/), and the
-[AI engineering roadmap](docs/ai-engineering-roadmap.md) for the detailed
-contracts and planned quality work.
+The collections overlap. Atlas spans 26 fields and includes **499,013 English
+abstracts** eligible for a separate local retrieval index. Those abstracts,
+model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
+found conflicting metadata. Coverage is uneven and about half the Atlas works
+have no local citation edge. A systematic review needs additional databases
+and explicit inclusion criteria.
 
 ## Quick start
 
-The remaining setup enables the private workspace. For the public catalog, follow the [shorter demo setup](#run-the-public-demo).
+Use this setup for **private DeepSearch**. [Public search](#run-the-public-demo) needs neither provider key.
 
 ### 1. Backend
 
@@ -201,7 +131,7 @@ cd backend
 [ -f .env ] || cp .env.example .env
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,multilingual]"
 # Configure the OpenRouter and Tavily keys in backend/.env first.
 python backend_server.py
 ```
@@ -231,16 +161,11 @@ For local development, set a session secret of at least 32 characters and an
 application password of at least 12 characters. The workspace listens on
 `http://localhost:4290/workspace`.
 
-Generate secrets locally and keep them out of Git.
-
-```bash
-openssl rand -hex 32
-```
-
+Generate separate random secrets locally and keep them out of Git.
 Use the same random service token for `RESEARCH_BACKEND_TOKEN` in the frontend
 and `ABUNDANCE_INTERNAL_API_TOKEN` in the backend.
 
-## Production requirements
+### Production requirements
 
 Configure the following before a production deployment.
 
@@ -291,8 +216,7 @@ two processes. It also checks the Compose configuration when Docker is
 available. Direct pushes use local checks. The [GitHub workflow](.github/workflows/ci.yml)
 is available for pull requests and manual runs.
 
-The test suite covers graph topology, evidence-assessment golden fixtures,
-shadow-stage failure isolation, real PostgreSQL state checkpointing,
+The tests cover graph topology, partial retrieval failures, PostgreSQL checkpoints,
 concurrency budgets, cancellation, provider-error redaction, evidence admission,
 citation integrity, SSE chunk boundaries, origin checks, rate limiting, public
 share minimization, persisted feedback, and research-record parsing.

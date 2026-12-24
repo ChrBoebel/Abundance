@@ -1,6 +1,7 @@
 'use client'
 
-import { ArrowUpRight, ArrowRight } from 'lucide-react'
+import Icon from './Icon'
+import { useLive } from './useLive'
 
 const examples = [
   'Wann verbessert KI die Qualität im Kundenservice?',
@@ -17,6 +18,7 @@ export default function InquiryComposer({
   onChange: (question: string) => void
   onSubmit: (question: string) => void
 }) {
+  const live = useLive()
   return (
     <div className="composer">
       <form
@@ -31,6 +33,7 @@ export default function InquiryComposer({
           minLength={3}
           maxLength={8000}
           value={question}
+          readOnly={!live}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -41,10 +44,10 @@ export default function InquiryComposer({
           aria-label="Forschungsfrage"
           placeholder="Welche Entscheidung möchtest du vorbereiten?"
         />
-        <div className="flex items-center justify-between gap-2">
+        <div>
           <small>Im gemeinsamen Verlauf sichtbar</small>
-          <button type="submit" className="reportPrimary" disabled={question.trim().length < 3}>
-            Recherchieren <ArrowRight size={17} />
+          <button type="submit" className="btn primary big" disabled={question.trim().length < 3}>
+            DeepSearch starten <Icon name="arrow" />
           </button>
         </div>
       </form>
@@ -52,13 +55,16 @@ export default function InquiryComposer({
         {examples.map((example) => (
           <button
             key={example}
+            className="btn small wrap"
+            disabled={!live}
+            data-early={!live || undefined}
             onClick={() => {
               onChange(example)
               document.getElementById('inquiry')?.focus()
             }}
           >
+            <Icon name="workspace" />
             {example}
-            <ArrowUpRight size={17} />
           </button>
         ))}
       </div>

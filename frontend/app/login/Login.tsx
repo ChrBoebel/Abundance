@@ -6,9 +6,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Brand } from '@/components/Report'
-import alpine from '@/components/alpine.png'
-import Image from 'next/image'
-import { Eye, EyeOff, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react'
+import Icon from '@/components/Icon'
+import Skein from '@/components/thread/Skein'
 
 export default function Login({ available }: { available: boolean }) {
   const [password, setPassword] = useState('')
@@ -48,86 +47,65 @@ export default function Login({ available }: { available: boolean }) {
 
   return (
     <main className="signIn">
-      <Image src={alpine} alt="" priority sizes="100vw" />
+      <Skein />
       <div>
         <Brand />
-        <h1 className="workspaceTitle">Arbeitsbereich</h1>
+        <h1>Arbeitsbereich</h1>
         {available ? (
           <>
             <p>
-              Mit dem Zugangspasswort kannst du eigene Recherchen starten und den gemeinsamen Verlauf öffnen.
+              Mit dem Zugangspasswort kannst du eigene DeepSearch-Läufe starten und den gemeinsamen Verlauf öffnen.
             </p>
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <form onSubmit={handleSubmit}>
               {error && (
-                <div
-                  role="alert"
-                  className="p-4 rounded-lg flex items-center gap-3"
-                  style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)' }}
-                >
-                  <AlertCircle className="w-5 h-5 text-red-400" />
-                  <span className="text-red-400 text-sm font-medium">{error}</span>
-                </div>
+                <p role="alert" className="metadataWarning">
+                  {error}
+                </p>
               )}
-
-              <div className="space-y-2">
-                <label htmlFor="password" className="block text-sm font-medium opacity-80">
-                  Passwort
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Passwort eingeben..."
-                    autoComplete="current-password"
-                    required
-                    className="w-full px-4 py-3 pr-12 rounded-lg border focus:outline-none focus:ring-2 transition"
-                    style={{
-                      background: 'hsl(var(--background))',
-                      borderColor: 'hsl(var(--border))',
-                      color: 'hsl(var(--foreground))',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
-                    aria-pressed={showPassword}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded hover:bg-gray-700 transition"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-5 h-5 opacity-50" />
-                    ) : (
-                      <Eye className="w-5 h-5 opacity-50" />
-                    )}
-                  </button>
-                </div>
+              <label htmlFor="password">Passwort</label>
+              <div className="signInField">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  className="field"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="iconBtn"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  aria-pressed={showPassword}
+                >
+                  <Icon name={showPassword ? 'hide' : 'show'} />
+                </button>
               </div>
-
-              <button type="submit" disabled={loading} className="reportPrimary w-full">
-                {loading ? 'Anmeldung läuft…' : 'Anmelden'} <ArrowRight size={17} />
+              <button type="submit" disabled={loading} className="btn primary big">
+                {loading ? 'Anmeldung läuft …' : 'Anmelden'} <Icon name="arrow" />
               </button>
             </form>
           </>
         ) : (
           <>
             <p>
-              Die Literatursuche und die Bibliothek sind frei zugänglich. Für eigene Recherchen brauchst du einen
+              Die Literatursuche und die Bibliothek sind frei zugänglich. Für DeepSearch brauchst du einen
               eingerichteten Arbeitsbereich mit Zugang zu den Such- und KI-Diensten.
             </p>
             <a
-              className="reportPrimary w-full"
+              className="btn primary big"
               href="https://github.com/ChrBoebel/Abundance#quick-start"
               target="_blank"
               rel="noreferrer"
             >
-              Einrichtung auf GitHub <ArrowRight size={17} />
+              Einrichtung auf GitHub <Icon name="arrow" />
             </a>
           </>
         )}
-        <Link href="/" className="back">
-          <ArrowLeft size={16} /> Zur Literatursuche
+        <Link href="/" className="textLink">
+          <Icon name="back" /> Zur Literatursuche
         </Link>
       </div>
     </main>

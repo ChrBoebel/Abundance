@@ -8,7 +8,7 @@ import {
   readingPapers,
   readingMarkdown,
   type ReadingSources,
-} from './deepsearch'
+} from './lesepfad'
 import { previewMatcher } from './scholar-preview'
 import type { CatalogStats, Paper } from './scholar'
 import sample from './sample.json'
@@ -50,7 +50,7 @@ function source(): ReadingSources {
 }
 const signal = new AbortController().signal
 
-describe('DeepSearch planning and ranking', () => {
+describe('Lesepfad planning and ranking', () => {
   it('uses the original query for multilingual retrieval and discloses topic aliases', () => {
     const plan = planReading('Wie beeinflusst KI den Arbeitsmarkt?', stats)
     expect(plan).toHaveLength(3)

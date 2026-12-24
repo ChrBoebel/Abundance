@@ -1,0 +1,210 @@
+.answers {
+  padding: 92px 0 96px;
+}
+.answersIntro {
+  max-width: 41em;
+  margin-top: 12px;
+  font-size: 18px;
+  color: var(--soft);
+}
+.answersPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 26px 0 30px;
+}
+.answersPick .btn[aria-pressed='true'] {
+  border-color: var(--tintline);
+  background: var(--tint);
+  color: var(--deepred);
+}
+.answer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 150px;
+  padding: 34px 40px 38px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.answer > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.answer > svg path {
+  stroke-width: 2.6;
+  transition: stroke-width 0.15s;
+}
+.answer > svg [data-on] {
+  stroke-width: 5;
+}
+.answer h3 {
+  margin-bottom: 18px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--soft);
+}
+.answerText > p {
+  position: relative;
+  padding-right: 22px;
+  font: 560 27px/1.32 var(--serif);
+  letter-spacing: -0.016em;
+}
+.answerText > p + p {
+  margin-top: 20px;
+}
+.answerText > p::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--thread);
+}
+.answerText aside {
+  margin-top: 26px;
+  font-size: 16px;
+  color: var(--soft);
+}
+.answerText aside b {
+  display: block;
+  font-weight: 570;
+  color: var(--ink);
+}
+.answerSources blockquote {
+  position: relative;
+  margin-bottom: 14px;
+  padding: 9px 18px 12px 24px;
+  border-radius: 12px;
+  background: var(--wash);
+}
+.answerSources blockquote::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 14px;
+  width: 14px;
+  height: 14px;
+  border: 2.6px solid var(--thread);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.answerSources blockquote:hover::before {
+  background: var(--thread);
+}
+.answerSources blockquote p {
+  font: 400 17.5px/1.45 var(--serif);
+}
+.answerSources small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.answerSources .work {
+  padding-left: 24px;
+}
+.answer[data-none] {
+  grid-template-columns: 1fr;
+}
+.looseEnd {
+  display: block;
+  width: min(420px, 100%);
+  margin: 4px 0 0 -40px;
+  overflow: visible;
+}
+.looseEnd path {
+  stroke-width: 2.8;
+}
+.looseEnd circle {
+  fill: var(--bg);
+  stroke: var(--thread);
+  stroke-width: 2.8;
+}
+.answer[data-none] aside {
+  max-width: 27em;
+  margin-top: 16px;
+  font: 560 24px/1.35 var(--serif);
+  letter-spacing: -0.014em;
+  color: var(--ink);
+}
+.answers footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 30px;
+  margin-top: 18px;
+}
+.answers footer .facts {
+  margin: 0;
+}
+@media (max-width: 859px) {
+  .answers {
+    padding: 60px 0;
+  }
+  .answersPick .btn {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .answer {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 22px 18px 22px 20px;
+  }
+  .answerText > p {
+    padding: 0 0 0 22px;
+    font-size: 22px;
+  }
+  .answerText > p::after {
+    left: -7px;
+    right: auto;
+    top: 9px;
+  }
+  /* The thread runs down beside the text and through every passage. */
+  .answer:not([data-none]) .answerText > p::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 14px;
+    bottom: -400px;
+    width: 3px;
+    background: var(--thread);
+  }
+  .answer:not([data-none]) {
+    overflow: clip;
+  }
+  .answerText aside {
+    margin: 18px 0 24px;
+    padding-left: 22px;
+  }
+  .answer[data-none] aside {
+    padding: 0;
+    font-size: 20px;
+  }
+  .answerSources {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(var(--thread), var(--thread)) 0 0 / 3px calc(100% - 90px) no-repeat var(--bg);
+    margin-left: -1px;
+  }
+  .answerSources h3 {
+    padding: 4px 0 0 22px;
+    margin-bottom: 12px;
+  }
+  .answerSources blockquote {
+    margin-left: 12px;
+    padding-left: 16px;
+  }
+  .answerSources blockquote::before {
+    left: -17.7px;
+  }
+  .looseEnd {
+    margin-left: -20px;
+  }
+}

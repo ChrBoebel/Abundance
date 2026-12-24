@@ -1,0 +1,504 @@
+/* Asking */
+.deepLead {
+  max-width: 31em;
+  margin-top: 16px;
+  font-size: 19px;
+  line-height: 1.42;
+  color: var(--soft);
+}
+.deepLead + .seg {
+  margin-top: 26px;
+}
+.deepLead + form .deepBox {
+  margin-top: 28px;
+}
+.deepTerms {
+  max-width: 580px;
+  margin-top: 18px;
+  color: var(--soft);
+}
+.deepTerms b {
+  font-weight: 570;
+  color: var(--ink);
+}
+.deepTerms .textLink {
+  min-height: 44px;
+}
+.stage.deepStage {
+  height: auto;
+  min-height: max(680px, calc(100dvh - 68px - 40px));
+  max-height: none;
+}
+.stage.deepStage .ask {
+  position: relative;
+  top: 0;
+  left: 0;
+  margin-left: clamp(28px, 6.5vw, 104px);
+  padding: clamp(24px, 7vh, 72px) 0 56px;
+}
+.stage.deepStage .display {
+  font-size: clamp(48px, 5.3vw, 80px);
+}
+.askBox.deepBox {
+  display: block;
+  height: auto;
+  margin-top: 16px;
+  padding: 20px 12px 12px 24px;
+}
+.askBox.deepBox textarea {
+  display: block;
+  width: 100%;
+  height: 84px;
+  resize: none;
+  line-height: 1.35;
+}
+.askBox.deepBox > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.askBox.deepBox [data-long] {
+  font-weight: 570;
+  color: var(--deepred);
+}
+.askBox.deepBox .btn.big {
+  padding-inline: 18px;
+}
+.deepError {
+  margin-top: 14px;
+  padding: 11px 15px;
+  border-radius: 10px;
+  background: var(--tint);
+  font-weight: 550;
+  color: var(--deepred);
+}
+.askSamples.deepSamples {
+  margin-top: 26px;
+}
+.deepStations {
+  display: grid;
+  gap: 2px;
+  margin: 26px 0 0 8px;
+}
+.deepStations li {
+  position: relative;
+  padding: 5px 0 5px 30px;
+  color: var(--soft);
+}
+.deepStations li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 13px;
+  height: 13px;
+  border: 2.4px solid var(--edge);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.deepStations li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 5.3px;
+  top: 25px;
+  height: 18px;
+  width: 2.4px;
+  background: var(--edge);
+}
+.deepStations [data-state] {
+  color: var(--ink);
+}
+.deepStations [data-state]::before {
+  border-color: var(--thread);
+}
+.deepStations [data-state='done']::before,
+.deepStations [data-state='done']::after {
+  background: var(--thread);
+}
+.deepStations [data-state='now'] {
+  font-weight: 570;
+}
+.deepStations [data-state='now']::before {
+  animation: beat 1s ease-in-out infinite alternate;
+}
+.cordGap {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 9;
+  stroke-linecap: butt;
+}
+.plan circle {
+  fill: var(--thread);
+  transition: fill 0.2s;
+}
+.plan text {
+  font: 550 15px var(--ui);
+  fill: var(--soft);
+}
+.plan [data-part] {
+  transition: stroke 0.2s;
+}
+.plan [data-state='open'] {
+  stroke: var(--edge);
+}
+.plan circle[data-state='open'] {
+  fill: var(--edge);
+}
+.plan [data-state='now'] {
+  stroke-dasharray: 0.3 0.12;
+  animation: flow 0.7s linear infinite;
+}
+@keyframes flow {
+  from {
+    stroke-dashoffset: 0.42;
+  }
+}
+.deepWhich {
+  margin-top: 40px;
+}
+.deepWhich .ways {
+  margin-top: 28px;
+  padding: 0;
+}
+.deepWhich .deepPair {
+  grid-template-columns: 1fr 1fr;
+}
+.deepPair li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.deepPair [data-here] li {
+  border-color: var(--tintline);
+  color: var(--ink);
+}
+.deepWhich .ways > * {
+  display: flex;
+}
+.deepWhich .ways > * > .ic:first-child {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 16px;
+  stroke-width: 2.8;
+}
+.deepWhich [data-here] {
+  border-color: var(--tintline);
+  background: var(--tint);
+}
+.deepWhich [data-here] p {
+  color: var(--ink);
+}
+
+/* The reading path */
+.deepResult {
+  width: min(1080px, 100% - 56px);
+  margin: auto;
+  padding: 44px 0 0;
+}
+.flow {
+  position: relative;
+}
+.flow > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.flow > *:not(svg) {
+  position: relative;
+}
+.pathStop {
+  fill: var(--thread);
+}
+.pathRing {
+  fill: var(--bg);
+  stroke: var(--thread);
+  stroke-width: 2.4;
+}
+.flow > header {
+  max-width: 860px;
+  margin: 0 auto 96px;
+  text-align: center;
+}
+.flow h1 {
+  font: 580 clamp(28px, 3.6vw, 48px) / 1.1 var(--serif);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.flow h1:focus {
+  outline: 0;
+}
+.flow > header p {
+  margin-top: 12px;
+  color: var(--soft);
+}
+.deepLog {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+.deepLog li {
+  flex: 1;
+  max-width: 270px;
+  padding: 16px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.deepLog b {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 570;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+.deepLog span {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+}
+.deepJoin {
+  width: max-content;
+  margin: 70px auto 66px;
+  padding: 13px 22px;
+  border-radius: 99px;
+  background: var(--thread);
+  color: var(--on);
+  font-weight: 570;
+}
+.deepPath li {
+  width: 44.5%;
+  padding-bottom: 40px;
+  animation: settle 0.45s both;
+}
+.deepPath li:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.deepPath li:nth-child(n + 3) {
+  animation-delay: 0.24s;
+}
+.deepPath li:nth-child(even) {
+  margin-left: auto;
+}
+.deepPath li:nth-child(odd) {
+  text-align: right;
+}
+.deepPath li:nth-child(odd) .actions {
+  justify-content: flex-end;
+}
+.deepPath p {
+  padding: 0 12px;
+  color: var(--soft);
+}
+.deepPath .work {
+  padding: 6px 12px;
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  text-align: inherit;
+}
+.deepPath .work u {
+  display: inline;
+}
+.deepPath .actions {
+  margin: 12px 12px 0;
+}
+.deepAfter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 56px;
+  margin-top: 24px;
+  padding-top: 34px;
+  border-top: 1px solid var(--line);
+}
+.deepAfter h2,
+.deepTrails h2 {
+  margin-bottom: 12px;
+  font-weight: 570;
+  font-size: 19px;
+  letter-spacing: -0.028em;
+}
+.deepAfter .actions + h2 {
+  margin-top: 30px;
+}
+.deepSummary {
+  margin-bottom: 18px;
+  font-weight: 570;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.deepLimits li {
+  margin-bottom: 10px;
+  color: var(--soft);
+}
+.deepTrails {
+  margin-top: 56px;
+}
+.deepTrails ul {
+  display: grid;
+  gap: 12px;
+}
+.deepTrails li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 72px;
+}
+.deepTrails li::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 37px);
+  width: 74px;
+  top: calc(50% - 6px);
+  height: 12px;
+  background: var(--thread);
+  mask: var(--wave) center/100% 100%;
+}
+.deepTrails button {
+  padding: 15px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  text-align: left;
+  transition: border-color 0.15s;
+}
+.deepTrails button:hover {
+  border-color: var(--thread);
+}
+.deepTrails small {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+}
+.deepTrails button + button small:first-child {
+  font-weight: 570;
+  color: var(--deepred);
+}
+.deepTrails span {
+  display: block;
+  margin: 2px 0;
+  font: 580 17px/1.28 var(--serif);
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-decoration-thickness: 1.3px;
+  text-underline-offset: 3px;
+}
+.deepTrails button:hover span {
+  text-decoration-color: var(--thread);
+}
+@media (max-width: 1060px) {
+  .stage.deepStage .ask {
+    width: min(560px, 60vw);
+  }
+  .stage.deepStage .plan text {
+    font-size: 13px;
+  }
+}
+@media (max-width: 859px) {
+  .stage.deepStage {
+    min-height: 0;
+  }
+  .stage.deepStage .ask {
+    width: auto;
+    margin: 0 24px 0 20px;
+    padding: 18px 0 40px;
+  }
+  .stage.deepStage .display {
+    font-size: clamp(38px, 11.4vw, 46px);
+  }
+  .askBox.deepBox {
+    margin-top: 12px;
+    padding: 16px 10px 10px 18px;
+  }
+  .askBox.deepBox textarea {
+    height: 96px;
+    font-size: 18px;
+  }
+  .askBox.deepBox .btn.big {
+    width: auto;
+    padding: 6px 14px 6px 16px;
+    font-size: 15.5px;
+  }
+  .deepLead {
+    font-size: 17px;
+  }
+  .deepLead + .seg {
+    display: flex;
+    margin-top: 18px;
+  }
+  .deepLead + .seg a {
+    flex: 1;
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 14.5px;
+  }
+  .deepWhich .deepPair {
+    grid-template-columns: 1fr;
+  }
+  .deepPair li {
+    align-content: center;
+    padding: 8px 0;
+  }
+  .deepResult {
+    width: calc(100% - 40px);
+    padding-top: 22px;
+  }
+  .flow > header {
+    margin-bottom: 46px;
+    text-align: left;
+  }
+  .deepLog {
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 36px;
+  }
+  .deepLog li {
+    max-width: none;
+  }
+  .deepJoin {
+    margin: 24px 0 30px;
+  }
+  .deepPath li:nth-child(n) {
+    width: auto;
+    margin: 0;
+    padding: 0 0 26px 26px;
+    text-align: left;
+  }
+  .deepPath li:nth-child(n) .actions {
+    justify-content: flex-start;
+  }
+  .deepPath .work {
+    font-size: 20px;
+  }
+  .deepAfter {
+    grid-template-columns: 1fr;
+  }
+  .deepTrails li {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+  .deepTrails li::before {
+    left: 24px;
+    top: calc(50% - 6px);
+    width: 34px;
+    rotate: 90deg;
+  }
+}
+
+/* Moves without fading, so titles are readable from the first moment. */
+@keyframes settle {
+  from {
+    translate: 0 12px;
+  }
+}

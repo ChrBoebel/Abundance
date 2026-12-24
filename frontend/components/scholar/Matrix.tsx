@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Download, GitCompare, ScanSearch } from 'lucide-react'
 import { download, paperKey, type Paper } from '@/lib/scholar'
 import { blankNote, compareNotes, matrixCsv, readNote, stances, type Note } from '@/lib/matrix'
+import Icon from '../Icon'
 import './Matrix.css'
 
 const storageKey = (id: string) => 'abundance.matrix.v1.' + id
@@ -23,7 +23,7 @@ function loadNotes(papers: Paper[]) {
 function RowLinks({ numbers }: { numbers: number[] }) {
   return numbers.map((n) => (
     <a key={n} href={'#matrix-row-' + n} aria-label={'Zu Publikation ' + n}>
-      #{n}
+      {n}
     </a>
   ))
 }
@@ -58,27 +58,31 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
 
   return (
     <section className="mx" aria-labelledby="matrix-title">
-      <button className="sText" onClick={back}>
-        <ArrowLeft size={16} />
-        Bibliothek
-      </button>
-      <div className="sHeading">
+      <header className="pageHead">
         <h1 id="matrix-title">Evidenzmatrix</h1>
-        {!!papers.length && (
-          <button className="sPrimary" onClick={() => download(matrixCsv(rows), 'evidenzmatrix.csv')}>
-            <Download size={16} />
-            CSV exportieren
+        <p>
+          {papers.length
+            ? 'Vergleiche die Studien anhand deiner eigenen Notizen. Verwende für dieselbe These und Messgröße jeweils den gleichen Wortlaut.'
+            : 'Speichere zuerst Publikationen in deiner Bibliothek. Danach kannst du ihre Befunde hier nebeneinander festhalten.'}
+        </p>
+        <div className="actions">
+          {papers.length > 0 && (
+            <button
+              className="btn primary"
+              onClick={() => download(matrixCsv(rows), 'evidenzmatrix.csv')}
+            >
+              <Icon name="file" />
+              CSV exportieren
+            </button>
+          )}
+          <button className="btn" onClick={back}>
+            <Icon name="back" />
+            Zur Bibliothek
           </button>
-        )}
-      </div>
-      {!papers.length ? (
-        <p className="sEmpty">Speichere zuerst Publikationen in deiner Bibliothek.</p>
-      ) : (
+        </div>
+      </header>
+      {papers.length > 0 && (
         <>
-          <p className="mxIntro">
-            Vergleiche die Studien anhand deiner eigenen Notizen. Verwende für dieselbe These und Messgröße
-            jeweils den gleichen Wortlaut.
-          </p>
           {initial.failed && (
             <p role="alert">Einige Notizen ließen sich nicht laden. Prüfe leere Zeilen vor dem Bearbeiten.</p>
           )}
@@ -94,7 +98,6 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
           <div className="mxChecks">
             <section>
               <h2>
-                <GitCompare size={18} />
                 Mögliche Widersprüche <span>{conflicts.length}</span>
               </h2>
               {conflicts.length ? (
@@ -103,9 +106,9 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
                   <ul>
                     {conflicts.map((group) => (
                       <li key={JSON.stringify([group.claim, group.measure])}>
-                        <strong>{group.claim}</strong> · {group.measure}
+                        <strong>{group.claim}</strong>, {group.measure}
                         <br />
-                        Dafür <RowLinks numbers={group.supports} /> · Dagegen{' '}
+                        Dafür <RowLinks numbers={group.supports} /> Dagegen{' '}
                         <RowLinks numbers={group.opposes} />
                       </li>
                     ))}
@@ -120,7 +123,6 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
             </section>
             <section>
               <h2>
-                <ScanSearch size={18} />
                 Mögliche Forschungslücken <span>{gaps.length}</span>
               </h2>
               {gaps.length ? (
@@ -163,10 +165,10 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
                 >
                   <div className="mxPaper">
                     <small>
-                      #{n} · {paper.year || 'o. J.'}
+                      <b>{n}</b> {paper.year || 'o. J.'}
                     </small>
                     <a href={paper.url} target="_blank" rel="noreferrer">
-                      {paper.title} <ArrowUpRight size={14} />
+                      {paper.title}
                     </a>
                     <small>
                       {paper.authors.slice(0, 2).join(', ')}

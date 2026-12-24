@@ -3,6 +3,19 @@
 import { createHmac } from 'node:crypto'
 import type { NextRequest } from 'next/server'
 
+/** WebKit upgrades loopback subresources too. Only an explicit local
+ * development origin can opt out, never a request or forwarding header. */
+export function isHttpLoopback(origin?: string): boolean {
+  if (!origin) return false
+  try {
+    const url = new URL(origin)
+    return url.origin === origin && url.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 export function isSameOriginRequest(request: NextRequest): boolean {
   if (request.headers.get('sec-fetch-site') === 'cross-site') return false
   const origin = request.headers.get('origin')

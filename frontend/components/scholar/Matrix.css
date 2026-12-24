@@ -1,234 +1,197 @@
 .mx {
-  color: var(--sInk);
   overflow-wrap: anywhere;
 }
-.mx .sHeading {
-  margin: 18px 0 10px;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-.mx .mxIntro {
-  max-width: 72ch;
-  font-size: 15px;
-  line-height: 1.6;
-}
-.mx .mxLocal,
+.mxLocal,
 .mx [role='alert'] {
-  margin-top: 6px;
-  color: var(--sMuted);
-  font-size: 13px;
+  color: var(--soft);
 }
 .mx [role='alert'] {
-  font-weight: 600;
-  color: var(--sInk);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--tint);
+  font-weight: 550;
+  color: var(--deepred);
 }
-.mx .mxChecks {
+.mxChecks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--sLine);
-  border-radius: 14px;
-  background: var(--sSoft);
-  margin: 24px 0 32px;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 20px 0 40px;
 }
-.mx .mxChecks section {
+.mxChecks section {
   padding: 20px 24px;
-}
-.mx .mxChecks section + section {
-  border-left: 1px solid var(--sLine);
-}
-.mx .mxChecks h2 {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  margin: 0;
-}
-.mx .mxChecks h2 svg {
-  color: var(--sBlue);
-  flex-shrink: 0;
-}
-.mx .mxChecks h2 span {
-  margin-left: auto;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  font-size: 13px;
+}
+.mxChecks h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 570;
+  font-size: 18px;
+  letter-spacing: -0.024em;
+}
+.mxChecks h2 span {
+  color: var(--deepred);
   font-variant-numeric: tabular-nums;
-  background: var(--sBg);
-  padding: 3px 9px;
 }
-.mx .mxChecks p,
-.mx .mxChecks ul {
-  margin: 8px 0 0;
-  color: var(--sMuted);
-  font-size: 13px;
-  line-height: 1.6;
+.mxChecks p {
+  margin-top: 6px;
+  color: var(--soft);
 }
-.mx .mxChecks ul {
-  list-style: none;
-  padding: 0;
+.mxChecks ul {
   max-height: 225px;
+  margin-top: 8px;
   overflow: auto;
-  color: var(--sInk);
 }
-.mx .mxChecks li {
+.mxChecks li {
+  padding: 8px 0;
   white-space: pre-line;
-  padding: 5px 0;
 }
-.mx .mxChecks li + li {
-  border-top: 1px solid var(--sLine);
+.mxChecks li + li {
+  border-top: 1px solid var(--line);
 }
-.mx .mxChecks a {
-  color: var(--sBlue);
-  font-weight: 600;
+.mxChecks a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
   margin-right: 6px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--thread);
+  color: var(--on);
+  font-size: 13.5px;
+  font-weight: 600;
 }
-.mx .mxHead,
-.mx .mxRow {
+.mxChecks a:hover {
+  background: var(--deepred);
+}
+.mxHead,
+.mxRow {
   display: grid;
   grid-template-columns: 1.15fr 1fr 0.95fr 1.25fr 1fr;
-  gap: 14px;
-  padding: 16px 10px;
-  border-bottom: 1px solid var(--sLine);
-  align-items: start;
+  gap: 16px;
 }
-.mx .mxHead {
-  padding-block: 0 12px;
-  color: var(--sMuted);
+.mxHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+  background: var(--bg);
+  font-weight: 570;
+}
+.mxRow {
+  position: relative;
+  align-items: start;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 60px;
+}
+.mxRow[data-conflict='true']::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 20px;
+  bottom: 20px;
+  width: 2.6px;
+  border-radius: 2px;
+  background: var(--thread);
+}
+.mxPaper small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.mxPaper small:first-child {
+  margin: 0 0 6px;
+}
+.mxPaper small b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  border: 1.8px solid var(--thread);
+  border-radius: 50%;
   font-size: 13px;
   font-weight: 600;
+  color: var(--ink);
 }
-.mx .mxRow {
-  scroll-margin-top: 88px;
+.mxPaper a {
+  font: 580 16.5px/1.28 var(--serif);
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-decoration-thickness: 1.3px;
+  text-underline-offset: 3px;
 }
-.mx .mxRow:target {
-  background: var(--sSoft);
+.mxPaper a:hover {
+  text-decoration-color: var(--thread);
 }
-.mx .mxRow > * {
-  min-width: 0;
-}
-.mx .mxRow > div {
+.mxRow > div:not(.mxPaper) {
   display: grid;
   gap: 8px;
-  grid-template-columns: minmax(0, 1fr);
 }
-.mx .mxPaper a {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
+.mxRow label {
+  position: relative;
 }
-.mx .mxPaper a:hover {
-  color: var(--sBlue);
-  text-decoration: underline;
-}
-.mx .mxPaper svg {
-  display: inline;
-  vertical-align: text-bottom;
-  color: var(--sBlue);
-}
-.mx .mxPaper small {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--sMuted);
-}
-.mx .mxRow label {
-  display: block;
-  min-width: 0;
-}
-.mx .mxRow label > span {
+.mxRow label > span {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
 }
-.mx .mxRow :is(input, textarea, select) {
+.mxRow :is(input, textarea, select) {
   display: block;
   width: 100%;
-  min-width: 0;
-  border: 1px solid var(--sLine);
-  border-radius: 8px;
-  background: var(--sBg);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-  padding: 9px;
-}
-.mx .mxRow :is(input, textarea)::placeholder {
-  color: var(--sMuted);
-  opacity: 1;
-}
-.mx .mxRow textarea {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--bg);
   resize: vertical;
-  min-height: 60px;
-  field-sizing: content;
 }
-.mx .mxRow > label textarea {
-  min-height: 108px;
+.mxRow :is(input, textarea, select):hover {
+  border-color: var(--soft);
 }
-.mx .mxRow :is(input, textarea, select):focus {
-  outline: 2px solid var(--sBlue);
-  outline-offset: 1px;
+.mxRow > label textarea {
+  min-height: 92px;
 }
-.mx .mxRow[data-conflict='true'] {
-  box-shadow: inset 3px 0 var(--sBlue);
+.mxFlag {
+  font-weight: 570;
+  color: var(--deepred);
 }
-.mx .mxFlag {
-  color: var(--sBlue);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-@media (max-width: 1000px) {
-  .mx .mxHead {
+@media (max-width: 1060px) {
+  .mxHead {
     display: none;
   }
-  .mx .mxRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 20px;
-    padding: 22px 10px;
+  .mxRow {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
   }
-  .mx .mxPaper {
+  .mxPaper {
     grid-column: 1/-1;
   }
-  .mx .mxPaper a {
-    font-size: 16px;
-  }
-  .mx .mxRow label > span {
-    display: block;
-    margin-bottom: 5px;
+  .mxRow label > span {
     position: static;
-    clip-path: none;
+    display: block;
     width: auto;
     height: auto;
-    color: var(--sMuted);
-    font-size: 13px;
-    font-weight: 500;
+    clip-path: none;
+    margin-bottom: 4px;
+    font-size: 14px;
+    color: var(--soft);
   }
 }
-@media (max-width: 700px) {
-  .mx .mxChecks,
-  .mx .mxRow {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 640px) {
+  .mxChecks,
+  .mxRow {
+    grid-template-columns: 1fr;
   }
-  .mx .mxChecks section {
-    padding: 16px;
-  }
-  .mx .mxChecks section + section {
-    border-left: 0;
-    border-top: 1px solid var(--sLine);
-  }
-  .mx .mxRow :is(input, textarea, select) {
-    font-size: 16px;
-  }
-  .mx .mxRow > label textarea {
-    min-height: 72px;
-  }
-  .mx .mxChecks {
-    margin-bottom: 8px;
+  .mxRow[data-conflict='true']::before {
+    left: -12px;
   }
 }

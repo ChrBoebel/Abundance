@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
+import { checkJointRuns } from './joint-smoke.mjs'
 
 const host = '127.0.0.1'
 const root = await mkdtemp(join(tmpdir(), 'abundance-workspace-'))
@@ -58,11 +59,12 @@ function frame(type, data, stage = 'synthesis') {
 }
 
 // Hold the stream open until the browser has actually rendered the search step.
-let stream
-let readiness
+// joint-smoke.mjs drives the stream itself and supplies its own runs and share.
+const service = { stream: undefined, readiness: undefined, runs: undefined, shared: undefined }
 const backend = createServer((request, response) => {
   const path = request.url.split('?')[0]
-  if (path === '/ready') return response.end(JSON.stringify({ status: 'ready', corpus_path: '/private/corpus', ...readiness }))
+  if (path === '/ready') return response.end(JSON.stringify({ status: 'ready', corpus_path: '/private/corpus', ...service.readiness }))
+  if (service.shared && path.startsWith('/api/v1/shared/')) return response.end(JSON.stringify(service.shared))
   if (path === '/api/v1/shared/' + token) {
     // Simulate accidental fields from an upstream rollout. Only the
     // public report, selected metrics and creation date may cross the BFF.
@@ -72,6 +74,7 @@ const backend = createServer((request, response) => {
     }))
   }
   if (path === '/api/v1/research-runs') {
+    if (service.runs) return response.end(JSON.stringify({ items: service.runs }))
     const prior = {
       id: 'previous',
       status: 'completed',
@@ -83,13 +86,14 @@ const backend = createServer((request, response) => {
       id:'current', status:'completed', inquiry: { question }, model: 'deepseek', report, metrics, evaluation,
       claim_checks, created_at: report.completed_at,
     }
-    return response.end(JSON.stringify({ items: stream?.writableEnded ? [current,prior] : [prior] }))
+    return response.end(JSON.stringify({ items: service.stream?.writableEnded ? [current,prior] : [prior] }))
   }
   if (path === '/api/v1/research-runs/stream') {
     request.resume()
-    stream = response
+    service.stream = response
     response.writeHead(200, { 'Content-Type': 'text/event-stream' })
-    response.write(frame('run.accepted', { run_id: 'current' }, 'inquiry'))
+    response.write(frame('run.accepted', { run_id: service.runs ? 'joint-' + Date.now() : 'current' }, 'inquiry'))
+    if (service.runs) return
     response.write(frame('evidence.search.started', { unit_id: '1', query: 'Stadtklima' }, 'evidence'))
     return
   }
@@ -120,10 +124,18 @@ async function prepare() {
 }
 
 async function checkWorkspace(browser, baseURL, width) {
-  stream = undefined
-  readiness = width < 1024
-    ? { retrieval_mode: 'local', corpus_kind: 'sample' }
-    : { retrieval_mode: 'hybrid', corpus_kind: 'configured' }
+  service.stream = undefined
+  service.readiness = width < 1024
+    ? { retrieval_mode: 'local', corpus_kind: 'sample', rag_embeddings: 'local' }
+    : { retrieval_mode: 'hybrid', corpus_kind: 'configured', rag_embeddings: 'openrouter' }
+  // The mobile run falls back to word search although local vectors are configured.
+  metrics.manifest.artifacts = [{
+    name: 'local-corpus-vectors',
+    version: width < 1024 ? 'lexical-only' : 'openrouter-intfloat-multilingual-e5-large-1024-7cd55dea-v1',
+  }]
+  metrics.embedding_usage = width < 1024 ? undefined : {
+    input_tokens: 30, output_tokens: 0, total_tokens: 30, model_calls: 1, priced_calls: 1, cost_usd: 0.00000123,
+  }
   const mobile = width < 1024
   const context = await browser.newContext({
     baseURL, viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
@@ -145,32 +157,39 @@ async function checkWorkspace(browser, baseURL, width) {
     await expect(field).toHaveValue(draft, { timeout: 30000 })
     await expect(page).toHaveURL(baseURL + '/workspace')
   }
-  const history = page.getByRole('complementary', { name: 'Rechercheverlauf und Einstellungen' })
+  const history = page.getByRole('complementary', { name: 'DeepSearch-Verlauf und Einstellungen' })
   const showHistory = async () => {
     if (mobile) await button('Verlauf öffnen').click()
     await expect(history).toBeVisible()
   }
 
   await Promise.all([page.waitForResponse('**/api/scholar?stats=1'), page.goto('/')])
-  await button('KI-Recherche').click()
-  await field.fill(question)
-  await button('Zum Arbeitsbereich').click()
+  await page.getByRole('textbox', { name: 'Literatur suchen' }).fill(question)
+  await page.getByRole('link', { name: 'Mit DeepSearch prüfen' }).click()
+  await expect(field).toHaveValue(question, { timeout: 30000 })
+  await expect(page).toHaveURL(baseURL + '/deepsearch')
+  await expect(page.getByRole('button', { name: /^Im (Katalog|Web)/ })).toHaveCount(0)
+  assert.equal(submissions, 0)
+  await button('DeepSearch vorbereiten').click()
   await openDraft(question)
   const start = page.locator('.startResearch')
   await expect(start).toContainText(mobile
     ? 'in einer kuratierten Auswahl von Studiennotizen (RAG). Die Websuche ist aus.'
-    : 'in einem eigenen Belegbestand (RAG) und mit Tavily im Web.')
+    : 'durchsucht den Katalog, sucht Textstellen in einem eigenen Belegbestand (RAG) und öffnet mit Tavily Quellen im Web.')
+  await expect(start).toContainText(mobile
+    ? 'nutzt lokale Vektoren, falls vorhanden, sonst die Wortsuche.'
+    : 'Für die Vektorsuche in den Studiennotizen ist OpenRouter eingerichtet.')
   await expect(start).toContainText('kostenpflichtige KI-Modelle über OpenRouter')
   assert.doesNotMatch(await (await page.request.get('/api/health')).text(), /corpus_path|private/)
   assert.equal(submissions, 0)
 
   const [submitted] = await Promise.all([
     page.waitForResponse('**/api/research-runs/stream'),
-    button('Recherchieren').click(),
+    button('DeepSearch starten').click(),
   ])
   assert.match(submitted.headers()['cache-control'], /private, no-store/)
-  await expect(page.getByText('Quellen sammeln')).toBeVisible({ timeout: 30000 })
-  stream.end(frame('report.completed', { report, content: report.markdown, evaluation, claim_checks }) +
+  await expect(page.getByRole('heading', { name: 'Quellen suchen' })).toBeVisible({ timeout: 30000 })
+  service.stream.end(frame('report.completed', { report, content: report.markdown, evaluation, claim_checks }) +
     frame('run.metrics', { metrics }) + frame('run.completed', {}))
   const heading = page.getByRole('heading', { name: report.title, exact: true })
   await expect(heading).toBeVisible()
@@ -179,18 +198,24 @@ async function checkWorkspace(browser, baseURL, width) {
   await protocol.click()
   await expect(page.getByRole('list', { name: 'Zeitlicher Ablauf' })).toContainText('Aussagenprüfung')
   await expect(page.locator('.runOutcome')).toContainText('1 ungeprüft oder nicht prüfbar')
-  await expect(page.locator('.runFoot')).toContainText('Preise für 2 von 3 Aufrufen')
+  const foot = page.locator('.runFoot')
+  await expect(foot).toContainText('Preise für 2 von 3 Aufrufen')
+  await expect(foot).toContainText(mobile
+    ? 'Lokale Belegsuche · nur Wortsuche'
+    : 'Lokale Belegsuche · mit Vektoren über OpenRouter')
+  if (mobile) await expect(foot).not.toContainText('davon')
+  else await expect(foot).toContainText('davon OpenRouter-Embeddings · 0,00000123 USD')
   const checks = page.getByRole('region', {name:'Prüfung je Quelle'})
-  await expect(checks).toContainText('Stützt die Aussage')
-  await expect(checks).toContainText('Ungeprüft')
+  await expect(checks).toContainText('Durch die Quelle gestützt')
+  await expect(checks).toContainText('Ohne Prüfergebnis')
   await expect(checks.getByRole('link').first()).toHaveAttribute('href','https://example.test/parks')
-  assert.doesNotMatch(await page.evaluate(() => localStorage.getItem('abundance_history') || ''), /claimChecks|claim_checks|has_exact_quote/)
+  assert.doesNotMatch(await page.evaluate(() => localStorage.getItem('abundance_history') || ''), /claimChecks|claim_checks|has_exact_quote|artifacts|lexical-only|e5-large/)
   const downloading = page.waitForEvent('download')
   await button('Markdown').click()
   const file = await downloading
   const markdown = await readFile(await file.path(), 'utf8')
   assert.match(markdown, /Schatten im Stadtpark/)
-  assert.doesNotMatch(markdown, /Prüfung je Quelle|has_exact_quote|Stützt die Aussage|Ungeprüft/)
+  assert.doesNotMatch(markdown, /Prüfung je Quelle|has_exact_quote|Durch die Quelle gestützt|Ohne Prüfergebnis/)
   await page.emulateMedia({media:'print'})
   await expect(checks).toBeHidden()
   await page.emulateMedia({media:'screen'})
@@ -207,10 +232,10 @@ async function checkWorkspace(browser, baseURL, width) {
   await expect(page.getByRole('dialog')).toContainText('1 von 2 Aussagen geprüft')
   await button('Vergleich schließen').click()
   await expect(button('Synthesen vergleichen')).toBeFocused()
-  await history.getByRole('button', { name: 'Neue Recherche' }).click()
+  await history.getByRole('button', { name: 'Neue DeepSearch' }).click()
   await field.fill('Entwurf')
   await showHistory()
-  await history.getByRole('button', { name: 'Neue Recherche' }).click()
+  await history.getByRole('button', { name: 'Neue DeepSearch' }).click()
   await expect(field).toHaveValue('')
 
   const [stored] = await Promise.all([page.waitForResponse('**/api/research-runs'), page.reload()])
@@ -220,7 +245,7 @@ async function checkWorkspace(browser, baseURL, width) {
   await expect(heading).toBeVisible()
   await expect(protocol).toContainText('1 von 2 Aussagen geprüft')
   await protocol.click()
-  await expect(checks).toContainText('Ungeprüft')
+  await expect(checks).toContainText('Ohne Prüfergebnis')
   await protocol.click()
   await button('Abmelden').click()
   await page.waitForURL(baseURL + '/')
@@ -231,12 +256,12 @@ async function checkWorkspace(browser, baseURL, width) {
   const publicBody = await shared.json()
   assert.equal(publicBody.report.title, report.title)
   assert.equal(publicBody.evaluation.total_claims, 2)
-  assert.doesNotMatch(JSON.stringify(publicBody), /has_exact_quote|claim_checks|model_calls|manifest/)
+  assert.doesNotMatch(JSON.stringify(publicBody), /has_exact_quote|claim_checks|model_calls|manifest|embedding_usage|corpus_search/)
 
   await page.goto('/?q=10.1038%2Fnature14539')
   await button(/^Deep learning$/).click()
-  const dialog = page.getByRole('dialog', { name: 'Publikation' })
-  const link = dialog.getByRole('link', { name: 'Recherche zur Publikation vorbereiten' })
+  const dialog = page.getByLabel('Publikation', { exact: true })
+  const link = dialog.getByRole('link', { name: 'DeepSearch zur Publikation vorbereiten' })
   await expect(link).toHaveAttribute('href', /^\/workspace#[^#?]+$/)
   const draft = decodeURIComponent((await link.getAttribute('href')).split('#')[1])
   assert.match(draft, /Deep learning.*2015.*10\.1038\/nature14539/)
@@ -284,7 +309,10 @@ try {
     channel: 'chrome', env,
     args: ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   })
-  for (const width of [1440, 390]) await checkWorkspace(browser, baseURL, width)
+  for (const width of [1440, 390]) {
+    await checkWorkspace(browser, baseURL, width)
+    await checkJointRuns({ browser, baseURL, width, password, service, frame })
+  }
 } catch (error) {
   console.error(error.message.replaceAll(password, '[redacted]'))
   process.exitCode = 1

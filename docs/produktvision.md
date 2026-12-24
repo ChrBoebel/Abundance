@@ -2,15 +2,16 @@
 
 Eine Doktorandin möchte wissen, wie sich große Sprachmodelle auf Beschäftigung auswirken. Sie kennt die englischen Fachbegriffe noch nicht. Sie braucht einen Einstieg, eine Möglichkeit, Referenzen weiterzuverfolgen, und Platz für eigene Urteile über Studiendesign und Ergebnisse.
 
-Abundance führt von einer deutsch formulierten Frage zu Originalarbeiten, einer persönlichen Bibliothek und einer vergleichbaren Übersicht der Befunde. Die [Gestaltung](design.md) orientiert sich an wissenschaftlichen Publikationen und modernen Suchwerkzeugen. Die große Landschaft tritt zurück, sobald jemand mit den Ergebnissen arbeitet.
+Abundance führt von einer deutsch formulierten Frage zu Originalarbeiten, einer persönlichen Bibliothek und einer vergleichbaren Übersicht der Befunde. Die [Gestaltung](design.md) orientiert sich an wissenschaftlichen Publikationen und modernen Suchwerkzeugen. Beim Tippen entwirrt sich der rote Faden. In der Trefferliste zeigt er echte Zitationen und führt zum ausgewählten Werk.
 
 ## Kurze Produktvorführung
 
 1. **Eine Forschungsfrage stellen.** Bei aktiviertem lokalem E5 „Welche Auswirkungen könnten große Sprachmodelle auf den Arbeitsmarkt haben?“ eingeben. Ohne das Modell zeigt „Suchvergleich“ unten auf der Seite den gespeicherten Vergleich derselben Frage, Nummer 11. Die Treffer enthalten englischsprachige Arbeiten.
-2. **Die Herkunft verfolgen.** „Deep Learning“ wählen. Den Nature-Artikel öffnen und einem der nummerierten Verweise folgen. Die Zahl der lokalen Verknüpfungen kann deutlich kleiner sein als die globale Zitationszahl.
+2. **Die Herkunft verfolgen.** „Deep Learning“ wählen. Den Nature-Artikel öffnen und einer Verbindung unter „Zitiert“ oder „Zitiert von“ folgen. Die Zahl der lokalen Verknüpfungen kann deutlich kleiner sein als die globale Zitationszahl.
 3. **Zwei Arbeiten vergleichen.** Beide speichern und über „Bibliothek“ die Evidenzmatrix öffnen. Für dieselbe These und Messgröße entgegengesetzte Befunde eintragen. Das Werkzeug markiert den Prüfbedarf. Ein Unterschied zwischen zwei Methoden kann die Abweichung erklären.
 4. **Eine Aussage kontrollieren.** Unter „Beispielanalysen“ die Studie zur Bearbeitungszeit öffnen. Dem Gegenbeleg folgen und unter „Methodik“ die echte KI-Auswertung prüfen. Beim [Abgleich von vier KI-Aussagen mit den Originalstudien](live-audit.md) lässt sich selbst nachrechnen, was die Prozentangaben bedeuten.
-5. **Weiterarbeiten.** Literatur als RIS oder BibTeX, Notizen als CSV und einen Bericht als Markdown oder PDF exportieren. Die [zweiseitige Beispielanalyse](../assets/abundance-report.pdf) eignet sich auch als lokale Testdatei für die PDF-Suche.
+5. **Eine Frage vertiefen.** Der [Lesepfad](lesepfad.md) sucht kostenlos nach passenden Arbeiten und ihren Verbindungen. [DeepSearch](orchestration.md) kombiniert Katalog, Textstellen und Web zu einem Bericht. Die öffentliche Demo zeigt Aufzeichnungen. Wer den privaten Arbeitsbereich einrichtet, kann dort nach Prüfung der Frage einen kostenpflichtigen Lauf starten.
+6. **Weiterarbeiten.** Literatur als RIS oder BibTeX, Notizen als CSV und einen Bericht als Markdown oder PDF exportieren. Die [zweiseitige Beispielanalyse](../assets/abundance-report.pdf) eignet sich auch als lokale Testdatei für die PDF-Suche.
 
 ## Was die Arbeitsprobe belegt
 
@@ -30,7 +31,7 @@ Die Auswahl umfasst drei Stellenanzeigen und vier Projektangebote, recherchiert 
 
 | Frage | Heutiger Stand |
 | --- | --- |
-| Wie aufwendig ist eine erste Prüfung? | Die öffentliche Vorschau läuft ohne Konto und bezahlten Dienst. Das Frontend enthält 1.008 Publikationen, der lokale Suchserver 26.000 mit 203.944 Zitationsverbindungen. Der große Index lässt sich separat aufbauen. |
+| Wie aufwendig ist eine erste Prüfung? | Die öffentliche Vorschau läuft ohne Konto und bezahlten Dienst. Das Frontend enthält 1.008 Publikationen, der lokale Suchserver 26.000 mit 203.944 Zitationsverbindungen. Für den [Atlas](atlas.md) wurden 6.808.154 Werke mit 16.840.305 Zitationsverbindungen aufbereitet. Er lässt sich separat aufbauen. |
 | Wo bleiben vertrauliche Inhalte? | Bibliothek, eigene Notizen und PDF-Inhalte bleiben im Browser. Suchanfragen erreichen den eigenen Server. Die externe Suche nutzt Crossref. Eine abgeschickte private Recherche nutzt OpenRouter und Tavily. |
 | Was passiert bei einem Ausfall? | Die Oberfläche kennzeichnet die kleine Auswahl. Ein unvollständiger Prüflauf erscheint mit seiner Abdeckung. Bei fehlenden belastbaren Quellen lässt die Zusammenfassung die Frage offen. |
 | Was fehlt für den Einsatz in mehreren Teams? | Der private Bereich verwendet ein gemeinsames Passwort und einen gemeinsamen Verlauf. Vor einem Mehrmandantenbetrieb braucht es getrennte Benutzer, Zugriffsrechte, Löschregeln und Betriebskontrollen. |

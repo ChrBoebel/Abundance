@@ -10,14 +10,43 @@ export interface ResearchMessageRecord {
   metrics?: RunMetrics
 }
 
-export type ResearchStage = 'inquiry' | 'planning' | 'evidence' | 'review' | 'synthesis'
+/** In order. A run may return once from review to evidence. Older runs end with synthesis. */
+export const RESEARCH_STAGES = [
+  'inquiry',
+  'planning',
+  'evidence',
+  'review',
+  'synthesis',
+  'verification',
+  'report',
+] as const
+export type ResearchStage = (typeof RESEARCH_STAGES)[number]
 export type ResearchMode = 'quick' | 'balanced' | 'thorough'
+
+/** Search track that found a work. The cited text may come from another track. */
+export const ORIGINS = ['catalog', 'passages', 'web'] as const
+export type Origin = (typeof ORIGINS)[number]
+
+/** What one track contributed to a finished run. Counts never include research text. */
+export interface ReportTrack {
+  origin: Origin
+  status: 'ok' | 'empty' | 'unavailable'
+  query_count: number
+  hit_count: number
+  opened_count: number
+  /** Works that any published claim or objection cites. Missing means unknown. */
+  cited_count?: number
+  /** The part of them that a confirmed claim or objection relies on. */
+  used_count: number
+}
 
 export interface SearchUnit {
   id: string
   query: string
   challenge: boolean
   failed?: boolean
+  origin?: Origin
+  round?: number
 }
 
 /** Location in the retrieval corpus. Offsets do not refer to the original publication. */
@@ -38,6 +67,14 @@ export interface Source {
   is_primary?: boolean
   published_at?: string | null
   passage?: EvidencePassage
+  /** First finder first. Missing in runs before the joint search. */
+  origins?: Origin[]
+  /** A claim or objection links to it, whatever its verdict. */
+  cited?: boolean
+  /** A confirmed claim or objection relies on it. */
+  used?: boolean
+  /** It reports on the work of others. Missing means unknown. */
+  secondary?: boolean
 }
 
 export interface DiscoveredEvidence {
@@ -49,6 +86,13 @@ export interface DiscoveredEvidence {
   is_primary: boolean
   published_at?: string | null
   passage?: EvidencePassage
+  origins?: Origin[]
+  /** A claim or objection links to it, whatever its verdict. */
+  cited?: boolean
+  /** A confirmed claim or objection relies on it. */
+  used?: boolean
+  /** It reports on the work of others. Missing means unknown. */
+  secondary?: boolean
 }
 
 export interface ResearchEventData {
@@ -56,6 +100,13 @@ export interface ResearchEventData {
   query?: string
   unit_id?: string
   relation?: Source['relation']
+  origin?: Origin
+  round?: number
+  hit_count?: number
+  lead_count?: number
+  opened_count?: number
+  gap_count?: number
+  follow_up_count?: number
   evidence?: DiscoveredEvidence
   content?: string
   code?: string
@@ -80,10 +131,16 @@ export interface ResearchEvent {
     | 'plan.created'
     | 'evidence.collection.started'
     | 'evidence.search.started'
-    | 'evidence.discovered'
+    | 'evidence.search.completed'
     | 'evidence.search.failed'
+    | 'evidence.opening.completed'
+    | 'evidence.discovered'
     | 'evidence.review.started'
+    | 'review.completed'
     | 'synthesis.started'
+    | 'claim.verification.started'
+    | 'claim.verification.completed'
+    | 'report.writing.started'
     | 'report.completed'
   stage?: ResearchStage
   message?: string
@@ -111,11 +168,19 @@ export interface ResearchArchiveEntry {
 
 export type Confidence = 'low' | 'medium' | 'high'
 
+/** Objections that failed their check are never published. */
+export type CounterVerdict = Extract<ClaimVerdict, 'supports' | 'not_checked'>
+
 export interface CounterEvidence {
   summary: string
   evidence_ids: string[]
   impact: Confidence
+  /** Missing in reports from before objections carried a verdict. */
+  verdict?: CounterVerdict
 }
+
+/** `not_checked` marks a technical failure and is never a judgement about the claim. */
+export type ClaimVerdict = 'supports' | 'contradicts' | 'insufficient' | 'unverifiable' | 'not_checked'
 
 export interface PublicClaim {
   id: string
@@ -124,6 +189,8 @@ export interface PublicClaim {
   counter_evidence: CounterEvidence[]
   confidence: Confidence
   uncertainty_notes: string[]
+  /** Missing if the run did not verify claims or predates published verdicts. */
+  verdict?: ClaimVerdict
 }
 
 export interface OpenQuestion {
@@ -140,6 +207,7 @@ export interface PublicResearchReport {
   claims: PublicClaim[]
   evidence: DiscoveredEvidence[]
   open_questions: OpenQuestion[]
+  tracks?: ReportTrack[]
   markdown: string
   completed_at: string
 }
@@ -182,10 +250,26 @@ export interface ClaimVerification {
   contradicted_claim_count: number
   insufficient_claim_count: number
   unverifiable_claim_count: number
+  /** Part of unverifiable_claim_count for which no verifier answered. */
+  not_checked_claim_count?: number
 }
 
+export type OperationName =
+  | 'plan.create'
+  | 'evidence.search'
+  | 'evidence.open'
+  | 'evidence.read'
+  | 'evidence.gaps'
+  | 'claims.compose'
+  | 'claim.verify'
+  | 'claims.repair'
+  | 'report.write'
+  // Only in runs before the joint search.
+  | 'evidence.assess'
+  | 'report.synthesize'
+
 export interface RunOperation {
-  operation: 'plan.create' | 'evidence.search' | 'evidence.assess' | 'report.synthesize' | 'claim.verify'
+  operation: OperationName
   start_ms: number
   duration_ms: number
   outcome: 'succeeded' | 'failed'
@@ -200,6 +284,21 @@ export interface ModelUsage {
   cost_usd?: number | null
 }
 
+/** Web provider usage. The credits are incomplete if calls did not report them. */
+export interface WebUsage {
+  search_calls: number
+  extract_calls: number
+  fallback_searches: number
+  failed_calls: number
+  urls_requested: number
+  urls_extracted: number
+  credits: number
+  unreported_calls: number
+}
+
+/** Search recorded for the evidence corpus, as opposed to the configured one. */
+export type CorpusSearch = 'words' | 'local-vectors' | 'openrouter-vectors'
+
 export interface RunMetrics {
   duration_ms: number
   stage_duration_ms: Record<string, number>
@@ -209,7 +308,64 @@ export interface RunMetrics {
   model: string
   mode: string
   usage: ModelUsage
+  /** Part of usage, never an addition to it. */
+  embedding_usage?: ModelUsage
+  /** Billed in credits, never part of cost_usd. */
+  web_usage?: WebUsage
+  corpus_search?: CorpusSearch
   operations?: RunOperation[]
+}
+
+/**
+ * One measured run for the public insight, written by backend/evals/record_run.py.
+ * The question is a fixed public test case, never one from a user. The file has no
+ * quotes, summary, error text or internal identifiers.
+ */
+export interface RecordedRunTrace {
+  recordedAt: string
+  question: string
+  graph: string
+  metrics: RunMetrics
+  evaluation: ReportEvaluation
+  sourceUse: { used: number; minimum: number }
+  /** Names for readers, in the order in which the run used them first. */
+  models: { alias: string; id: string; name: string }[]
+  /** Documents that the local tracks could search. */
+  scope: { catalog: number; abstracts: number; notes: number }
+  /** Active embedding models, or null if a corpus used word search or was absent. */
+  encoders: { abstracts: string | null; notes: string | null }
+  tracks: ReportTrack[]
+  searches: {
+    origin: Origin
+    round: number
+    relation: NonNullable<Source['relation']>
+    hits: number
+    leads: number
+    failed: boolean
+  }[]
+  rounds: { round: number; leads: number; opened: number; gaps: number; followUps: number }[]
+  sources: {
+    id: string
+    title: string
+    url: string
+    origins: Origin[]
+    cited?: boolean
+    used: boolean
+    secondary?: boolean
+    passage?: EvidencePassage
+  }[]
+  claims: {
+    id: string
+    verdict: ClaimVerdict
+    /** Only after an editor has reviewed the sentences. */
+    statement?: string
+    /** `bound` means that the verdict rests on a verbatim passage of the source. */
+    pairs: { source: string; verdict: ClaimVerdict; bound: boolean }[]
+    /** Sources of objections. See counterVerdicts for whether they were checked. */
+    counter: string[]
+    /** By source ID from `counter`. Missing in recordings that only contain checked objections. */
+    counterVerdicts?: Record<string, CounterVerdict>
+  }[]
 }
 
 export interface StoredResearchRun {

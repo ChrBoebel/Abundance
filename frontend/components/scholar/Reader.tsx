@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, FileText, FolderOpen, LockKeyhole } from 'lucide-react'
 import { createReader, fileProblem, limits, type Answer } from '@/lib/reader'
+import Icon from '../Icon'
 import { Modal } from './Modal'
 import './Reader.css'
 
@@ -153,7 +153,7 @@ export default function Reader({ title, close }: { title?: string; close: () => 
         {status ? (
           <div className="sReadOpen">
             <p role="status">{status}</p>
-            <button type="button" className="sText" onClick={reset}>
+            <button type="button" className="btn small" onClick={reset}>
               Abbrechen
             </button>
           </div>
@@ -172,25 +172,24 @@ export default function Reader({ title, close }: { title?: string; close: () => 
                 void open(event.dataTransfer.files[0])
               }}
             >
-              <FileText size={38} strokeWidth={1.35} aria-hidden />
+              <Icon name="pdf" />
               <p>Ziehe eine PDF hierher oder öffne sie auf deinem Gerät.</p>
-              <button type="button" className="sPrimary" onClick={() => picker.current?.click()}>
-                <FolderOpen size={17} aria-hidden />
+              <button type="button" className="btn primary" onClick={() => picker.current?.click()}>
                 PDF auswählen
               </button>
-              <small>Bis 20 MB · 300 Seiten · mit auswählbarem Text</small>
+              <small>Bis 20 MB und 300 Seiten, mit auswählbarem Text</small>
             </div>
             {error && <p role="alert">{error}</p>}
           </>
         ) : (
           <>
             <div className="sReadFile">
-              <FileText size={20} aria-hidden />
+              <Icon name="text" />
               <span>
-                <strong>{book.name}</strong> · {book.pages.length}{' '}
+                <strong>{book.name}</strong>, {book.pages.length}{' '}
                 {book.pages.length === 1 ? 'Seite' : 'Seiten'}
               </span>
-              <button type="button" className="sText" onClick={reset}>
+              <button type="button" className="btn small" onClick={reset}>
                 Entfernen
               </button>
             </div>
@@ -198,7 +197,7 @@ export default function Reader({ title, close }: { title?: string; close: () => 
               <div className="sReadExamples">
                 <p>Stelle eine Frage oder wähle ein Beispiel.</p>
                 {suggestions.map((text) => (
-                  <button key={text} onClick={() => ask(text)}>
+                  <button key={text} className="btn small wrap" onClick={() => ask(text)}>
                     {text}
                   </button>
                 ))}
@@ -224,7 +223,7 @@ export default function Reader({ title, close }: { title?: string; close: () => 
                           <span>Seite {page}</span>
                         ) : (
                           <details>
-                            <summary>Seite {page} · Kontext lesen</summary>
+                            <summary>Seite {page}, Kontext lesen</summary>
                             <p>
                               {source.slice(Math.max(start - 500, 0), start)}
                               <mark>{text}</mark>
@@ -247,6 +246,7 @@ export default function Reader({ title, close }: { title?: string; close: () => 
             >
               <input
                 ref={input}
+                className="field"
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 maxLength={400}
@@ -257,17 +257,17 @@ export default function Reader({ title, close }: { title?: string; close: () => 
               />
               <button
                 type="submit"
-                className="sPrimary"
+                className="btn primary"
                 aria-label="Frage stellen"
                 disabled={!question.trim()}
               >
-                <ArrowUp size={19} aria-hidden />
+                <Icon name="up" />
               </button>
             </form>
           </>
         )}
         <p className="sReadNote">
-          <LockKeyhole size={15} aria-hidden />
+          <Icon name="lock" />
           <span>
             Die Suche zeigt passende Originalstellen mit Seitenzahl. PDF und Fragen bleiben im Browser und
             werden beim Schließen verworfen.

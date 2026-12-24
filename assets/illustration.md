@@ -1,11 +1,21 @@
-# Abundance visual assets
+# The red thread
 
-The illustrations were generated for this project using image generation and integrated as local assets. They depict an imagined landscape and symbolic disciplines. They have no evidentiary role.
+The [mark](../frontend/public/abundance-mark.svg) is a lowercase **a** drawn
+with a single line. Its [animated counterpart](../frontend/components/Mark.tsx)
+and the [Fadenlauf icons](../frontend/components/Icon.tsx) are original SVG
+paths. The [social preview](../frontend/app/opengraph-image.png) uses an
+image of red cord generated for this project from the mark.
 
-- [Horizon](../frontend/components/horizon.png) is a wide engraving in blue ink with an open central sky for the research question. The responsive layout crops it around the lake.
-- [Discipline plates](../frontend/components/scholar/plates.png) contain a processor, microscope, classical column, planet, fern and brain. The interface crops six tiles from one plate, pairs each with a text label and uses a separate paper tint for each field.
-- [Report illustration](../frontend/components/alpine.png) is a night engraving. CSS maps the original warm artwork to the blue palette on the report and sign-in screens.
-- The [book and star](../frontend/public/abundance-mark.svg) and [navigation symbols](../frontend/components/scholar/Symbol.tsx) are original SVG paths. Other interface actions use Lucide. The [social preview](../frontend/app/opengraph-image.png) combines the wordmark, horizon and German product description.
-- The [search](abundance-scholar.jpg), [results](abundance-results.jpg) and [report](abundance-report.jpg) images are captures of the running application. The [PDF](abundance-report.pdf) uses its browser print layout.
+- On the [home page](abundance-scholar.jpg) the thread untangles as the
+  reader types. This illustration does not encode a score.
+- In the [results](abundance-results.jpg), the arcs to the left connect
+  actual citations on the page. A different line follows the selection
+  into the reading pane. The written labels give the citation direction.
+- The [DeepSearch drawing](abundance-deepsearch.jpg) shows three kinds of
+  retrieval joining in a report. A recorded run lists the actual sources,
+  including missing results and unverified claims.
+- The [example report](abundance-report.jpg) and its [two-page PDF](abundance-report.pdf)
+  use the same editorial example. Print styles retain source links.
 
-See the [design rationale](../docs/design.md) for references and implementation details.
+The screenshots come from the running application at 1440 × 1000 pixels.
+The [design notes](../docs/design.md) cover type, color, motion and keyboard use.

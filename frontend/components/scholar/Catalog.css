@@ -1,135 +1,142 @@
+.catalogTabs {
+  margin-bottom: 24px;
+}
 .catalogNumbers {
-  font-variant-numeric: tabular-nums;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 20px 0 24px;
-  padding: 18px 4px;
-  background: var(--sSoft);
-  border-radius: 12px;
-}
-.catalogNumbers div {
-  padding: 0 12px;
-  border-left: 1px solid var(--sLine);
-}
-.catalogNumbers div:first-child {
-  border: none;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 16px 20px;
+  margin-bottom: 34px;
+  font-variant-numeric: tabular-nums;
 }
 .catalogNumbers dt {
-  color: var(--sMuted);
-  font-size: 13px;
+  color: var(--soft);
+  font-size: 14px;
 }
 .catalogNumbers dd {
-  font-size: 21px;
-  color: var(--sInk);
-  letter-spacing: -0.03em;
-  font-weight: 580;
+  font-weight: 570;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
 }
 .catalogTime {
-  font-size: 13px;
+  margin-bottom: 20px;
+  font-size: 14.5px;
   font-variant-numeric: tabular-nums;
-  margin-bottom: 12px;
 }
 .catalogTime figcaption,
 .catalogNotes h3 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--sInk);
-}
-.catalogTime figcaption {
   margin-bottom: 10px;
+  font-weight: 570;
+  font-size: 17px;
+  letter-spacing: -0.02em;
 }
 .catalogTime div {
   display: grid;
-  grid-template-columns: 90px 1fr 60px;
-  align-items: center;
+  grid-template-columns: 90px 1fr 80px;
   gap: 12px;
-  padding: 3px 0;
-  color: var(--sMuted);
+  align-items: center;
+  padding: 4px 0;
+  color: var(--soft);
 }
 .catalogTime strong {
   text-align: right;
   font-weight: 550;
-  color: var(--sInk);
+  color: var(--ink);
 }
-.catalogTime span,
+.catalogTime span {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pit);
+}
 .catalogTime i {
   display: block;
-  background: var(--sSoft);
-  height: 9px;
+  height: 100%;
   border-radius: 3px;
-  overflow: hidden;
-}
-.catalogTime i {
-  background: var(--sBlue);
+  background: var(--thread);
 }
 .catalogNotes {
-  border-top: 1px solid var(--sLine);
-  padding-top: 20px;
-  margin-top: 24px;
-  font-size: 14px;
+  margin-top: 34px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.catalogNotes h3 {
+  margin: 22px 0 5px;
 }
 .catalogNotes p {
-  margin: 4px 0 18px;
+  max-width: 68ch;
+  color: var(--soft);
+}
+.catalogNotes p a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--thread);
+  text-underline-offset: 3px;
+}
+.catalogNotes .textLink {
+  margin-top: 22px;
 }
 .catalogSearch {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: var(--sSoft);
-  border-radius: 10px;
-  color: var(--sMuted);
-  padding: 10px 12px;
-  margin: 16px 0 8px;
+  position: relative;
+  display: block;
+  margin-bottom: 14px;
+}
+.catalogSearch .ic {
+  position: absolute;
+  left: 14px;
+  top: 12px;
 }
 .catalogSearch input {
-  font-size: 16px;
-  min-width: 0;
-  flex: 1;
-  background: transparent;
-  color: var(--sInk);
+  padding-left: 48px;
 }
-.catalogSearch input:focus-visible {
-  outline: none;
+.catalogFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
 }
-.catalogSearch:focus-within {
-  box-shadow: 0 0 0 2px var(--sBlue);
+.catalogFields button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 550;
 }
-.sAll button small {
+.catalogFields button:hover {
+  background: var(--wash);
+}
+.catalogFields small {
   margin-left: auto;
-  font-size: 12px;
-  color: var(--sMuted);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
-.sAll button svg {
-  flex: none;
+.catalogFields .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--soft);
 }
-@media (max-width: 700px) {
+.catalogFields button:hover .ic {
+  color: var(--thread);
+}
+@media (max-width: 859px) {
+  .catalogTabs {
+    width: 100%;
+  }
+  .catalogTabs button {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 14px;
+  }
   .catalogNumbers {
     grid-template-columns: 1fr 1fr;
-    row-gap: 16px;
+    justify-content: stretch;
   }
-  .catalogNumbers div:nth-child(odd) {
-    border: none;
-  }
-  .catalogNumbers dd {
-    font-size: 19px;
-  }
-  .catalogNumbers dt {
-    font-size: 12px;
-  }
-  .catalogTime div {
-    grid-template-columns: 76px 1fr 54px;
-    gap: 6px;
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 500px) {
-  .sModal .sTools.catalogTabs {
-    gap: 5px;
-  }
-  .sModal .sTools.catalogTabs button {
-    padding: 8px 6px;
-    font-size: 12px;
+  .catalogFields {
+    grid-template-columns: 1fr;
   }
 }

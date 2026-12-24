@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { planReading, researchCatalog } from '../lib/deepsearch'
+import { planReading, researchCatalog } from '../lib/lesepfad'
 import { initial, search, type Paper, type Result } from '../lib/scholar'
 import fixture from './two-aspects.json'
 import heldOut from './held-out.json'

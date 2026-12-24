@@ -1,9 +1,9 @@
-# A reading list for a research question
+# Lesepfad · A reading list for a research question
 
-The [catalog planner](../frontend/lib/deepsearch.ts) finds a small set of
+The [catalog planner](../frontend/lib/lesepfad.ts) finds a small set of
 papers, follows directed citations and records which queries ran. It uses
 local metadata. A paper's title or its position in the citation graph does
-not establish a finding. The [private web research workflow](orchestration.md)
+not establish a finding. The [private DeepSearch workflow](orchestration.md)
 is separate and needs an explicit submission before it calls paid providers.
 
 ## What the planner does
@@ -57,7 +57,7 @@ can still be disconnected in the reading list if they never occur on
 the same page and neither receives a detail lookup.
 
 OpenAlex also records a link from [a 1977 work](https://openalex.org/W2164777277)
-to [a 2019 work](https://openalex.org/W2970684805). DeepSearch retains the
+to [a 2019 work](https://openalex.org/W2970684805). Lesepfad retains the
 recorded direction and flags a later year on any displayed target.
 Publication dates may refer to different editions. A date discrepancy
 alone cannot tell us whether the link is incorrect.

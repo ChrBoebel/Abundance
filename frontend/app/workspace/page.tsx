@@ -6,7 +6,7 @@ import { useTheme } from 'next-themes'
 import { LogOut, Menu, Plus, Square } from 'lucide-react'
 import Link from 'next/link'
 import ResearchMessage from '@/components/ResearchMessage'
-import ResearchTrail from '@/components/ResearchTrail'
+import ResearchTrail, { type LiveRound, type LiveSearch } from '@/components/ResearchTrail'
 import InquiryComposer from '@/components/InquiryComposer'
 import ResearchLibrary from '@/components/ResearchLibrary'
 import dynamic from 'next/dynamic'
@@ -21,14 +21,13 @@ import {
   publicReportFromUnknown,
 } from '@/lib/research-records'
 import { DEFAULT_MODEL, restoreModelPreference } from '@/lib/model-catalog'
-import { consumeServerSentStream } from '@/lib/sse'
+import { consumeServerSentStream, parseResearchEvent } from '@/lib/sse'
 import type {
   ClaimCheck,
   ResearchArchiveEntry,
   ResearchEvent,
   ResearchMessageRecord,
   ResearchMode,
-  SearchUnit,
   ResearchStage,
   PublicResearchReport,
   ReportEvaluation,
@@ -53,13 +52,15 @@ function requestError(response: Response) {
         : 'Zu viele Anfragen. Bitte warte einen Moment.'
     }
     case 503:
-      return 'Der Recherchedienst ist noch nicht einsatzbereit.'
+      return 'Der DeepSearch-Dienst ist noch nicht einsatzbereit.'
     default:
-      return 'Der Recherchedienst ist momentan nicht erreichbar.'
+      return 'Der DeepSearch-Dienst ist momentan nicht erreichbar.'
   }
 }
 
-function retrievalNotice(health: { retrieval_mode?: unknown; corpus_kind?: unknown } | null) {
+function retrievalNotice(
+  health: { retrieval_mode?: unknown; corpus_kind?: unknown; rag_embeddings?: unknown } | null,
+) {
   const corpus =
     health?.corpus_kind === 'sample'
       ? 'einer kuratierten Auswahl von Studiennotizen'
@@ -71,10 +72,18 @@ function retrievalNotice(health: { retrieval_mode?: unknown; corpus_kind?: unkno
   if (health?.retrieval_mode === 'local' && corpus)
     origin = `Abundance sucht Belege lokal in ${corpus} (RAG). Die Websuche ist aus.`
   if (health?.retrieval_mode === 'hybrid' && corpus)
-    origin = `Abundance sucht Belege in ${corpus} (RAG) und mit Tavily im Web.`
+    origin = `DeepSearch durchsucht den Katalog, sucht Textstellen in ${corpus} (RAG) und öffnet mit Tavily Quellen im Web.`
+  // This describes the setup. A finished run records which search was actually used.
+  if (origin && health?.retrieval_mode !== 'web') {
+    if (health?.rag_embeddings === 'openrouter')
+      origin +=
+        ' Für die Vektorsuche in den Studiennotizen ist OpenRouter eingerichtet. Suchanfragen können dort weitere Kosten verursachen.'
+    if (health?.rag_embeddings === 'local')
+      origin += ' Die Belegsuche nutzt lokale Vektoren, falls vorhanden, sonst die Wortsuche.'
+  }
   return origin
     ? `${origin} Beim Start gehen deine Frage und Quellenauszüge an kostenpflichtige KI-Modelle über OpenRouter.`
-    : 'Eine Recherche kann Kosten bei externen Diensten verursachen.'
+    : 'Ein DeepSearch-Lauf kann Kosten bei externen Diensten verursachen.'
 }
 
 export default function ResearchWorkspace() {
@@ -86,7 +95,8 @@ export default function ResearchWorkspace() {
   const [hidden, setHidden] = useState<string[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
   const [stage, setStage] = useState<ResearchStage | null>(null)
-  const [searches, setSearches] = useState<SearchUnit[]>([])
+  const [searches, setSearches] = useState<LiveSearch[]>([])
+  const [rounds, setRounds] = useState<LiveRound[]>([])
   const [sources, setSources] = useState<Source[]>([])
   const [sessionExpired, setSessionExpired] = useState(false)
   const [selectedModel, setSelectedModel] = useState<string>(DEFAULT_MODEL)
@@ -208,6 +218,7 @@ export default function ResearchWorkspace() {
   const resetResearchState = () => {
     setStage(null)
     setSearches([])
+    setRounds([])
     setSessionExpired(false)
     setSources([])
     contentRef.current = ''
@@ -259,11 +270,28 @@ export default function ResearchWorkspace() {
     }
     if (data.stage) setStage(data.stage)
 
-    const { unit_id: id, query, relation } = data.data ?? {}
+    const { unit_id: id, query, relation, origin, round } = data.data ?? {}
+    const note = (entry: Omit<LiveRound, 'round'>) =>
+      setRounds((prev) => {
+        const current = round ?? 1
+        const known = prev.find((item) => item.round === current)
+        const next = { ...known, ...entry, round: current }
+        return known ? prev.map((item) => (item === known ? next : item)) : [...prev, next]
+      })
     if (data.type === 'evidence.search.started' && typeof id === 'string' && typeof query === 'string') {
-      setSearches((prev) => [...prev, { id, query, challenge: relation === 'challenges' }])
+      setSearches((prev) => [
+        ...prev,
+        { id, query, origin, round, challenge: relation === 'challenges', state: 'open' },
+      ])
+    } else if (data.type === 'evidence.search.completed') {
+      const { hit_count: hits, lead_count: leads } = data.data ?? {}
+      setSearches((prev) => prev.map((item) => (item.id === id ? { ...item, state: 'done', hits, leads } : item)))
+    } else if (data.type === 'evidence.opening.completed') {
+      note({ leads: data.data?.lead_count, opened: data.data?.opened_count })
+    } else if (data.type === 'review.completed') {
+      note({ gaps: data.data?.gap_count, followUps: data.data?.follow_up_count })
     } else if (data.type === 'evidence.search.failed') {
-      setSearches((prev) => prev.map((item) => (item.id === id ? { ...item, failed: true } : item)))
+      setSearches((prev) => prev.map((item) => (item.id === id ? { ...item, state: 'failed' } : item)))
     } else if (data.type === 'evidence.discovered') {
       const evidence = data.data?.evidence
       if (evidence) {
@@ -279,6 +307,7 @@ export default function ResearchWorkspace() {
             source_kind: evidence.source_kind,
             is_primary: evidence.is_primary,
             published_at: evidence.published_at,
+            origins: evidence.origins,
           }
           setSources((prev) => {
             if (prev.some((item) => item.url === source.url)) return prev
@@ -335,7 +364,7 @@ export default function ResearchWorkspace() {
       }
     } else if (data.type === 'run.failed') {
       runSettledRef.current = true
-      const error = data.message || 'Die Recherche konnte nicht abgeschlossen werden.'
+      const error = data.message || 'Der Lauf konnte nicht abgeschlossen werden.'
       setError(error)
     }
   }
@@ -366,22 +395,23 @@ export default function ResearchWorkspace() {
       await consumeServerSentStream(response.body, (messageEvent) => {
         if (controller.signal.aborted) return
         try {
-          handleResearchEvent(JSON.parse(messageEvent.data) as ResearchEvent)
+          const event = parseResearchEvent(messageEvent.data)
+          if (event) handleResearchEvent(event)
         } catch {
           console.error('Invalid research event received')
         }
       })
       if (!runSettledRef.current) {
-        throw new Error('Der Recherchestream wurde unerwartet beendet.')
+        throw new Error('Die Verbindung zum Lauf wurde unerwartet beendet.')
       }
     } catch (error) {
       if (controller.signal.aborted) {
-        setError('Recherche abgebrochen.')
+        setError('Lauf abgebrochen.')
         return
       }
       if (!runSettledRef.current) {
         const message =
-          error instanceof Error ? error.message : 'Die Recherche konnte nicht gestartet werden.'
+          error instanceof Error ? error.message : 'Der Lauf konnte nicht gestartet werden.'
         setError(message)
       }
     } finally {
@@ -438,7 +468,7 @@ export default function ResearchWorkspace() {
           <div className="flex-1" />
           {result && (
             <button onClick={handleNewResearch}>
-              <Plus size={16} /> Neue Recherche
+              <Plus size={16} /> Neue DeepSearch
             </button>
           )}
           <button
@@ -474,16 +504,16 @@ export default function ResearchWorkspace() {
             ) : isStreaming ? (
               <>
                 <h1 className="workspaceTitle">{question}</h1>
-                <ResearchTrail stage={stage} searches={searches} sources={sources} />
+                <ResearchTrail stage={stage} searches={searches} rounds={rounds} sources={sources} />
                 <button className="action-button" onClick={() => abortControllerRef.current?.abort()}>
-                  <Square size={14} /> Recherche abbrechen
+                  <Square size={14} /> Lauf abbrechen
                 </button>
               </>
             ) : (
               <div className="startResearch">
                 <div className="kicker">
                   <span />
-                  Neue Recherche
+                  Neue DeepSearch
                 </div>
                 <h1 className="workspaceTitle">Was möchtest du prüfen?</h1>
                 <p className="mb-5 text-sm">{notice}</p>

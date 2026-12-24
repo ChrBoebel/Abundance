@@ -1,5 +1,39 @@
 /** Small standards-oriented SSE decoder for fetch response streams. */
 
+import { RESEARCH_STAGES, type ResearchEvent } from './types'
+
+// Every event name is listed, so TypeScript reports a missing one.
+const EVENT_TYPES: Record<ResearchEvent['type'], true> = {
+  'run.accepted': true,
+  'run.completed': true,
+  'run.metrics': true,
+  'run.failed': true,
+  'inquiry.scoping': true,
+  'plan.created': true,
+  'evidence.collection.started': true,
+  'evidence.search.started': true,
+  'evidence.search.completed': true,
+  'evidence.search.failed': true,
+  'evidence.opening.completed': true,
+  'evidence.discovered': true,
+  'evidence.review.started': true,
+  'review.completed': true,
+  'synthesis.started': true,
+  'claim.verification.started': true,
+  'claim.verification.completed': true,
+  'report.writing.started': true,
+  'report.completed': true,
+}
+
+/** Return null for events of a newer server. An unknown stage keeps the current one visible. */
+export function parseResearchEvent(data: string): ResearchEvent | null {
+  const event: unknown = JSON.parse(data)
+  if (typeof event !== 'object' || event === null || !('type' in event)) return null
+  const { type, stage, ...rest } = event as ResearchEvent
+  if (!Object.hasOwn(EVENT_TYPES, type)) return null
+  return { ...rest, type, ...(stage && RESEARCH_STAGES.includes(stage) ? { stage } : {}) }
+}
+
 export interface ServerSentMessage {
   id?: string
   data: string

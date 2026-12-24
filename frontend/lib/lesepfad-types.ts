@@ -1,41 +1,38 @@
 import type { Paper } from './scholar'
-import type { ReactNode } from 'react'
 
-export type DeepStage = 'plan' | 'retrieve' | 'cite' | 'review'
-export type DeepMode = 'catalog' | 'web'
-export type DeepQuery = {
+export type ReadingStage = 'plan' | 'retrieve' | 'cite' | 'review'
+export type ReadingQuery = {
   method: 'semantic' | 'hybrid' | 'lexical' | 'sample'
   query: string
   found: number
   translated?: boolean
 }
-export type DeepTrail = { from: Paper; to: Paper } // from cites to, never implies factual agreement
-export type DeepResult = {
+export type ReadingTrail = { from: Paper; to: Paper } // from cites to, never implies factual agreement
+export type ReadingResult = {
   question: string
   size: number
   preview: boolean
-  searches: DeepQuery[]
+  searches: ReadingQuery[]
   candidates: number // distinct IDs actually seen before selecting works
   papers: Paper[] // up to 6 prioritized starting points
-  links: DeepTrail[] // up to 4 real edges to trace
+  links: ReadingTrail[] // up to 4 real edges to trace
   summary: string // descriptive counts only, no assertions about findings
   limitations: string[]
   elapsedMs: number
 }
 
-export type DeepSearchViewProps = {
-  mode: DeepMode
-  onMode: (mode: DeepMode) => void
+export type PathViewProps = {
   question: string
   onQuestion: (value: string) => void
   samples: string[] // example questions, click to prefill
-  onStart: () => void // catalog starts now, web opens editable draft in workspace if configured
+  onStart: () => void // free search in the local catalogue
   onCancel: () => void
-  stage: DeepStage | null
-  result: DeepResult | null
+  stage: ReadingStage | null
+  result: ReadingResult | null
   error: string
-  workspace: boolean // web & AI can open workspace only if true
-  recording: ReactNode // button "Live-Test ansehen" with actual recorded run
+  workspace: boolean
+  saved: number
+  semantic: boolean // the multilingual search is available
   onOpen: (paper: Paper) => void
   onSave: (paper: Paper) => void
   isSaved: (paper: Paper) => boolean

@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   archiveEntryFromStoredRun,
   claimChecksFromUnknown,
+  evaluationFromUnknown,
   filterSources,
   mergeArchiveEntries,
+  metricsFromUnknown,
   publicReportFromUnknown,
+  recordedRunFromUnknown,
 } from './research-records'
+import { GET } from '../app/api/health/route'
 import { getHistory, saveEntry } from './history'
 import type { ClaimCheck, ClaimVerification, ReportEvaluation, Source } from './types'
 
@@ -129,6 +133,111 @@ describe('research record adapters', () => {
     const remote = [{ ...local[0], id: 'run-1', report: 'remote' }]
     expect(mergeArchiveEntries(local, remote)).toHaveLength(1)
     expect(mergeArchiveEntries(local, remote)[0].report).toBe('remote')
+  })
+})
+
+describe('retrieval diagnostics', () => {
+  const usage = {
+    input_tokens: 80,
+    output_tokens: 20,
+    total_tokens: 100,
+    model_calls: 3,
+    priced_calls: 3,
+    cost_usd: 0.002,
+  }
+  const metrics = {
+    duration_ms: 10,
+    stage_duration_ms: {},
+    event_count: 1,
+    evidence_count: 1,
+    claim_count: 1,
+    model: 'deepseek',
+    mode: 'quick',
+    usage,
+  }
+  const embedding = {
+    input_tokens: 30,
+    output_tokens: 0,
+    total_tokens: 30,
+    model_calls: 1,
+    priced_calls: 1,
+    cost_usd: 0.00000123,
+  }
+  const artifact = (version: unknown) => ({ name: 'local-corpus-vectors', version, path: '/private' })
+
+  it('keeps older metrics unchanged', () => {
+    const parsed = metricsFromUnknown(metrics)!
+    expect(parsed.usage).toEqual(usage)
+    expect(parsed).not.toHaveProperty('embedding_usage')
+    expect(parsed).not.toHaveProperty('corpus_search')
+  })
+
+  it('keeps the embedding share separate from an unchanged total', () => {
+    const parsed = metricsFromUnknown({ ...metrics, embedding_usage: { ...embedding, provider: 'private' } })!
+    expect(parsed.embedding_usage).toEqual(embedding)
+    expect(parsed.usage).toEqual(usage)
+    const unknown = { ...embedding, priced_calls: 0, cost_usd: null }
+    const total = { ...usage, priced_calls: 2, cost_usd: null }
+    expect(
+      metricsFromUnknown({ ...metrics, usage: total, embedding_usage: unknown })!.embedding_usage,
+    ).toEqual(unknown)
+  })
+
+  it.each([
+    null,
+    { ...embedding, total_tokens: 101 },
+    { ...embedding, model_calls: 4, priced_calls: 4 },
+    { ...embedding, cost_usd: 0.003 },
+    { ...embedding, cost_usd: -1 },
+    { ...embedding, priced_calls: 0 },
+  ])('drops an impossible embedding share but keeps the run: %o', (value) => {
+    const parsed = metricsFromUnknown({ ...metrics, embedding_usage: value })!
+    expect(parsed.usage).toEqual(usage)
+    expect(parsed).not.toHaveProperty('embedding_usage')
+  })
+
+  it.each([
+    ['lexical-only', 'words'],
+    ['e5-614241f622-passage-512-7cd55dea-v1', 'local-vectors'],
+    ['openrouter-intfloat-multilingual-e5-large-1024-7cd55dea-v1', 'openrouter-vectors'],
+  ])('translates %s without keeping the manifest', (version, search) => {
+    const artifacts = [{ name: 'prompt', version: 'v3' }, artifact(version)]
+    const parsed = metricsFromUnknown({ ...metrics, embedding_usage: embedding, manifest: { artifacts } })!
+    expect(parsed.corpus_search).toBe(search)
+    expect(JSON.stringify(parsed)).not.toMatch(/manifest|artifacts|private|v1/)
+    expect(metricsFromUnknown(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed)
+  })
+
+  it.each([
+    [[artifact('e5-future-v2')]],
+    [[artifact('constructor')]],
+    [[artifact(null)]],
+    [[artifact('lexical-only'), artifact('e5-614241f622-passage-512-7cd55dea-v1')]],
+    [[{ name: 'other', version: 'lexical-only' }]],
+    [{ name: 'local-corpus-vectors', version: 'lexical-only' }],
+    [undefined],
+  ])('ignores unknown or ambiguous search versions: %o', (artifacts) => {
+    const parsed = metricsFromUnknown({ ...metrics, corpus_search: 'other', manifest: { artifacts } })!
+    expect(parsed).not.toHaveProperty('corpus_search')
+  })
+
+  it.each([
+    [{ retrieval_mode: 'local', rag_embeddings: 'local' }, 'local'],
+    [{ retrieval_mode: 'hybrid', rag_embeddings: 'openrouter' }, 'openrouter'],
+    [{ retrieval_mode: 'hybrid', rag_embeddings: 'https://private.test' }, undefined],
+    [{ retrieval_mode: 'web', rag_embeddings: 'openrouter' }, undefined],
+  ])('forwards only known embedding settings from %o', async (settings, expected) => {
+    vi.stubEnv('ABUNDANCE_CATALOG_ONLY', '0')
+    const body = { status: 'ready', corpus_kind: 'sample', ...settings }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)))
+    try {
+      const health = await (await GET()).json()
+      expect(health.retrieval_mode).toBe(settings.retrieval_mode)
+      expect(health.rag_embeddings).toBe(expected)
+    } finally {
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
   })
 })
 
@@ -278,5 +387,306 @@ describe('private claim verification', () => {
     expect(storage.get('abundance_history')).not.toMatch(/claimChecks|claim_checks|has_exact_quote/)
     const [restored] = mergeArchiveEntries(getHistory(), [entry])
     expect(restored.claimChecks).toEqual(pairs)
+  })
+})
+
+describe('joint search contract', () => {
+  const track = {
+    origin: 'passages',
+    status: 'ok',
+    query_count: 3,
+    hit_count: 9,
+    opened_count: 2,
+    used_count: 1,
+  } as const
+  const secret = 'PRIVATE VERBATIM PASSAGE'
+  const joint = {
+    ...report,
+    claims: [
+      {
+        ...report.claims[0],
+        verdict: 'supports',
+        quotes: { 'ev-1': secret },
+        counter_evidence: [
+          { summary: 'Objection', evidence_ids: ['ev-1'], impact: 'low', quotes: { 'ev-1': secret } },
+        ],
+      },
+    ],
+    evidence: [{ ...report.evidence[0], origins: ['passages', 'web'], used: true, excerpt: secret }],
+    tracks: [track, { ...track, origin: 'web', status: 'unavailable', error: secret }],
+  }
+
+  it('keeps origins, use, verdicts and tracks but no private quote', () => {
+    const parsed = publicReportFromUnknown(joint)!
+    expect(parsed.claims[0].verdict).toBe('supports')
+    expect(parsed.claims[0].counter_evidence).toHaveLength(1)
+    expect(parsed.evidence[0]).toMatchObject({ origins: ['passages', 'web'], used: true })
+    expect(parsed.tracks).toEqual([track, { ...track, origin: 'web', status: 'unavailable' }])
+    expect(JSON.stringify(parsed)).not.toMatch(/PRIVATE|quotes/)
+    expect(publicReportFromUnknown(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed)
+  })
+
+  it('keeps quotes out of browser storage and restored history', () => {
+    const run = { id: 'r', status: 'completed', inquiry: { question: 'Q' }, report: joint }
+    const entry = archiveEntryFromStoredRun(run)!
+    expect(JSON.stringify(entry)).not.toMatch(/PRIVATE|quotes/)
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) })
+    try {
+      // An entry that skipped the parser must be cleaned as well.
+      saveEntry({ ...entry, structuredReport: joint as never, sources: joint.evidence as never })
+      expect([...storage.values()].join()).not.toMatch(/PRIVATE|quotes/)
+      const [saved] = getHistory()
+      expect(saved.structuredReport).toEqual(entry.structuredReport)
+      expect(saved.sources[0].origins).toEqual(['passages', 'web'])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('leaves reports before the joint search unchanged', () => {
+    expect(publicReportFromUnknown(report)).toEqual(report)
+  })
+
+  it('ignores unknown origins, verdicts and tracks without losing the report', () => {
+    const parsed = publicReportFromUnknown({
+      ...joint,
+      claims: [{ ...joint.claims[0], verdict: 'future' }],
+      evidence: [{ ...joint.evidence[0], origins: ['future', 'web', 'web'], used: 'yes' }],
+      tracks: [{ ...track, origin: 'future' }, { ...track, hit_count: -1 }, null, track, track],
+    })!
+    expect(parsed.claims[0]).not.toHaveProperty('verdict')
+    expect(parsed.evidence[0].origins).toEqual(['web'])
+    expect(parsed.evidence[0]).not.toHaveProperty('used')
+    expect(parsed.tracks).toEqual([track])
+    expect(publicReportFromUnknown({ ...joint, tracks: 'x' })).not.toHaveProperty('tracks')
+  })
+
+  it('separates claims without an answer from an unverifiable verdict', () => {
+    const verification = {
+      status: 'partial',
+      claim_count: 2,
+      verified_claim_count: 1,
+      pair_count: 2,
+      verified_pair_count: 1,
+      supported_claim_count: 1,
+      contradicted_claim_count: 0,
+      insufficient_claim_count: 0,
+      unverifiable_claim_count: 1,
+    }
+    const read = (patch: object) =>
+      evaluationFromUnknown({
+        total_claims: 2,
+        total_sources: 1,
+        claim_evidence_coverage: 1,
+        challenged_claim_ratio: 0,
+        primary_source_ratio: 0,
+        broken_evidence_links: 0,
+        open_question_count: 0,
+        claim_verification: { ...verification, ...patch },
+      })?.claim_verification
+    expect(read({})).toEqual(verification)
+    expect(read({ not_checked_claim_count: 1 })?.not_checked_claim_count).toBe(1)
+    expect(read({ not_checked_claim_count: 2 })).toBeUndefined()
+  })
+})
+
+describe('citations and confirmation', () => {
+  const counter = { summary: 'Objection', evidence_ids: ['ev-1'], impact: 'low' } as const
+  const read = (verdict: unknown, source: object = {}, track: object = {}) =>
+    publicReportFromUnknown({
+      ...report,
+      claims: [{ ...report.claims[0], counter_evidence: [{ ...counter, verdict, quotes: { 'ev-1': 'PRIVATE' } }] }],
+      evidence: [{ ...report.evidence[0], ...source }],
+      tracks: [
+        { origin: 'web', status: 'ok', query_count: 1, hit_count: 2, opened_count: 2, used_count: 1, ...track },
+      ],
+    })!
+
+  it('keeps cited apart from used and treats missing values as unknown', () => {
+    const parsed = read('supports', { cited: true, used: false, secondary: true }, { cited_count: 2 })
+    expect(parsed.evidence[0]).toMatchObject({ cited: true, used: false, secondary: true })
+    expect(parsed.tracks![0]).toMatchObject({ cited_count: 2, used_count: 1 })
+    expect(JSON.stringify(parsed)).not.toMatch(/PRIVATE|quotes/)
+    expect(publicReportFromUnknown(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed)
+    // Fewer cited than confirmed works is impossible, so the count is unknown.
+    for (const cited_count of [null, undefined, 0, 'two'])
+      expect(read(null, { cited: null, secondary: 'no' }, { cited_count }).tracks![0]).not.toHaveProperty('cited_count')
+    expect(read(null, { cited: null, secondary: 'no' }).evidence[0]).not.toHaveProperty('cited')
+    expect(read(null, { cited: null, secondary: 'no' }).evidence[0]).not.toHaveProperty('secondary')
+  })
+
+  it('never turns an unchecked or unreadable objection into a checked one', () => {
+    const verdict = (value: unknown) => read(value).claims[0].counter_evidence[0].verdict
+    expect(verdict('supports')).toBe('supports')
+    expect(['not_checked', 'contradicts', 'future', true, {}].map(verdict)).toEqual(Array(5).fill('not_checked'))
+    expect(read(null).claims[0].counter_evidence[0]).not.toHaveProperty('verdict')
+  })
+})
+
+describe('web usage', () => {
+  const web = {
+    search_calls: 5,
+    extract_calls: 1,
+    fallback_searches: 1,
+    failed_calls: 0,
+    urls_requested: 4,
+    urls_extracted: 3,
+    credits: 7.5,
+    unreported_calls: 1,
+  }
+  const metrics = {
+    duration_ms: 10,
+    stage_duration_ms: {},
+    event_count: 1,
+    evidence_count: 1,
+    claim_count: 1,
+    model: 'deepseek',
+    mode: 'quick',
+    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+  }
+  it('keeps credits and unreported calls only when complete', () => {
+    expect(metricsFromUnknown({ ...metrics, web_usage: { ...web, url: 'private' } })!.web_usage).toEqual(web)
+    for (const value of [null, undefined, { ...web, credits: -1 }, { ...web, search_calls: undefined }])
+      expect(metricsFromUnknown({ ...metrics, web_usage: value })).not.toHaveProperty('web_usage')
+  })
+})
+
+describe('recorded run', () => {
+  const recording = {
+    recordedAt: '2026-12-24T10:00:00+00:00',
+    question: 'Fixed public question?',
+    graph: 'research-graph-v14',
+    metrics: {
+      duration_ms: 1000,
+      stage_duration_ms: {},
+      event_count: 9,
+      evidence_count: 2,
+      claim_count: 1,
+      model: 'deepseek-v4.1-flash-1214',
+      mode: 'quick',
+      usage: { input_tokens: 2, output_tokens: 1, total_tokens: 3, model_calls: 2, priced_calls: 1, cost_usd: null },
+      operations: [{ operation: 'report.write', start_ms: 5, duration_ms: 900, outcome: 'succeeded' }],
+    },
+    evaluation: {
+      total_claims: 1,
+      total_sources: 2,
+      claim_evidence_coverage: 1,
+      challenged_claim_ratio: 0,
+      primary_source_ratio: 0,
+      broken_evidence_links: 0,
+      open_question_count: 0,
+      claim_verification: {
+        status: 'complete',
+        claim_count: 1,
+        verified_claim_count: 1,
+        pair_count: 1,
+        verified_pair_count: 1,
+        supported_claim_count: 1,
+        contradicted_claim_count: 0,
+        insufficient_claim_count: 0,
+        unverifiable_claim_count: 0,
+      },
+    },
+    sourceUse: { used: 1, minimum: 0.5 },
+    models: [{ alias: 'deepseek-v4-flash', id: 'deepseek/x', name: 'DeepSeek V4 Flash 0731' }],
+    scope: { catalog: 1000, abstracts: 500, notes: 16 },
+    encoders: { abstracts: 'Multilingual E5 Small (lokal)', notes: null },
+    tracks: [{ origin: 'web', status: 'ok', query_count: 1, hit_count: 2, opened_count: 1, used_count: 1 }],
+    searches: [
+      { origin: 'web', round: 1, relation: 'supports', hits: 2, leads: 0, failed: false },
+    ],
+    rounds: [{ round: 1, leads: 0, opened: 0, gaps: 0, followUps: 0 }],
+    sources: [
+      { id: 'S1', title: 'One', url: 'https://example.org/1', origins: ['web'], used: true },
+      { id: 'S2', title: 'Two', url: 'https://example.org/2', origins: ['catalog'], used: false },
+    ],
+    claims: [
+      { id: 'A1', verdict: 'supports', pairs: [{ source: 'S1', verdict: 'supports', bound: true }], counter: ['S2'] },
+    ],
+  }
+
+  it('reads a complete recording and drops unknown fields', () => {
+    const [claim] = recording.claims
+    const parsed = recordedRunFromUnknown({
+      ...recording,
+      run_id: 'PRIVATE',
+      searches: [{ ...recording.searches[0], query: 'PRIVATE' }],
+      claims: [{ ...claim, quotes: { S1: 'PRIVATE' }, pairs: [{ ...claim.pairs[0], quote: 'PRIVATE' }] }],
+    })
+    expect(parsed).toEqual(recording)
+    expect(JSON.stringify(parsed)).not.toMatch(/PRIVATE|quote/)
+    const extended = {
+      ...recording,
+      tracks: [{ ...recording.tracks[0], cited_count: 1 }],
+      sources: recording.sources.map(source => ({ ...source, cited: true, secondary: !source.used })),
+      claims: [{ ...claim, counterVerdicts: { S2: 'not_checked' } }],
+    }
+    expect(recordedRunFromUnknown(extended)).toEqual(extended)
+    const statement = { ...recording, claims: [{ ...claim, statement: 'Sentence.' }] }
+    expect(recordedRunFromUnknown(statement)?.claims[0].statement).toBe('Sentence.')
+  })
+
+  it('keeps a run without verification recognizable as not checked', () => {
+    const [claim] = recording.claims
+    const unchecked = {
+      ...recording,
+      sourceUse: { used: 0, minimum: 0.5 },
+      sources: recording.sources.map(source => ({ ...source, used: false })),
+      evaluation: {
+        ...recording.evaluation,
+        claim_verification: {
+          ...recording.evaluation.claim_verification,
+          status: 'disabled',
+          verified_claim_count: 0,
+          verified_pair_count: 0,
+          supported_claim_count: 0,
+          unverifiable_claim_count: 1,
+          not_checked_claim_count: 1,
+        },
+      },
+      claims: [{
+        ...claim,
+        verdict: 'not_checked',
+        pairs: [{ source: 'S1', verdict: 'not_checked', bound: false }],
+        counter: [],
+      }],
+    }
+    expect(recordedRunFromUnknown(unchecked)).toEqual(unchecked)
+    const objection = (counterVerdicts?: object) =>
+      recordedRunFromUnknown({
+        ...unchecked,
+        claims: [{ ...unchecked.claims[0], counter: ['S2'], ...(counterVerdicts ? { counterVerdicts } : {}) }],
+      })
+    expect(objection({ S2: 'not_checked' })?.claims[0].counterVerdicts).toEqual({ S2: 'not_checked' })
+    expect(objection({ S2: 'supports' })).toBeUndefined()
+    expect(objection()).toBeUndefined()
+    // Without verification, no claim may look confirmed.
+    expect(recordedRunFromUnknown({ ...unchecked, claims: recording.claims })).toBeUndefined()
+  })
+
+  it('treats the placeholder and every damaged part as no recording', () => {
+    const [claim] = recording.claims
+    const [source] = recording.sources
+    for (const change of [
+      { recordedAt: 'soon' },
+      { scope: { catalog: 1 } },
+      { sourceUse: { used: 2, minimum: 0.5 } },
+      { encoders: { notes: null } },
+      { models: [] },
+      { tracks: [...recording.tracks, { origin: 'future' }] },
+      { searches: [{ ...recording.searches[0], failed: undefined }] },
+      { sources: [source, source] },
+      { sources: [{ ...source, url: 'https://user:key@example.org/' }, recording.sources[1]] },
+      { claims: [{ ...claim, counter: ['S9'] }] },
+      { claims: [{ ...claim, counterVerdicts: { S1: 'supports' } }] },
+      { claims: [{ ...claim, counterVerdicts: { S2: 'contradicts' } }] },
+      { sources: [{ ...source, cited: false }, recording.sources[1]] },
+      { claims: [{ ...claim, pairs: [{ ...claim.pairs[0], verdict: 'future' }] }] },
+      { evaluation: undefined },
+      { metrics: { ...recording.metrics, operations: [] } },
+    ])
+      expect(recordedRunFromUnknown({ ...recording, ...change }), JSON.stringify(change)).toBeUndefined()
+    expect(recordedRunFromUnknown(null)).toBeUndefined()
   })
 })

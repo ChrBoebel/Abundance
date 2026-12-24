@@ -127,7 +127,7 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
         {(message.metrics || (message.report && message.claimChecks)) && (
           <details className="no-print runDetails">
             <summary>
-              Rechercheprotokoll
+              Laufprotokoll
               {message.metrics && (
                 <>
                   {' · '}
@@ -145,6 +145,12 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
               )}
             </summary>
             {message.metrics && <RunDiagnostics metrics={message.metrics} evaluation={message.evaluation} />}
+            {message.report && !message.report.tracks && (
+              <p className="olderRun">
+                Dieser Lauf stammt aus der Zeit vor der gemeinsamen Suche. Welcher Suchweg eine Quelle gefunden hat und
+                wie jede Aussage geprüft wurde, steht deshalb nicht im Bericht.
+              </p>
+            )}
             {message.report && message.claimChecks && (
               <ClaimChecks report={message.report} checks={message.claimChecks} />
             )}

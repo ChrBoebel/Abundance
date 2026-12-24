@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { consumeServerSentStream, parseServerSentFrame } from './sse'
+import { consumeServerSentStream, parseResearchEvent, parseServerSentFrame } from './sse'
 
 describe('parseServerSentFrame', () => {
   it('parses identifiers and joins multi-line data', () => {
@@ -39,5 +39,31 @@ describe('consumeServerSentStream', () => {
     })
     expect(onMessage).toHaveBeenNthCalledWith(2, { id: '2', data: 'done' })
     expect(onMessage).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('parseResearchEvent', () => {
+  const parse = (value: unknown) => parseResearchEvent(JSON.stringify(value))
+
+  it('accepts old and new stages and events', () => {
+    for (const [type, stage] of [
+      ['synthesis.started', 'synthesis'],
+      ['evidence.search.completed', 'evidence'],
+      ['review.completed', 'review'],
+      ['claim.verification.started', 'verification'],
+      ['report.writing.started', 'report'],
+    ])
+      expect(parse({ type, stage, data: { round: 2 } })).toEqual({ type, stage, data: { round: 2 } })
+  })
+
+  it('skips unknown events and keeps a known event with an unknown stage', () => {
+    expect(parse({ type: 'future.event', stage: 'review' })).toBeNull()
+    expect(parse({ type: 'constructor' })).toBeNull()
+    expect(parse(null)).toBeNull()
+    expect(parse(['run.completed'])).toBeNull()
+    expect(parse({ type: 'run.completed', stage: 'future', data: { run_id: 'r' } })).toEqual({
+      type: 'run.completed',
+      data: { run_id: 'r' },
+    })
   })
 })

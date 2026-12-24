@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Brand, PublicReport } from './Report'
+import { PublicReport } from './Report'
+import SiteHeader from './scholar/SiteHeader'
+import Icon from './Icon'
 import { publicReportFromUnknown } from '@/lib/research-records'
 import type { PublicResearchReport } from '@/lib/types'
 
 export default function SharedReportView({ token }: { token: string }) {
   const [report, setReport] = useState<PublicResearchReport | null>(null)
-  const [status, setStatus] = useState('Lade geteilte Recherche…')
+  const [status, setStatus] = useState('Lade geteilten Bericht…')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -34,13 +36,16 @@ export default function SharedReportView({ token }: { token: string }) {
 
   if (report) return <PublicReport report={report} />
   return (
-    <main className="m-auto p-8 max-w-lg">
-      <Brand />
-      <h1 className="workspaceTitle mt-10">Geteilte Analyse</h1>
-      <p role="status">{status}</p>
-      <Link className="reportPrimary mt-6" href="/">
-        Literatursuche öffnen
-      </Link>
-    </main>
+    <div className="page">
+      <SiteHeader workspace />
+      <main className="blank">
+        <h1>Geteilte Analyse</h1>
+        <p role="status">{status}</p>
+        <Link className="btn" href="/">
+          <Icon name="search" />
+          Literatursuche öffnen
+        </Link>
+      </main>
+    </div>
   )
 }

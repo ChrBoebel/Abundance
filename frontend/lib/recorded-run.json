@@ -1,0 +1,609 @@
+{
+  "recordedAt": "2026-12-24T03:33:35.914071Z",
+  "question": "Was zeigte das randomisierte Experiment zu zwei Tagen Homeoffice bei Trip.com von Bloom, Han und Liang (Nature, 2024)? Vergleiche die Kündigungsquoten in beiden Gruppen, ordne die Leistungsbewertungen ein und erkläre die Grenzen der Übertragbarkeit. Berücksichtige Gegenbelege und nenne die Originalstudie.",
+  "graph": "research-graph-v14",
+  "metrics": {
+    "duration_ms": 130878,
+    "event_count": 56,
+    "evidence_count": 8,
+    "claim_count": 5,
+    "model": "deepseek-v4.1-flash-1214",
+    "mode": "quick",
+    "stage_duration_ms": {},
+    "operations": [
+      {
+        "operation": "plan.create",
+        "start_ms": 11,
+        "duration_ms": 9217,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 9236,
+        "duration_ms": 1256,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 10493,
+        "duration_ms": 306,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 9238,
+        "duration_ms": 3855,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 9237,
+        "duration_ms": 3903,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 9237,
+        "duration_ms": 4861,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 10800,
+        "duration_ms": 3560,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 14099,
+        "duration_ms": 329,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 14361,
+        "duration_ms": 1514,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 9238,
+        "duration_ms": 8180,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.open",
+        "start_ms": 17423,
+        "duration_ms": 7776,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 25447,
+        "duration_ms": 4674,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 25504,
+        "duration_ms": 9138,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 25371,
+        "duration_ms": 9749,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 25296,
+        "duration_ms": 10956,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 25478,
+        "duration_ms": 15321,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 25227,
+        "duration_ms": 17332,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.gaps",
+        "start_ms": 42562,
+        "duration_ms": 7929,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 50496,
+        "duration_ms": 847,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 51344,
+        "duration_ms": 187,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 50497,
+        "duration_ms": 3580,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 50496,
+        "duration_ms": 4857,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 50497,
+        "duration_ms": 5078,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 51532,
+        "duration_ms": 5049,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.open",
+        "start_ms": 56594,
+        "duration_ms": 3707,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 60338,
+        "duration_ms": 1565,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.read",
+        "start_ms": 60310,
+        "duration_ms": 6279,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "claims.compose",
+        "start_ms": 66601,
+        "duration_ms": 48115,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "claim.verify",
+        "start_ms": 114719,
+        "duration_ms": 3935,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "report.write",
+        "start_ms": 118662,
+        "duration_ms": 12193,
+        "outcome": "succeeded"
+      }
+    ],
+    "usage": {
+      "input_tokens": 39129,
+      "output_tokens": 32704,
+      "total_tokens": 71833,
+      "model_calls": 28,
+      "priced_calls": 28,
+      "cost_usd": 0.005044107048
+    },
+    "embedding_usage": {
+      "input_tokens": 420,
+      "output_tokens": 0,
+      "total_tokens": 420,
+      "model_calls": 10,
+      "priced_calls": 10,
+      "cost_usd": 4.2000000000000004e-06
+    },
+    "web_usage": {
+      "search_calls": 7,
+      "extract_calls": 2,
+      "fallback_searches": 2,
+      "failed_calls": 0,
+      "urls_requested": 4,
+      "urls_extracted": 3,
+      "credits": 13.0,
+      "unreported_calls": 0
+    }
+  },
+  "evaluation": {
+    "total_claims": 5,
+    "total_sources": 8,
+    "claim_evidence_coverage": 1.0,
+    "challenged_claim_ratio": 0.4,
+    "primary_source_ratio": 0.0,
+    "broken_evidence_links": 0,
+    "open_question_count": 3,
+    "evidence_assessment": {
+      "status": "complete",
+      "assessed_count": 8,
+      "evidence_count": 8
+    },
+    "claim_verification": {
+      "status": "complete",
+      "claim_count": 5,
+      "verified_claim_count": 5,
+      "pair_count": 5,
+      "verified_pair_count": 5,
+      "supported_claim_count": 5,
+      "contradicted_claim_count": 0,
+      "insufficient_claim_count": 0,
+      "unverifiable_claim_count": 0,
+      "not_checked_claim_count": 0
+    }
+  },
+  "sourceUse": {
+    "used": 4,
+    "minimum": 0.5
+  },
+  "models": [
+    {
+      "alias": "deepseek-v4.1-flash-1214",
+      "id": "deepseek/deepseek-v4.1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214"
+    },
+    {
+      "alias": "deepseek-v4-flash",
+      "id": "deepseek/deepseek-v4-flash-0731",
+      "name": "DeepSeek V4 Flash 0731"
+    }
+  ],
+  "scope": {
+    "catalog": 603095,
+    "abstracts": 45756,
+    "notes": 16
+  },
+  "encoders": {
+    "abstracts": "Multilingual E5 Small (lokal)",
+    "notes": "Multilingual E5 Large (OpenRouter)"
+  },
+  "tracks": [
+    {
+      "origin": "catalog",
+      "status": "ok",
+      "query_count": 5,
+      "hit_count": 14,
+      "opened_count": 1,
+      "used_count": 1,
+      "cited_count": 1
+    },
+    {
+      "origin": "passages",
+      "status": "ok",
+      "query_count": 5,
+      "hit_count": 20,
+      "opened_count": 3,
+      "used_count": 2,
+      "cited_count": 2
+    },
+    {
+      "origin": "web",
+      "status": "ok",
+      "query_count": 5,
+      "hit_count": 18,
+      "opened_count": 6,
+      "used_count": 3,
+      "cited_count": 4
+    }
+  ],
+  "searches": [
+    {
+      "origin": "catalog",
+      "round": 1,
+      "relation": "context",
+      "hits": 0,
+      "leads": 4,
+      "failed": false
+    },
+    {
+      "origin": "passages",
+      "round": 1,
+      "relation": "context",
+      "hits": 2,
+      "leads": 2,
+      "failed": false
+    },
+    {
+      "origin": "web",
+      "round": 1,
+      "relation": "context",
+      "hits": 3,
+      "leads": 0,
+      "failed": false
+    },
+    {
+      "origin": "web",
+      "round": 1,
+      "relation": "context",
+      "hits": 3,
+      "leads": 0,
+      "failed": false
+    },
+    {
+      "origin": "web",
+      "round": 1,
+      "relation": "challenges",
+      "hits": 4,
+      "leads": 0,
+      "failed": false
+    },
+    {
+      "origin": "catalog",
+      "round": 1,
+      "relation": "context",
+      "hits": 0,
+      "leads": 4,
+      "failed": false
+    },
+    {
+      "origin": "passages",
+      "round": 1,
+      "relation": "context",
+      "hits": 2,
+      "leads": 2,
+      "failed": false
+    },
+    {
+      "origin": "catalog",
+      "round": 1,
+      "relation": "challenges",
+      "hits": 0,
+      "leads": 4,
+      "failed": false
+    },
+    {
+      "origin": "passages",
+      "round": 1,
+      "relation": "challenges",
+      "hits": 1,
+      "leads": 3,
+      "failed": false
+    },
+    {
+      "origin": "catalog",
+      "round": 2,
+      "relation": "context",
+      "hits": 0,
+      "leads": 1,
+      "failed": false
+    },
+    {
+      "origin": "passages",
+      "round": 2,
+      "relation": "context",
+      "hits": 1,
+      "leads": 3,
+      "failed": false
+    },
+    {
+      "origin": "web",
+      "round": 2,
+      "relation": "context",
+      "hits": 4,
+      "leads": 0,
+      "failed": false
+    },
+    {
+      "origin": "web",
+      "round": 2,
+      "relation": "context",
+      "hits": 4,
+      "leads": 0,
+      "failed": false
+    },
+    {
+      "origin": "catalog",
+      "round": 2,
+      "relation": "context",
+      "hits": 0,
+      "leads": 1,
+      "failed": false
+    },
+    {
+      "origin": "passages",
+      "round": 2,
+      "relation": "context",
+      "hits": 0,
+      "leads": 4,
+      "failed": false
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "leads": 3,
+      "opened": 2,
+      "gaps": 2,
+      "followUps": 6
+    },
+    {
+      "round": 2,
+      "leads": 1,
+      "opened": 1,
+      "gaps": 0,
+      "followUps": 0
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Hybrid working has benefits over fully in-person working — the evidence mounts | Nature",
+      "url": "https://www.nature.com/articles/d41586-024-01713-1",
+      "origins": [
+        "web"
+      ],
+      "used": true,
+      "cited": true,
+      "secondary": true
+    },
+    {
+      "id": "S2",
+      "title": "Hybrid working from home improves retention without damaging performance.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38867040",
+      "origins": [
+        "passages",
+        "catalog",
+        "web"
+      ],
+      "used": true,
+      "cited": true,
+      "secondary": false
+    },
+    {
+      "id": "S3",
+      "title": "Remote and Hybrid Work: What the Trials Show | Future Proof",
+      "url": "https://www.future-proof.app/research-remote-hybrid-work",
+      "origins": [
+        "web"
+      ],
+      "used": true,
+      "cited": true,
+      "secondary": true
+    },
+    {
+      "id": "S4",
+      "title": "Work from Home and Productivity: Evidence from Personnel and Analytics Data on Information Technology Professionals",
+      "url": "https://doi.org/10.1086/721803",
+      "origins": [
+        "passages"
+      ],
+      "used": true,
+      "cited": true,
+      "secondary": false
+    },
+    {
+      "id": "S5",
+      "title": "Frontier Questions, Personnel Data, and Student Research Designs - Organizations, Personnel, and Internal Labor Markets Week 10",
+      "url": "https://saichriszhang.github.io/labor_teaching/special-topic8-organizational/build/10-frontier-question-a4579173815f2054b354e1719190c414.pdf",
+      "origins": [
+        "web"
+      ],
+      "used": false,
+      "cited": true,
+      "secondary": false
+    },
+    {
+      "id": "S6",
+      "title": "Study finds hybrid work benefits companies and employees | Stanford Report",
+      "url": "https://news.stanford.edu/stories/2024/06/hybrid-work-is-a-win-win-win-for-companies-workers",
+      "origins": [
+        "web"
+      ],
+      "used": false,
+      "cited": false,
+      "secondary": true
+    },
+    {
+      "id": "S7",
+      "title": "[2603.18440] Mapping the Midweek Mountain: The New Geography of Hybrid Work",
+      "url": "https://ar5iv.labs.arxiv.org/html/2603.18440",
+      "origins": [
+        "web"
+      ],
+      "used": false,
+      "cited": false,
+      "secondary": false
+    },
+    {
+      "id": "S8",
+      "title": "Children’s Experiences of Their Journey to School: Integrating Behaviour Change Frameworks to Inform the Role of the Built Environment in Active School Travel Promotion",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34066720",
+      "origins": [
+        "passages"
+      ],
+      "used": false,
+      "cited": false,
+      "secondary": false
+    }
+  ],
+  "claims": [
+    {
+      "id": "A1",
+      "verdict": "supports",
+      "statement": "Die Originalstudie von Bloom, Han und Liang (Nature, 2024) randomisierte über 1.600 graduierte Trip.com-Beschäftigte für sechs Monate entweder zu fünf Tagen Büro oder drei Tagen Büro und zwei Tagen Homeoffice.",
+      "pairs": [
+        {
+          "source": "S1",
+          "verdict": "supports",
+          "bound": true
+        }
+      ],
+      "counter": []
+    },
+    {
+      "id": "A2",
+      "verdict": "supports",
+      "statement": "In der sechsmonatigen randomisierten Kontrollstudie mit 1.612 Beschäftigten eines chinesischen Technologieunternehmens (2021–2022) reduzierte hybrides Homeoffice die Kündigungsquote um ein Drittel.",
+      "pairs": [
+        {
+          "source": "S2",
+          "verdict": "supports",
+          "bound": true
+        }
+      ],
+      "counter": [
+        "S1"
+      ],
+      "counterVerdicts": {
+        "S1": "supports"
+      }
+    },
+    {
+      "id": "A3",
+      "verdict": "supports",
+      "statement": "Bei den von Trip.com erfassten Leistungsbeurteilungen war die Hybridgruppe statistisch nicht von der Bürogruppe unterscheidbar.",
+      "pairs": [
+        {
+          "source": "S3",
+          "verdict": "supports",
+          "bound": true
+        }
+      ],
+      "counter": [
+        "S5"
+      ],
+      "counterVerdicts": {
+        "S5": "not_checked"
+      }
+    },
+    {
+      "id": "A4",
+      "verdict": "supports",
+      "statement": "Als Grenzen der Übertragbarkeit nennt der Bericht, dass strukturiertes Hybrid mit Mehrheit im Büro statt vollständigem Remote getestet wurde, das Unternehmen eine starke Leistungsmessung hatte und die Stichprobe aus erfahrenen Fachkräften statt Neueinstellungen bestand.",
+      "pairs": [
+        {
+          "source": "S3",
+          "verdict": "supports",
+          "bound": true
+        }
+      ],
+      "counter": []
+    },
+    {
+      "id": "A5",
+      "verdict": "supports",
+      "statement": "Bei über 10.000 Fachkräften eines indischen IT-Unternehmens (HCL Technologies) während der COVID-19-Homeoffice-Phase fiel die Produktivität um 8%–19%.",
+      "pairs": [
+        {
+          "source": "S4",
+          "verdict": "supports",
+          "bound": true
+        }
+      ],
+      "counter": []
+    }
+  ]
+}

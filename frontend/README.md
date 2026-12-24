@@ -19,6 +19,13 @@ URL. Without a running catalog, the application clearly labels its bundled
 It supports local library and citation browsing. Semantic search and saved
 search monitoring require a compatible backend.
 
+The [red thread](../docs/design.md) ties the search field to a two-pane
+reading view. [Fadenlauf icons](components/Icon.tsx) identify the tools.
+The [Lesepfad planner](lib/lesepfad.ts) runs several searches against the
+same catalog and follows recorded citation edges. The separate DeepSearch
+page can pass an editable draft to a private workspace. In the public
+demo the only search it starts is a free Lesepfad.
+
 The [search comparison](components/scholar/SearchComparison.tsx) replays
 recorded test results and labels even when a smaller collection is active.
 Run `node scripts/sample.mjs` to rebuild both frontend fixtures from the
@@ -50,7 +57,7 @@ versioned backend files. Test the changes with `npm test` and review the diff.
 
 ## Environment
 
-The three examples use fixed editorial datasets. Private research and history require a session.
+The three example reports use fixed editorial datasets. Private research and history require a session.
 Hiding a run is reversible on this browser and leaves the server copy intact.
 This is a shared workspace. The browser also retains up to 50 completed local
 reports and questions across sign-outs. Avoid using it for sensitive material
@@ -60,8 +67,9 @@ In **Rechercheprotokoll**, the reader can inspect [individual citation checks](.
 from the authenticated stream or the server history. The browser excludes
 these rows from local storage, print, Markdown and public links. To enable
 them, set `RESEARCH_BACKEND_TOKEN` to match the backend service token and
-enable shadow verification. Historical reports with only aggregate counts
-continue to display those counts.
+configure a verifier on the backend. The [release criteria](../docs/verification.md)
+explain why verification defaults to off. Historical reports with only
+aggregate counts continue to display those counts.
 
 For a dedicated public catalog with no sign-in, set `ABUNDANCE_CATALOG_ONLY=1`.
 Then `/api/health` checks the real catalog size. Otherwise it checks research
@@ -116,6 +124,8 @@ the base URL for social preview images.
 ## Main routes
 
 - `/` — discover literature, browse fields or run a search
+- `/lesepfad?q=…` — public reading list, citation paths and reference exports
+- `/deepsearch` — recordings and an editable question for paid joint research
 - `/?view=library`, `/?view=matrix`, `/?view=alerts` — personal study tools
 - `/api/scholar` — GET proxy for search, publication detail and coverage
 - `/analyse` — editorial examples, also available at `/analyse?thema=hybrid` and `/analyse?thema=service`

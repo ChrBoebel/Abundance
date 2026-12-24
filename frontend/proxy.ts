@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 import { getIronSession } from 'iron-session'
 import type { SessionData } from './lib/types'
 import { getSessionOptions, workspaceConfigured } from './lib/session'
+import { isHttpLoopback } from './lib/request-security'
 
 function buildContentSecurityPolicy(nonce: string): string {
   const isDevelopment = process.env.NODE_ENV === 'development'
@@ -19,7 +20,7 @@ function buildContentSecurityPolicy(nonce: string): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    ...(isDevelopment ? [] : ['upgrade-insecure-requests']),
+    ...(isDevelopment || isHttpLoopback(process.env.APP_ORIGIN) ? [] : ['upgrade-insecure-requests']),
   ].join('; ')
 }
 
@@ -43,6 +44,8 @@ export async function proxy(request: NextRequest) {
     '/',
     '/icon.svg',
     '/analyse',
+    '/deepsearch',
+    '/lesepfad',
     '/api/scholar',
     '/opengraph-image.png',
     '/login',

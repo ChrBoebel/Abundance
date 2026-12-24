@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { verdictNames as shownVerdicts } from '../components/deepsearch/Verdict'
 import { GET } from '../app/api/health/route'
 import { exampleFor, selection } from './examples'
 import { exampleReport } from './example-report'
 import { hiddenRunIds, storeHiddenRunIds } from './history'
-import { asMarkdown, groupEvidence, passageLabel } from './report'
+import { asMarkdown, groupEvidence, passageLabel, verdictNames, verdictNote } from './report'
 import { publicReportFromUnknown } from './research-records'
+import type { ClaimVerdict, PublicResearchReport } from './types'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -47,6 +49,97 @@ describe('structured reports', () => {
     expect(groups.challenges.map((source) => source.id)).toEqual(['update'])
     expect(Object.values(groups).flat()).toHaveLength(4)
     expect(groupEvidence({ ...exampleReport, claims: [] }).context).toHaveLength(4)
+  })
+
+  describe('with verdicts', () => {
+    const [first, second, third, fourth] = exampleReport.evidence
+    const judged = (...claims: [ClaimVerdict | undefined, string[], string[]?][]): PublicResearchReport => ({
+      ...exampleReport,
+      claims: claims.map(([verdict, evidence_ids, counter = []], i) => ({
+        ...exampleReport.claims[0],
+        id: 'claim-' + i,
+        statement: 'Aussage ' + i,
+        ...(verdict ? { verdict } : {}),
+        evidence_ids,
+        counter_evidence: counter.length ? [{ summary: 'Einwand', evidence_ids: counter, impact: 'low' }] : [],
+      })),
+    })
+    const ids = (report: PublicResearchReport) =>
+      Object.fromEntries(Object.entries(groupEvidence(report)).map(([key, items]) => [key, items.map((s) => s.id)]))
+    const none = { supports: [], challenges: [], context: [], both: [], unconfirmed: [] }
+
+    it('counts a source as support only through a confirmed claim, whatever `used` says', () => {
+      const report = judged(
+        ['supports', [first.id]],
+        // The first source also serves a refuted claim. It still backs the other one.
+        ['contradicts', [first.id, second.id]],
+        ['insufficient', [second.id], [third.id]],
+      )
+      const cited = { ...report, evidence: report.evidence.map((item) => ({ ...item, used: true })) }
+      expect(ids(cited)).toEqual({
+        ...none,
+        supports: [first.id],
+        unconfirmed: [second.id],
+        challenges: [third.id],
+        context: [fourth.id],
+      })
+      expect(ids(judged(['supports', [first.id], [first.id]])).both).toEqual([first.id])
+      expect(ids(judged(['unverifiable', [first.id], [first.id]])).challenges).toEqual([first.id])
+    })
+
+    it('keeps an unchecked objection apart from a confirmed one', () => {
+      const report = judged(['supports', [first.id], [second.id]], ['not_checked', [first.id], [third.id]])
+      const verdicts = ['supports', 'not_checked'] as const
+      report.claims.forEach((claim, i) => (claim.counter_evidence[0].verdict = verdicts[i]))
+      expect(ids(report)).toEqual({
+        ...none,
+        supports: [first.id],
+        challenges: [second.id],
+        unconfirmed: [third.id],
+        context: [fourth.id],
+      })
+      const markdown = asMarkdown(report)
+      expect(markdown).toContain('**Einwand:** Einwand [2]')
+      expect(markdown).toContain('**Einwand, nicht geprüft:** Einwand [3]')
+      // A source keeps its confirmed role even if an unchecked objection cites it too.
+      report.claims[1].counter_evidence[0].evidence_ids = [second.id, first.id]
+      expect(ids(report)).toMatchObject({ supports: [first.id], challenges: [second.id], unconfirmed: [] })
+    })
+
+    it('separates confirmed claims in Markdown and names every verdict', () => {
+      const markdown = asMarkdown(
+        judged(['insufficient', [first.id]], ['supports', [first.id]], ['contradicts', [first.id]], [undefined, [first.id]]),
+      )
+      const [, supported, others] = markdown.split(/## (?:Durch Quellen gestützt|Nicht bestätigt)\n/)
+      expect(supported.match(/### Aussage \d/g)).toEqual(['### Aussage 1'])
+      expect(others.match(/### Aussage \d/g)).toEqual(['### Aussage 0', '### Aussage 2', '### Aussage 3'])
+      expect(supported).toContain('**Prüfergebnis:** Durch die Quelle gestützt')
+      expect(supported.trimStart().startsWith(verdictNote)).toBe(true)
+      expect(others).toContain('**Prüfergebnis:** Beleg reicht nicht aus')
+      expect(others).toContain('**Prüfergebnis:** Quelle widerspricht')
+      expect(markdown).not.toContain('## Kernaussagen')
+      const refuted = asMarkdown(judged(['contradicts', [first.id]]))
+      expect(refuted).toContain('Keine Aussage dieses Berichts wurde durch ihre Quellen bestätigt.')
+      expect(refuted).not.toContain(verdictNote)
+    })
+
+    it('never suggests confirmation for a run without verification', () => {
+      const report = judged(['not_checked', [first.id]], ['not_checked', [second.id]])
+      expect(ids(report)).toEqual({ ...none, unconfirmed: [first.id, second.id], context: [third.id, fourth.id] })
+      const markdown = asMarkdown(report)
+      expect(markdown).toContain('## Aussagen ohne Prüfergebnis')
+      expect(markdown).toContain('Keine Aussage gilt als bestätigt.')
+      expect(markdown.match(/\*\*Prüfergebnis:\*\* Ohne Prüfergebnis/g)).toHaveLength(2)
+      expect(markdown).not.toMatch(/gestützt|Gestützt|## Kernaussagen|\*\*Konfidenz:\*\*/)
+      expect(markdown.match(/\*\*Konfidenz laut Modell:\*\*/g)).toHaveLength(3)
+    })
+
+    it('uses the names that the report shows and leaves reports without verdicts alone', () => {
+      expect(verdictNames).toEqual(shownVerdicts)
+      expect(groupEvidence(exampleReport)).not.toHaveProperty('unconfirmed')
+      expect(asMarkdown(exampleReport)).toContain('## Kernaussagen')
+      expect(asMarkdown(exampleReport)).not.toMatch(/Prüfergebnis|Nicht bestätigt|laut Modell|Gestützt/)
+    })
   })
 
   it('keeps hidden runs local and allows restoring them', () => {

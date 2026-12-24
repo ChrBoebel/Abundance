@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Trash2 } from 'lucide-react'
 import { fieldLabel, initial, paperKey, search, type Query, type Result } from '@/lib/scholar'
 import { alertKey, type Alert } from '@/lib/scholar-library'
+import Icon from '../Icon'
+import Scene from '../thread/Scene'
 
 export default function Alerts({
   alerts,
@@ -26,64 +27,89 @@ export default function Alerts({
     void checkAll()
     return () => controller.abort()
   }, [alerts])
+  if (!alerts.length)
+    return (
+      <div className="blank">
+        <Scene name="path" />
+        <h1>Noch keine Suchaufträge</h1>
+        <p>
+          Lege in der Trefferliste einen Suchauftrag an. Beim nächsten Besuch siehst du hier, was neu dazugekommen
+          ist.
+        </p>
+        <div className="actions">
+          <button className="btn primary" onClick={() => open(initial)}>
+            Neue Suche
+            <Icon name="arrow" />
+          </button>
+        </div>
+      </div>
+    )
   return (
     <>
-      <h1>Suchaufträge</h1>
-      <p className="sMuted">
-        Beim Öffnen vergleichen wir die ersten zwölf Treffer mit dem letzten gespeicherten Stand. Änderungen
-        hängen von Aktualisierungen des lokalen Index ab.
-      </p>
-      {!alerts.length && (
-        <div className="sEmpty">
-          Speichere eine Suche in der Ergebnisliste.<button onClick={() => open(initial)}>Neue Suche</button>
-        </div>
-      )}
+      <header className="pageHead">
+        <h1>Suchaufträge</h1>
+        <p>
+          Beim Öffnen vergleichen wir die ersten zwölf Treffer mit dem letzten gespeicherten Stand. Änderungen
+          hängen von Aktualisierungen des lokalen Index ab.
+        </p>
+      </header>
       {alerts.map((a) => {
-        const key = alertKey(a.query),
-          current = checks[key]
+        const key = alertKey(a.query)
+        const current = checks[key]
         const added = current?.items.filter((w) => !a.ids.includes(paperKey(w))) || []
         return (
-          <article className="sWatch" key={key}>
-            <button onClick={() => open(a.query)}>
-              {a.query.q}
-              <ArrowUpRight size={18} />
+          <article className="sWatch" key={key} data-new={added.length > 0 || undefined}>
+            <button className="work" onClick={() => open(a.query)}>
+              <u>{a.query.q}</u>
+              <small>
+                {fieldLabel(a.query.field) || 'Alle Fachgebiete'}
+                {a.query.since && ', ab ' + a.query.since}
+                {a.query.oa && ', Open Access'}, Stand vom {new Date(a.date).toLocaleDateString('de-DE')}
+              </small>
             </button>
-            <p>
-              {fieldLabel(a.query.field) || 'Alle Fachgebiete'} · Vergleich mit{' '}
-              {new Date(a.date).toLocaleDateString('de-DE')} ·{' '}
+            <p role="status">
               {current === undefined
                 ? 'Wird geprüft …'
                 : current === null
                   ? 'Index nicht verfügbar'
                   : added.length + ' neue Treffer auf Seite 1'}
             </p>
-            {added.map((w) => (
-              <p key={w.id}>{w.title}</p>
-            ))}
-            {current && !!added.length && (
-              <button
-                className="sText"
-                onClick={() =>
-                  update(
-                    alerts.map((x) =>
-                      x === a
-                        ? {
-                            ...a,
-                            ids: current.items.map(paperKey),
-                            date: new Date().toISOString(),
-                            size: current.size,
-                          }
-                        : x,
-                    ),
-                  )
-                }
-              >
-                Als gelesen markieren
-              </button>
-            )}
-            <button aria-label="Suchauftrag löschen" onClick={() => update(alerts.filter((x) => x !== a))}>
-              <Trash2 size={17} />
+            <button
+              className="iconBtn"
+              aria-label="Suchauftrag löschen"
+              onClick={() => update(alerts.filter((x) => x !== a))}
+            >
+              <Icon name="trash" />
             </button>
+            {current && added.length > 0 && (
+              <div>
+                <ul>
+                  {added.map((w) => (
+                    <li key={w.id}>{w.title}</li>
+                  ))}
+                </ul>
+                <button
+                  className="btn small"
+                  onClick={() =>
+                    update(
+                      alerts.map((x) =>
+                        x === a
+                          ? {
+                              ...a,
+                              ids: current.items.map(paperKey),
+                              date: new Date().toISOString(),
+                              size: current.size,
+                            }
+                          : x,
+                      ),
+                    )
+                  }
+                >
+                  <Icon name="check" />
+                  Als gelesen markieren
+                </button>
+              </div>
+            )}
           </article>
         )
       })}

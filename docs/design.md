@@ -2,7 +2,7 @@
 
 Abundance should feel like a research tool that someone could use throughout a thesis. The first screen invites exploration. Once a reader has a result, bibliographic detail, the next action and the limits of the evidence take priority.
 
-[![Academic search in daylight](../assets/abundance-scholar.jpg)](../assets/abundance-scholar.jpg)
+[![The search field unwinds into a red thread](../assets/abundance-scholar.jpg)](../assets/abundance-scholar.jpg)
 
 ## From research to interface
 
@@ -18,29 +18,36 @@ These sources informed the design. The decisions remain hypotheses to test with 
 
 ## Identity
 
-The [mark](../frontend/public/abundance-mark.svg) combines an opening book and a four-point star. It appears on the search page, in the report header and as the site icon. Preserve its 48 × 40 view box, including when scaling it to the navigation bar. Use the blue silhouette on a light ground and a lighter version on dark surfaces.
+The [mark](../frontend/public/abundance-mark.svg) draws a lowercase **a** with a single stroke. The stroke continues through the interface as the **Roter Faden**, a visual cue that changes with the reader's task. The [asset notes](../assets/illustration.md) distinguish illustration from data.
 
-The illustrated lake and ridgelines frame the question on the landing page. Six colored engraving motifs distinguish subject areas. The reader moves to a compact search strip and a quiet results page. The artwork carries no navigation or scientific data. See [asset notes](../assets/illustration.md) for provenance.
+| Surface | Meaning of the line |
+| --- | --- |
+| Search field | A [tangled line](../frontend/components/thread/Tangle.tsx) straightens as the reader types. This is an illustration. Its shape has no relationship to search quality. |
+| Results | [Arcs between hits](../frontend/components/scholar/Results.tsx) come from recorded references on that page. Selecting a work highlights its neighbors. The line to the reading pane shows which work is open. |
+| Lesepfad | A free search combines several queries. Each citation names both papers and states the direction in words. Reading order is a recommendation. |
+| DeepSearch | [Three strands](../frontend/components/thread/Cord.tsx) explain the roles of the catalog, passages and the web. The drawing represents the process. Actual timings and missing results belong to a measured run. |
+| Report | Claims have their own links to sources and counterevidence. The reader can inspect a claim without losing their place. |
 
 | Role | Light | Dark | Purpose |
 | --- | --- | --- | --- |
-| Ink | `#111F39` | `#F1F5FF` | Titles, text, high-emphasis controls |
-| Secondary text | `#56637B` | `#B6C4DF` | Authors, venues, explanations |
-| Ultramarine | `#204ED6` | `#9EBAFF` | Links, selected modes, interactive marks |
-| Paper | `#FFFFFF` | `#0D1627` | Main background |
-| Wash | `#F3F6FC` | `#151F32` | Grouped controls and explanatory panels |
-| Rule | `#DFE4EF` | `#303E58` | Decorative separators |
+| Ink | `#161617` | `#F1F0EE` | Titles, text and high-emphasis controls |
+| Secondary text | `#626267` | `#A5A4A8` | Authors, venues and explanations |
+| Thread | `#DC2D17` | `#FF5A3F` | Connections, icons and primary actions |
+| Emphasis | `#B7220E` | `#FF917E` | Accent text |
+| Paper | `#FFFFFF` | `#141415` | Main background |
+| Wash | `#F6F5F4` | `#1E1E20` | Grouped controls and explanatory panels |
+| Rule | `#E6E5E3` | `#2D2D30` | Decorative separators |
 
-Use Playfair Display for the wordmark, question and selected editorial headings. Inter carries the controls, citations, dense titles and metadata. Numeric summaries use tabular figures. The [US Web Design System typography guide](https://designsystem.digital.gov/components/typography/) informed line lengths and spacing. The [custom symbols](../frontend/components/scholar/Symbol.tsx) share a 24-unit grid with standard Lucide actions. Buttons with icons alone need accessible names.
+Geist handles questions, labels and controls. Source Serif 4 distinguishes publication titles and reading text. The [US Web Design System typography guide](https://designsystem.digital.gov/components/typography/) informed line lengths and spacing. The [Fadenlauf icons](../frontend/components/Icon.tsx) use a 48-unit drawing grid for the primary tools and simpler 24-unit glyphs for small actions. Icon-only controls have accessible names.
 
 ## Interaction and checks
 
-- **Discovery.** Ctrl or Cmd + K focuses search. Direct DOI and OpenAlex identifiers navigate the index precisely. A question can select the multilingual method. The method is always visible and can be changed.
-- **Reading.** The source remains one click from each result. A graph node has a visible index and an accessible name with the work title and citation direction. Back returns to the previous work. Escape closes the dialog.
+- **Discovery.** Ctrl or Cmd + K and `/` focus search. A DOI or OpenAlex identifier finds a specific paper. The multilingual option appears when the server has the model and its index. Preparing a DeepSearch leaves a draft for review. Only an explicit submission starts paid work.
+- **Reading.** On desktop, arrows or `j` and `k` move between hits, and `s` toggles a bookmark when focus is outside a text field. The links “Zitiert” and “Zitiert von” follow references in either direction. A trail keeps previous works within reach.
 - **Interpretation.** Use words as well as color for access status, evidence and disagreements. Do not equate citation counts with quality or similar titles with supporting evidence. The test comparison labels its recorded collection and date.
-- **Responsive views.** The right-hand breakdown on desktop collapses on narrow screens. Text fields remain legible on phones. A4 export includes sources, limitations and the date.
+- **Responsive views.** Phones have bottom navigation and a separate publication view. Reduced motion keeps the line legible without animation. A4 export includes sources, limitations and the date.
 
-[![The results page with filters and a breakdown of the search](../assets/abundance-results.jpg)](../assets/abundance-results.jpg)
+[![A list of papers and the citations of the selected work](../assets/abundance-results.jpg)](../assets/abundance-results.jpg)
 
 The [browser tests](../frontend/e2e/) use Chrome at 1440 × 900 and 390 × 844. They check navigation, export, persistence, the graph, automated WCAG rules and horizontal overflow. The [WCAG contrast criterion](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html) sets the target for body text at 4.5:1. Automated checks cannot replace keyboard, assistive-technology and user testing.
 

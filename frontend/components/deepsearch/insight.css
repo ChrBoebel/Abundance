@@ -1,0 +1,260 @@
+.insight {
+  padding: 92px 0 0;
+}
+.insightLead {
+  margin-bottom: 30px;
+}
+.insightRun {
+  padding: 34px 40px 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.webRun ol {
+  display: flex;
+}
+.webRun ol li {
+  flex-basis: 0;
+  min-width: 0;
+}
+.webRun ol svg {
+  display: block;
+  width: 100%;
+  height: 80px;
+  overflow: visible;
+}
+.webRun ol path {
+  stroke-width: 2.8;
+  vector-effect: non-scaling-stroke;
+}
+.webRun [data-role='check'] path {
+  stroke: var(--ink);
+}
+.webRun ol b {
+  display: block;
+  padding-right: 14px;
+  font-size: 15px;
+  font-weight: 570;
+  line-height: 1.3;
+}
+.webRun ol span {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.insightEnd {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px 60px;
+  align-items: center;
+  margin-top: 34px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+.insightEnd p {
+  max-width: 29em;
+  font: 560 25px/1.34 var(--serif);
+  letter-spacing: -0.015em;
+}
+.insightClaims {
+  position: relative;
+  display: flex;
+  gap: 22px;
+}
+.insightClaims::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 12.6px;
+  height: 2.8px;
+  background: var(--thread);
+}
+.insightClaims i {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: 2.8px solid var(--thread);
+  border-radius: 50%;
+  background: var(--thread);
+}
+.insightClaims [data-open] {
+  background: var(--bg);
+}
+.insightRun footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 40px;
+  border-top: 1px solid var(--line);
+}
+.insightRun footer .facts {
+  margin: 12px 0;
+}
+.insightRun footer .nextStep {
+  width: 290px;
+  border-top: 0;
+}
+.jointRun h3 {
+  max-width: 32em;
+  margin-bottom: 18px;
+  font: 580 25px/1.28 var(--serif);
+  letter-spacing: -0.016em;
+}
+.jointRun h4 {
+  font: 600 16px/1.4 var(--ui);
+}
+.jointSum {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px 48px;
+  margin-top: 22px;
+  padding: 26px 0 30px;
+  border-top: 1px solid var(--line);
+}
+.jointSum p {
+  margin: 8px 0 14px;
+  font: 560 25px/1.34 var(--serif);
+  letter-spacing: -0.015em;
+}
+.jointSum small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+/* Loose ends: every open point hangs on an open knot. */
+.jointSum li {
+  position: relative;
+  padding: 7px 0 7px 26px;
+  line-height: 1.45;
+}
+.jointSum li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 13px;
+  width: 11px;
+  height: 11px;
+  border: 2.2px solid var(--thread);
+  border-radius: 50%;
+}
+.jointSum li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 27px;
+  bottom: -10px;
+  width: 2px;
+  background: var(--thread);
+}
+.jointPart {
+  padding: 24px 0 6px;
+  border-top: 1px solid var(--line);
+}
+.jointClaims > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 6px 48px;
+  padding: 18px 0;
+}
+.jointClaims > li + li {
+  border-top: 1px solid var(--line);
+}
+.jointClaims b {
+  display: block;
+  max-width: 40em;
+  margin: 6px 0 8px;
+  font: 580 19px/1.35 var(--serif);
+}
+.jointSources a {
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
+}
+.jointSources a:hover {
+  text-decoration-color: var(--thread);
+}
+.jointSources li {
+  position: relative;
+  padding: 6px 0 6px 36px;
+}
+.jointSources .sourceNo {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--wash);
+  font: 600 13px/24px var(--ui);
+  text-align: center;
+}
+.jointRest .jointSources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 4px 48px;
+  margin: 10px 0 18px;
+}
+.jointSources small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.jointLog {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.jointLog summary {
+  min-height: 28px;
+  font-weight: 570;
+  cursor: pointer;
+}
+.jointLog .run {
+  margin-top: 18px;
+}
+
+@media (max-width: 859px) {
+  .jointClaims > li,
+  .jointSum {
+    grid-template-columns: 1fr;
+  }
+  .jointSum p {
+    font-size: 21px;
+  }
+  .insight {
+    padding-top: 56px;
+  }
+  .insightRun {
+    padding: 20px 18px 8px;
+  }
+  .webRun ol {
+    display: block;
+  }
+  .webRun ol li {
+    display: grid;
+    grid-template-columns: 62px 1fr auto;
+    gap: 0 14px;
+    align-items: center;
+    min-height: 50px;
+  }
+  .webRun ol svg {
+    height: 44px;
+  }
+  .insightEnd {
+    grid-template-columns: 1fr;
+    margin-top: 14px;
+    padding: 20px 0;
+  }
+  .insightEnd p {
+    font-size: 20px;
+  }
+  .insightClaims {
+    justify-self: start;
+  }
+  .insightRun footer .nextStep {
+    width: 100%;
+    border-top: 1px solid var(--line);
+  }
+}

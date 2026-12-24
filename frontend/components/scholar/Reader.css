@@ -1,170 +1,142 @@
 .sReader {
   display: grid;
   gap: 18px;
-  min-width: 0;
-  color: var(--sInk);
-  font-size: 15px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.sReader > * {
-  min-width: 0;
-}
-.sReader p,
-.sReader blockquote {
-  margin: 0;
 }
 .sReadTarget {
-  color: var(--sMuted);
+  color: var(--soft);
 }
 .sReadTarget strong {
-  color: var(--sInk);
+  font-family: var(--serif);
+  font-weight: 580;
+  color: var(--ink);
 }
 .sReadOpen {
-  display: grid;
-  justify-items: center;
-  align-content: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 14px;
-  padding: clamp(20px, 5vw, 42px) 18px;
-  border: 1px dashed color-mix(in srgb, var(--sBlue) 40%, var(--sLine));
-  border-radius: 15px;
+  padding: 44px 24px;
+  border: 1.8px dashed var(--edge);
+  border-radius: 18px;
   text-align: center;
-  background: var(--sSoft);
 }
-.sReadOpen > svg,
-.sReadFile > svg {
-  color: var(--sBlue);
+.sReadOpen:hover {
+  border-color: var(--thread);
 }
-.sReadOpen small,
-.sReadNote {
-  color: var(--sMuted);
-  font-size: 13px;
+.sReadOpen > .ic {
+  width: 74px;
+  height: 74px;
+  stroke-width: 2.7;
 }
-.sReadNote,
-.sReadFile,
-.sReadAsk {
+.sReadOpen p {
+  font-size: 18px;
+}
+.sReadOpen small {
+  font-size: 14px;
+  color: var(--soft);
+}
+.sReader [role='alert'] {
+  padding: 11px 15px;
+  border-radius: 10px;
+  background: var(--tint);
+  font-weight: 550;
+  color: var(--deepred);
+}
+.sReadFile {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.sReadNote {
-  align-items: flex-start;
-}
-.sReadNote svg {
-  margin-top: 3px;
+  gap: 12px;
 }
 .sReadFile > span {
   flex: 1;
   min-width: 0;
 }
-.sReader svg {
-  flex: none;
-}
-.sReadFile {
-  border-bottom: 1px solid var(--sLine);
-  padding-bottom: 14px;
-  font-size: 14px;
+.sReadFile strong {
+  font-weight: 570;
 }
 .sReadExamples {
   display: flex;
-  align-items: start;
   flex-wrap: wrap;
   gap: 8px;
 }
 .sReadExamples p {
   width: 100%;
-  color: var(--sMuted);
-  margin-bottom: 6px;
-}
-.sReadExamples button {
-  text-align: left;
-  border: 1px solid var(--sLine);
-  border-radius: 18px;
-  padding: 7px 13px;
-  font-size: 14px;
-}
-.sReadExamples button:hover {
-  color: var(--sBlue);
-  border-color: currentColor;
+  color: var(--soft);
 }
 .sReadLog {
-  max-height: min(45dvh, 500px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: grid;
+  gap: 28px;
 }
 .sReadLog:empty {
   display: none;
 }
-.sReadLog article + article {
-  padding-top: 24px;
-}
-.sReadLog article h3 {
-  margin: 0 0 18px auto;
-  width: fit-content;
-  max-width: 90%;
-  border-radius: 14px 14px 2px 14px;
-  background: var(--sSoft);
-  padding: 10px 15px;
-  color: var(--sInk);
-  font: inherit;
-  font-weight: 550;
+.sReadLog h3 {
+  margin-bottom: 12px;
+  font-weight: 570;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.034em;
 }
 .sReadQuote {
-  padding: 0 12px;
-  margin-bottom: 18px;
-  border-left: 2px solid var(--sLine);
+  position: relative;
+  margin-left: 6px;
+  padding: 0 0 20px 24px;
+  border-left: 2.6px solid var(--thread);
+}
+.sReadQuote:last-child {
+  padding-bottom: 2px;
+}
+.sReadQuote::before {
+  content: '';
+  position: absolute;
+  left: -8.5px;
+  top: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--thread);
 }
 .sReadQuote blockquote {
-  margin-bottom: 5px;
-  font:
-    16px/1.5 Georgia,
-    serif;
+  font: 400 17px/1.5 var(--serif);
 }
-.sReadQuote summary,
-.sReadQuote > span {
-  font-size: 13px;
-  color: var(--sBlue);
+.sReadQuote > span,
+.sReadQuote summary {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--soft);
 }
 .sReadQuote summary {
   cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 3px;
 }
 .sReadQuote details p {
   margin-top: 8px;
-  color: var(--sMuted);
-  font-size: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--wash);
 }
 .sReadQuote mark {
-  color: var(--sInk);
-  background: var(--sSoft);
+  background: var(--tint);
+  color: inherit;
+  box-shadow: 0 1.8px 0 var(--thread);
 }
 .sReadAsk {
-  padding: 6px 6px 6px 15px;
-  border: 1px solid var(--sLine);
-  border-radius: 16px;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--bg);
 }
-.sReadAsk:focus-within {
-  border-color: var(--sBlue);
-}
-.sReadAsk input {
-  flex: 1;
-  width: 0;
-  padding: 5px 0;
-  color: var(--sInk);
-  font-size: 16px;
-  border: 0;
-  background: transparent;
-  outline: none;
-}
-.sReadAsk .sPrimary {
-  width: 40px;
-  height: 40px;
+.sReadAsk .btn {
+  width: 48px;
   padding: 0;
-  justify-content: center;
 }
-.sReadAsk .sPrimary:disabled {
-  opacity: 0.5;
-}
-.sReader [role='alert'] {
-  color: var(--sInk);
-  font-weight: 600;
+.sReadNote {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--soft);
 }

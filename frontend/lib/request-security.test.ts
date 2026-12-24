@@ -1,13 +1,27 @@
 import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { clientRateLimitKey, isSameOriginRequest } from './request-security'
+import { clientRateLimitKey, isHttpLoopback, isSameOriginRequest } from './request-security'
 
 const originalSecret = process.env.SESSION_SECRET
 
 afterEach(() => {
   vi.unstubAllEnvs()
   process.env.SESSION_SECRET = originalSecret
+})
+
+describe('isHttpLoopback', () => {
+  it.each(['http://127.0.0.1:4292', 'http://localhost:4290', 'http://[::1]'])(
+    'lets the local HTTP demo load its assets at %s',
+    (origin) => expect(isHttpLoopback(origin)).toBe(true),
+  )
+
+  it.each([
+    undefined, '', 'not a URL', 'https://localhost', 'http://localhost.example',
+    'http://other.example@localhost', 'http://127.0.0.1:4290/path', 'http://abundance.example',
+  ])('keeps the production upgrade policy for %s', (origin) => {
+    expect(isHttpLoopback(origin)).toBe(false)
+  })
 })
 
 describe('isSameOriginRequest', () => {

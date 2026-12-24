@@ -23,7 +23,7 @@ export default defineConfig({
           'cp -R .next/static .next/standalone/.next/',
           'node .next/standalone/server.js',
         ].join(' && '),
-        env: { HOSTNAME: '127.0.0.1', PORT: '4292' },
+        env: { HOSTNAME: '127.0.0.1', PORT: '4292', APP_ORIGIN: baseURL },
         url: baseURL,
       },
 })

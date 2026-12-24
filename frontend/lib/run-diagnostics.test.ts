@@ -94,6 +94,49 @@ describe('measured DeepSearch trace', () => {
     expect(timeline({ ...parsed, duration_ms: 0 })).toBeUndefined()
     expect(timeline({ ...parsed, operations: undefined })).toBeUndefined()
   })
+  it('shows the steps of a joint run and skips only a step it does not know', () => {
+    const names = [
+      'plan.create',
+      'evidence.search',
+      'evidence.search',
+      'evidence.open',
+      'evidence.read',
+      'evidence.read',
+      'future.step',
+      'evidence.gaps',
+      'claims.compose',
+      'claim.verify',
+      'claims.repair',
+      'report.write',
+    ]
+    const steps = names.map((operation, i) => ({
+      operation,
+      start_ms: i * 100,
+      duration_ms: 100,
+      outcome: 'succeeded',
+    }))
+    const clean = metricsFromUnknown({ ...metrics, duration_ms: 1200, operations: steps })!
+    expect(clean.operations).toHaveLength(names.length - 1)
+    expect(metricsFromUnknown(clean)).toEqual(clean)
+    const trace = timeline(clean)!
+    expect(trace.spans.map((s) => s.label)).toEqual([
+      'Suchplan',
+      'Suche 1',
+      'Suche 2',
+      'Original öffnen',
+      'Quelle lesen 1',
+      'Quelle lesen 2',
+      'Lückenprüfung',
+      'Aussagen formulieren',
+      'Aussagenprüfung',
+      'Aussagen nachbessern',
+      'Bericht schreiben',
+    ])
+    expect(trace.shares.map((s) => Math.round(s.share))).toEqual([33, 33, 25])
+    // A damaged known step would leave a silent hole, so the timeline is omitted.
+    const damaged = [...steps, { ...steps[0], duration_ms: -1 }]
+    expect(metricsFromUnknown({ ...metrics, duration_ms: 1200, operations: damaged })?.operations).toBeUndefined()
+  })
   it('distinguishes partial verification, failed checks and disabled reviews', () => {
     const partial = {
       ...review,

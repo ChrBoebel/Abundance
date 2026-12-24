@@ -1,10 +1,22 @@
 /** Runtime-safe adapters for streamed and persisted research records. */
 
+import {
+  ORIGINS,
+  type ClaimVerdict,
+  type CounterVerdict,
+  type OperationName,
+  type Origin,
+  type RecordedRunTrace,
+  type ReportTrack,
+  type WebUsage,
+} from './types'
 import type {
   ClaimCheck,
   ClaimVerification,
+  CorpusSearch,
   EvidenceAssessment,
   EvidencePassage,
+  ModelUsage,
   PublicResearchReport,
   ReportEvaluation,
   ResearchArchiveEntry,
@@ -49,17 +61,56 @@ function assessmentFromUnknown(value: unknown, total: number): EvidenceAssessmen
 function verificationFromUnknown(value: unknown, total: number): ClaimVerification | undefined {
   if (!isRecord(value) || !isReviewStatus(value.status) || value.claim_count !== total) return undefined
   const { status, verified_claim_count, pair_count, verified_pair_count,
-    supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count } = value
+    supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count,
+    not_checked_claim_count } = value
   if (!isCount(verified_claim_count) || !isCount(pair_count) || !isCount(verified_pair_count) ||
       !isCount(supported_claim_count) || !isCount(contradicted_claim_count) ||
       !isCount(insufficient_claim_count) || !isCount(unverifiable_claim_count)) return undefined
+  if (not_checked_claim_count !== undefined &&
+    (!isCount(not_checked_claim_count) || not_checked_claim_count > unverifiable_claim_count)) return undefined
   const judged = supported_claim_count + contradicted_claim_count + insufficient_claim_count
   if (judged + unverifiable_claim_count !== total || judged > verified_claim_count ||
     verified_claim_count > total || verified_claim_count > verified_pair_count ||
     verified_pair_count > pair_count || (status === 'complete' && verified_pair_count !== pair_count) ||
     ((status === 'disabled' || status === 'unavailable') && verified_pair_count)) return undefined
   return { status, claim_count: total, verified_claim_count, pair_count, verified_pair_count,
-    supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count }
+    supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count,
+    ...(not_checked_claim_count === undefined ? {} : { not_checked_claim_count }) }
+}
+
+function originsFromUnknown(value: unknown): Origin[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value)].filter((item): item is Origin => ORIGINS.includes(item))
+}
+
+const TRACK_STATUSES: readonly unknown[] = ['ok', 'empty', 'unavailable'] satisfies ReportTrack['status'][]
+
+// Skip a row that cannot be read instead of presenting it as an empty track.
+function tracksFromUnknown(value: unknown): ReportTrack[] {
+  if (!Array.isArray(value)) return []
+  const rows = new Map<Origin, ReportTrack>()
+  for (const row of value) {
+    if (!isRecord(row)) continue
+    const [origin] = originsFromUnknown([row.origin])
+    const { status, query_count, hit_count, opened_count, cited_count, used_count } = row
+    if (!origin || rows.has(origin) || !TRACK_STATUSES.includes(status) || !isCount(query_count) ||
+      !isCount(hit_count) || !isCount(opened_count) || !isCount(used_count)) continue
+    rows.set(origin, { origin, status: status as ReportTrack['status'], query_count, hit_count, opened_count,
+      ...(isCount(cited_count) && cited_count >= used_count ? { cited_count } : {}), used_count })
+  }
+  return [...rows.values()]
+}
+
+const RELATIONS: readonly unknown[] = ['supports', 'challenges', 'context'] satisfies Source['relation'][]
+
+const CLAIM_VERDICTS: readonly unknown[] = [
+  'supports', 'contradicts', 'insufficient', 'unverifiable', 'not_checked',
+] satisfies ClaimVerdict[]
+
+// An objection with an unreadable verdict must not pass for a checked one.
+function counterVerdict(value: unknown): CounterVerdict | undefined {
+  if (value === undefined || value === null) return undefined
+  return value === 'supports' ? value : 'not_checked'
 }
 
 // Copy the location only. Passage text must never enter shares or browser storage.
@@ -84,6 +135,7 @@ export function sourceFromUnknown(value: unknown): Source | null {
   }
   const relations = ['supports', 'challenges', 'context'] as const
   const passage = passageFromUnknown(value.passage)
+  const origins = originsFromUnknown(value.origins)
   const sourceKinds = ['primary', 'secondary', 'academic', 'news', 'other'] as const
   return {
     ...(typeof value.id === 'string' ? { id: value.id } : {}),
@@ -100,9 +152,15 @@ export function sourceFromUnknown(value: unknown): Source | null {
       ? { published_at: value.published_at }
       : {}),
     ...(passage ? { passage } : {}),
+    ...(origins.length ? { origins } : {}),
+    ...(typeof value.cited === 'boolean' ? { cited: value.cited } : {}),
+    ...(typeof value.used === 'boolean' ? { used: value.used } : {}),
+    ...(typeof value.secondary === 'boolean' ? { secondary: value.secondary } : {}),
   }
 }
 
+// Copies named fields only. Private verbatim quotes of claims and counterevidence
+// must never reach shares, exports or browser storage, even if a server sends them.
 export function publicReportFromUnknown(value: unknown): PublicResearchReport | null {
   if (!isRecord(value)) return null
   if (
@@ -134,10 +192,12 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
         !isStringArray(counter.evidence_ids) ||
         !['low', 'medium', 'high'].includes(String(counter.impact))
       ) return []
+      const verdict = counterVerdict(counter.verdict)
       return [{
         summary: counter.summary,
         evidence_ids: counter.evidence_ids,
         impact: counter.impact as 'low' | 'medium' | 'high',
+        ...(verdict ? { verdict } : {}),
       }]
     })
     return [{
@@ -147,6 +207,7 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
       counter_evidence: counterEvidence,
       confidence: item.confidence as 'low' | 'medium' | 'high',
       uncertainty_notes: item.uncertainty_notes,
+      ...(CLAIM_VERDICTS.includes(item.verdict) ? { verdict: item.verdict as ClaimVerdict } : {}),
     }]
   })
 
@@ -164,9 +225,14 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
       is_primary: source.is_primary,
       published_at: source.published_at,
       ...(source.passage ? { passage: source.passage } : {}),
+      ...(source.origins ? { origins: source.origins } : {}),
+      ...(source.cited === undefined ? {} : { cited: source.cited }),
+      ...(source.used === undefined ? {} : { used: source.used }),
+      ...(source.secondary === undefined ? {} : { secondary: source.secondary }),
     }]
   })
 
+  const tracks = tracksFromUnknown(value.tracks)
   const openQuestions = value.open_questions.flatMap(item => {
     if (
       !isRecord(item) ||
@@ -190,6 +256,7 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
     claims,
     evidence,
     open_questions: openQuestions,
+    ...(tracks.length ? { tracks } : {}),
     markdown: value.markdown,
     completed_at: value.completed_at,
   }
@@ -269,6 +336,23 @@ function startTime(value: unknown) {
   return typeof value === 'string' ? Date.parse(value) : NaN
 }
 
+// The list is typed as complete, so a new operation name cannot be forgotten here.
+const OPERATIONS: Record<OperationName, true> = {
+  'plan.create': true,
+  'evidence.search': true,
+  'evidence.open': true,
+  'evidence.read': true,
+  'evidence.gaps': true,
+  'claims.compose': true,
+  'claim.verify': true,
+  'claims.repair': true,
+  'report.write': true,
+  'evidence.assess': true,
+  'report.synthesize': true,
+}
+const isOperation = (value: unknown): value is OperationName =>
+  typeof value === 'string' && Object.hasOwn(OPERATIONS, value)
+
 // Keep only known operations and relative timing. Do not copy run identifiers,
 // request text, URLs, source excerpts or provider diagnostics into saved traces.
 function operationsFromUnknown(value: UnknownRecord, duration: number): RunOperation[] | undefined {
@@ -279,9 +363,9 @@ function operationsFromUnknown(value: UnknownRecord, duration: number): RunOpera
   for (const row of value.operations) {
     if (!isRecord(row)) return undefined
     const { operation, duration_ms, outcome } = row
-    if (operation !== 'plan.create' && operation !== 'evidence.search' &&
-      operation !== 'evidence.assess' && operation !== 'report.synthesize' && operation !== 'claim.verify')
-      return undefined
+    // A newer server may measure more steps. Those must not hide the known ones.
+    if (typeof operation === 'string' && !isOperation(operation)) continue
+    if (!isOperation(operation)) return undefined
     // The local archive already stores elapsed milliseconds. The stream and
     // PostgreSQL history supply an ISO timestamp for each operation instead.
     const start_ms = row.start_ms ?? startTime(row.started_at) - origin
@@ -289,7 +373,71 @@ function operationsFromUnknown(value: UnknownRecord, duration: number): RunOpera
       (outcome !== 'succeeded' && outcome !== 'failed')) return undefined
     operations.push({ operation, start_ms, duration_ms, outcome })
   }
-  return operations.sort((a, b) => a.start_ms - b.start_ms)
+  return operations.length ? operations.sort((a, b) => a.start_ms - b.start_ms) : undefined
+}
+
+function usageFromUnknown(value: unknown): ModelUsage | undefined {
+  if (!isRecord(value)) return undefined
+  const { input_tokens, output_tokens, total_tokens, model_calls, priced_calls, cost_usd } = value
+  const hasCoverage = model_calls !== undefined || priced_calls !== undefined
+  if (hasCoverage && (
+    !isCount(model_calls) || !isCount(priced_calls) ||
+    priced_calls > model_calls ||
+    (cost_usd != null) !== (model_calls > 0 && model_calls === priced_calls)
+  )) return undefined
+  if (
+    !isCount(input_tokens) ||
+    !isCount(output_tokens) ||
+    !isCount(total_tokens) ||
+    !(cost_usd == null || (isFiniteNumber(cost_usd) && cost_usd >= 0))
+  ) return undefined
+  return {
+    input_tokens,
+    output_tokens,
+    total_tokens,
+    ...(hasCoverage ? { model_calls: model_calls as number, priced_calls: priced_calls as number } : {}),
+    cost_usd: cost_usd as number | null | undefined,
+  }
+}
+
+// Embeddings are already included in the total. Drop a breakdown that cannot be part of it.
+function embeddingUsageFromUnknown(value: unknown, total: ModelUsage): ModelUsage | undefined {
+  const part = usageFromUnknown(value)
+  if (!part) return undefined
+  const within = (['input_tokens', 'output_tokens', 'total_tokens', 'model_calls', 'priced_calls'] as const)
+    .every(key => part[key] === undefined || total[key] === undefined || part[key] <= total[key])
+  // Allow for floating-point rounding when a sum consists of embeddings only.
+  const affordable = part.cost_usd == null || total.cost_usd == null ||
+    part.cost_usd <= total.cost_usd * (1 + 1e-9)
+  return within && affordable ? part : undefined
+}
+
+const WEB_COUNTS = ['search_calls', 'extract_calls', 'fallback_searches', 'failed_calls',
+  'urls_requested', 'urls_extracted', 'unreported_calls'] as const
+
+function webUsageFromUnknown(value: unknown): WebUsage | undefined {
+  if (!isRecord(value) || !isFiniteNumber(value.credits) || value.credits < 0 ||
+    !WEB_COUNTS.every(key => isCount(value[key]))) return undefined
+  const counts = Object.fromEntries(WEB_COUNTS.map(key => [key, value[key]]))
+  return { ...counts, credits: value.credits } as WebUsage
+}
+
+const CORPUS_SEARCHES = new Map<unknown, CorpusSearch>([
+  ['lexical-only', 'words'],
+  ['e5-614241f622-passage-512-7cd55dea-v1', 'local-vectors'],
+  ['openrouter-intfloat-multilingual-e5-large-1024-7cd55dea-v1', 'openrouter-vectors'],
+])
+
+// Translate the known artifact versions and keep nothing else from the manifest.
+function corpusSearchFromUnknown(value: UnknownRecord): CorpusSearch | undefined {
+  // The local archive already stores the translated value.
+  const saved = [...CORPUS_SEARCHES.values()].find(search => search === value.corpus_search)
+  if (saved) return saved
+  if (!isRecord(value.manifest) || !Array.isArray(value.manifest.artifacts)) return undefined
+  const matches = value.manifest.artifacts.filter(
+    (item): item is UnknownRecord => isRecord(item) && item.name === 'local-corpus-vectors',
+  )
+  return matches.length === 1 ? CORPUS_SEARCHES.get(matches[0].version) : undefined
 }
 
 export function metricsFromUnknown(value: unknown): RunMetrics | undefined {
@@ -301,23 +449,13 @@ export function metricsFromUnknown(value: unknown): RunMetrics | undefined {
     !isCount(value.evidence_count) ||
     !isCount(value.claim_count) ||
     typeof value.model !== 'string' ||
-    typeof value.mode !== 'string' ||
-    !isRecord(value.usage)
+    typeof value.mode !== 'string'
   ) return undefined
-  const usage = value.usage
-  const { model_calls, priced_calls } = usage
-  const hasCoverage = model_calls !== undefined || priced_calls !== undefined
-  if (hasCoverage && (
-    !isCount(model_calls) || !isCount(priced_calls) ||
-    priced_calls > model_calls ||
-    (usage.cost_usd != null) !== (model_calls > 0 && model_calls === priced_calls)
-  )) return undefined
-  if (
-    !isCount(usage.input_tokens) ||
-    !isCount(usage.output_tokens) ||
-    !isCount(usage.total_tokens) ||
-    !(usage.cost_usd == null || (isFiniteNumber(usage.cost_usd) && usage.cost_usd >= 0))
-  ) return undefined
+  const usage = usageFromUnknown(value.usage)
+  if (!usage) return undefined
+  const embedding = embeddingUsageFromUnknown(value.embedding_usage, usage)
+  const web = webUsageFromUnknown(value.web_usage)
+  const search = corpusSearchFromUnknown(value)
   const stageDuration = Object.fromEntries(
     Object.entries(value.stage_duration_ms).filter((entry): entry is [string, number] => isFiniteNumber(entry[1])),
   )
@@ -330,14 +468,93 @@ export function metricsFromUnknown(value: unknown): RunMetrics | undefined {
     claim_count: value.claim_count,
     model: value.model,
     mode: value.mode,
-    usage: {
-      input_tokens: usage.input_tokens,
-      output_tokens: usage.output_tokens,
-      total_tokens: usage.total_tokens,
-      ...(hasCoverage ? { model_calls: model_calls as number, priced_calls: priced_calls as number } : {}),
-      cost_usd: usage.cost_usd as number | null | undefined,
-    },
+    usage,
+    ...(embedding ? { embedding_usage: embedding } : {}),
+    ...(web ? { web_usage: web } : {}),
+    ...(search ? { corpus_search: search } : {}),
   }
+}
+
+function countsFromUnknown<K extends string>(value: unknown, keys: readonly K[]): Record<K, number> | undefined {
+  if (!isRecord(value) || !keys.every(key => isCount(value[key]))) return undefined
+  return Object.fromEntries(keys.map(key => [key, value[key]])) as Record<K, number>
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== ''
+}
+
+/** Map every row, or return undefined if one of them is invalid. */
+function allRows<T>(value: unknown, read: (row: UnknownRecord) => T | undefined): T[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const rows = value.map(row => isRecord(row) ? read(row) : undefined)
+  return rows.includes(undefined) ? undefined : rows as T[]
+}
+
+/**
+ * Read lib/recorded-run.json. A damaged recording gives undefined as a whole,
+ * because evidence with silent gaps would claim more than was measured.
+ */
+export function recordedRunFromUnknown(value: unknown): RecordedRunTrace | undefined {
+  if (!isRecord(value) || !isText(value.recordedAt) || !Number.isFinite(Date.parse(value.recordedAt)) ||
+    !isText(value.question) || !isText(value.graph) ||
+    !isRecord(value.sourceUse) || !isRecord(value.encoders)) return undefined
+  const { recordedAt, question, graph } = value
+  const metrics = metricsFromUnknown(value.metrics)
+  const evaluation = evaluationFromUnknown(value.evaluation)
+  const scope = countsFromUnknown(value.scope, ['catalog', 'abstracts', 'notes'])
+  const tracks = tracksFromUnknown(value.tracks)
+  const { used, minimum } = value.sourceUse
+  const { abstracts, notes } = value.encoders
+  const isEncoder = (item: unknown): item is string | null => item === null || isText(item)
+  const models = allRows(value.models, ({ alias, id, name }) =>
+    isText(alias) && isText(id) && isText(name) ? { alias, id, name } : undefined)
+  const searches = allRows(value.searches, row => {
+    const [origin] = originsFromUnknown([row.origin])
+    const counts = countsFromUnknown(row, ['round', 'hits', 'leads'])
+    if (!origin || !counts || !RELATIONS.includes(row.relation) ||
+      typeof row.failed !== 'boolean') return undefined
+    return { origin, relation: row.relation as NonNullable<Source['relation']>,
+      failed: row.failed, ...counts }
+  })
+  const rounds = allRows(value.rounds, row =>
+    countsFromUnknown(row, ['round', 'leads', 'opened', 'gaps', 'followUps']))
+  const sources = allRows(value.sources, row => {
+    const source = sourceFromUnknown(row)
+    if (!source?.id || !source.origins || source.used === undefined || (source.used && source.cited === false) ||
+      (row.passage !== undefined && !source.passage)) return undefined
+    const { id, title, url, origins, cited, used, secondary, passage } = source
+    return { id, title, url, origins, used, ...(cited === undefined ? {} : { cited }),
+      ...(secondary === undefined ? {} : { secondary }), ...(passage ? { passage } : {}) }
+  })
+  const known = new Set(sources?.map(source => source.id))
+  const claims = allRows(value.claims, row => {
+    const verdicts = row.counterVerdicts ?? undefined
+    const pairs = allRows(row.pairs, ({ source, verdict, bound }) =>
+      isText(source) && known.has(source) && CLAIM_VERDICTS.includes(verdict) && typeof bound === 'boolean'
+        ? { source, verdict: verdict as ClaimVerdict, bound }
+        : undefined)
+    if (!isText(row.id) || !pairs || !CLAIM_VERDICTS.includes(row.verdict) ||
+      !isStringArray(row.counter) || !row.counter.every(id => known.has(id)) ||
+      (verdicts !== undefined && (!isRecord(verdicts) || !Object.entries(verdicts).every(([id, verdict]) =>
+        (row.counter as string[]).includes(id) && (verdict === 'supports' || verdict === 'not_checked')))) ||
+      (row.statement !== undefined && !isText(row.statement))) return undefined
+    return { id: row.id, verdict: row.verdict as ClaimVerdict, pairs, counter: row.counter,
+      ...(verdicts ? { counterVerdicts: { ...verdicts } as Record<string, CounterVerdict> } : {}),
+      ...(row.statement === undefined ? {} : { statement: row.statement }) }
+  })
+  if (!metrics?.operations || !evaluation?.claim_verification || !scope || !models?.length || !searches ||
+    !rounds || !sources || known.size !== sources.length || !claims ||
+    !Array.isArray(value.tracks) || !tracks.length || tracks.length !== value.tracks.length ||
+    !isCount(used) || used !== sources.filter(source => source.used).length ||
+    !isFiniteNumber(minimum) || minimum < 0 || minimum > 1 ||
+    !isEncoder(abstracts) || !isEncoder(notes)) return undefined
+  // Without verification, no claim may look checked.
+  if (evaluation.claim_verification.status === 'disabled' && claims.some(claim =>
+    claim.verdict !== 'not_checked' || claim.counter.some(id => claim.counterVerdicts?.[id] !== 'not_checked') ||
+    claim.pairs.some(pair => pair.verdict !== 'not_checked' || pair.bound))) return undefined
+  return { recordedAt, question, graph, metrics, evaluation, sourceUse: { used, minimum }, models, scope,
+    encoders: { abstracts, notes }, tracks, searches, rounds, sources, claims }
 }
 
 export function archiveEntryFromStoredRun(value: unknown): ResearchArchiveEntry | null {

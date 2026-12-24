@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogIdentifiers, quotedPhrases, titleWords } from './catalog-query'
-import { planReading, selectPapers } from './deepsearch'
+import { planReading, selectPapers } from './lesepfad'
 import { previewMatcher } from './scholar-preview'
 import sample from './sample.json'
 

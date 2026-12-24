@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowRight, ArrowUpRight, ChevronRight, Search } from 'lucide-react'
 import { fieldLabel, names, number, type CatalogStats } from '@/lib/scholar'
+import Icon from '../Icon'
 import { Modal } from './Modal'
 import './Catalog.css'
 
@@ -48,14 +48,14 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
     .sort((a, b) => fieldLabel(a).localeCompare(fieldLabel(b), 'de'))
   return (
     <Modal title={tab === 'fields' ? 'Alle Fachgebiete' : 'Daten & Methodik'} close={close}>
-      <div className="sTools catalogTabs">
-        <button className="sPlain" aria-pressed={tab === 'about'} onClick={() => setTab('about')}>
+      <div className="seg catalogTabs" role="group" aria-label="Bereich">
+        <button aria-pressed={tab === 'about'} onClick={() => setTab('about')}>
           Datenbestand
         </button>
-        <button className="sPlain" aria-pressed={tab === 'fields'} onClick={() => setTab('fields')}>
+        <button aria-pressed={tab === 'fields'} onClick={() => setTab('fields')}>
           Fachgebiete
         </button>
-        <button className="sPlain" aria-pressed={tab === 'comparison'} onClick={() => setTab('comparison')}>
+        <button aria-pressed={tab === 'comparison'} onClick={() => setTab('comparison')}>
           Suchvergleich
         </button>
       </div>
@@ -64,8 +64,9 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
       ) : tab === 'fields' ? (
         <>
           <label className="catalogSearch">
-            <Search size={17} />
+            <Icon name="search" />
             <input
+              className="field"
               aria-label="Fachgebiet suchen"
               value={word}
               placeholder="Fachgebiet suchen …"
@@ -73,12 +74,12 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
             />
           </label>
           {!fields.length && <p role="status">Kein passendes Fachgebiet. Versuche einen kürzeren Begriff.</p>}
-          <div className="sAll">
+          <div className="catalogFields">
             {fields.map((field) => (
               <button key={field} onClick={() => explore(field)}>
                 {fieldLabel(field)}
                 {stats && <small>{number(stats.fields[field])}</small>}
-                <ChevronRight size={16} />
+                <Icon name="next" />
               </button>
             ))}
           </div>
@@ -103,8 +104,8 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
                 ))}
               </dl>
               <Timeline stats={stats} />
-              <button className="sText" onClick={() => setTab('fields')}>
-                {Object.keys(stats.fields).length} Fachgebiete erkunden <ArrowRight />
+              <button className="btn" onClick={() => setTab('fields')}>
+                {Object.keys(stats.fields).length} Fachgebiete erkunden <Icon name="arrow" />
               </button>
             </>
           )}
@@ -134,12 +135,12 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
               werden direkt auf deinem Gerät gelesen.
             </p>
             <a
-              className="sText"
+              className="textLink"
               href="https://github.com/ChrBoebel/Abundance/blob/main/docs/dataset.md"
               target="_blank"
               rel="noreferrer"
             >
-              Datenauswahl und Grenzen <ArrowUpRight />
+              Datenauswahl und Grenzen <Icon name="out" />
             </a>
           </div>
         </>

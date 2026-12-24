@@ -1,30 +1,55 @@
-import type { DiscoveredEvidence, PublicResearchReport, Source } from './types'
+import type { ClaimVerdict, DiscoveredEvidence, PublicClaim, PublicResearchReport, Source } from './types'
 
 export const confidence = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch' }
 
+export const verdictNames: Record<ClaimVerdict, string> = {
+  supports: 'Durch die Quelle gestützt',
+  contradicts: 'Quelle widerspricht',
+  insufficient: 'Beleg reicht nicht aus',
+  unverifiable: 'Nicht prüfbar',
+  not_checked: 'Ohne Prüfergebnis',
+}
+
+/** What a verdict and a matched quote mean. Nobody has checked them by hand. */
+export const verdictNote =
+  '„Gestützt“ ist die Einschätzung eines KI-Modells nach dem gelesenen Textausschnitt, keine Prüfung durch Menschen. Ein gefundenes Zitat zeigt nur, dass die Stelle im Text steht. Sie kann auch nur einen Teil der Aussage betreffen.'
+
+// Reports from before the joint search and the examples carry no verdict at all.
+const isJudged = (report: PublicResearchReport) => report.claims.some((claim) => claim.verdict)
+
 // A search direction is not a verdict. Classify live sources by their citation
 // roles, retaining both roles if the report uses a source on different sides.
+// In a judged report, only a confirmed claim turns a citation into support, and an
+// unchecked objection does not count as one. The group `unconfirmed` holds sources
+// that are cited without any confirmation.
 export function groupEvidence(report: PublicResearchReport, editorial = false) {
-  const cited = new Set(report.claims.flatMap((claim) => claim.evidence_ids))
-  const opposed = new Set(
-    report.claims.flatMap((claim) => claim.counter_evidence.flatMap((c) => c.evidence_ids)),
-  )
+  const judged = !editorial && isJudged(report)
+  const citedBy = (claims: PublicClaim[]) => new Set(claims.flatMap((claim) => claim.evidence_ids))
+  const cited = citedBy(report.claims)
+  const objections = report.claims.flatMap((claim) => claim.counter_evidence)
+  const backing = judged ? citedBy(report.claims.filter((claim) => claim.verdict === 'supports')) : cited
+  const opposing = judged ? objections.filter((c) => c.verdict !== 'not_checked') : objections
+  const opposed = new Set(opposing.flatMap((c) => c.evidence_ids))
+  if (judged) for (const id of objections.flatMap((c) => c.evidence_ids)) cited.add(id)
   const groups: Record<string, DiscoveredEvidence[]> = {
     supports: [],
     challenges: [],
     context: [],
     both: [],
+    ...(judged ? { unconfirmed: [] } : {}),
   }
   for (const item of report.evidence) {
     const role = editorial
       ? item.relation
       : opposed.has(item.id)
-        ? cited.has(item.id)
+        ? backing.has(item.id)
           ? 'both'
           : 'challenges'
-        : cited.has(item.id)
+        : backing.has(item.id)
           ? 'supports'
-          : 'context'
+          : cited.has(item.id)
+            ? 'unconfirmed'
+            : 'context'
     groups[role].push(item)
   }
   return groups
@@ -45,6 +70,32 @@ function prose(text: string) {
     .trim()
 }
 
+/** Keep confirmed claims apart, and say so if nothing was checked at all. */
+function claimSections(report: PublicResearchReport, demo: boolean) {
+  const { claims } = report
+  if (demo || !isJudged(report)) return [{ title: 'Kernaussagen', note: '', claims }]
+  if (claims.every((claim) => claim.verdict === 'not_checked'))
+    return [
+      {
+        title: 'Aussagen ohne Prüfergebnis',
+        note: 'Für diesen Bericht liegt kein Prüfergebnis vor. Keine Aussage gilt als bestätigt.',
+        claims,
+      },
+    ]
+  const supported = claims.filter((claim) => claim.verdict === 'supports')
+  const others = claims.filter((claim) => claim.verdict !== 'supports')
+  return [
+    {
+      title: 'Durch Quellen gestützt',
+      note: supported.length ? verdictNote : 'Keine Aussage dieses Berichts wurde durch ihre Quellen bestätigt.',
+      claims: supported,
+    },
+    ...(others.length
+      ? [{ title: 'Nicht bestätigt', note: 'Das Kurzfazit stützt sich nicht auf diese Aussagen.', claims: others }]
+      : []),
+  ]
+}
+
 export function asMarkdown(report: PublicResearchReport, demo = false) {
   const indices = new Map(report.evidence.map((entry, i) => [entry.id, i + 1]))
   const cite = (ids: string[]) =>
@@ -52,17 +103,30 @@ export function asMarkdown(report: PublicResearchReport, demo = false) {
       .filter((id) => indices.has(id))
       .map((id) => '[' + indices.get(id) + ']')
       .join(' ')
+  // The model rates itself. Next to a verdict this must not read like a second check.
+  const rating = !demo && isJudged(report) ? '**Konfidenz laut Modell:** ' : '**Konfidenz:** '
+  const claimLines = (claim: PublicClaim) => [
+    '### ' + prose(claim.statement) + ' ' + cite(claim.evidence_ids),
+    ...(claim.verdict && !demo ? ['**Prüfergebnis:** ' + verdictNames[claim.verdict]] : []),
+    rating + confidence[claim.confidence],
+    ...claim.counter_evidence.map(
+      (c) =>
+        (c.verdict === 'not_checked' ? '**Einwand, nicht geprüft:** ' : '**Einwand:** ') +
+        prose(c.summary) +
+        ' ' +
+        cite(c.evidence_ids),
+    ),
+    ...claim.uncertainty_notes.map((note) => '**Einschränkung:** ' + prose(note)),
+  ]
   return [
     '# ' + prose(report.title),
     (demo ? 'Abundance · Beispielanalyse' : 'Abundance') + ' · ' + report.completed_at.slice(0, 10),
     ...report.summary.split(/\n\s*\n/).map(prose),
-    '**Konfidenz:** ' + confidence[report.confidence],
-    '## Kernaussagen',
-    ...report.claims.flatMap((claim) => [
-      '### ' + prose(claim.statement) + ' ' + cite(claim.evidence_ids),
-      '**Konfidenz:** ' + confidence[claim.confidence],
-      ...claim.counter_evidence.map((c) => '**Einwand:** ' + prose(c.summary) + ' ' + cite(c.evidence_ids)),
-      ...claim.uncertainty_notes.map((note) => '**Einschränkung:** ' + prose(note)),
+    rating + confidence[report.confidence],
+    ...claimSections(report, demo).flatMap(({ title, note, claims }) => [
+      '## ' + title,
+      ...(note ? [note] : []),
+      ...claims.flatMap(claimLines),
     ]),
     '## Offene Fragen',
     ...report.open_questions.flatMap((q) => [

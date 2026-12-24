@@ -1,65 +1,44 @@
 import { publicationWarning } from '@/lib/publication'
-import { ArrowUpRight, Bookmark, FileText, LockKeyholeOpen, Quote } from 'lucide-react'
-import { number, type Paper } from '@/lib/scholar'
-import { Symbol } from './Symbol'
+import type { Paper } from '@/lib/scholar'
+import Icon from '../Icon'
+
+export const byline = (paper: Paper, count = 3) =>
+  paper.authors.slice(0, count).join(', ') + (paper.authors.length > count ? ' u. a.' : '')
 
 interface Props {
   paper: Paper
   marked: boolean
-  show: (paper: Paper, mode?: 'paper' | 'citation') => void
-  bookmark: (paper: Paper) => void
+  current: boolean
+  /** How this hit relates to the selected one. */
+  relation?: string
+  show: () => void
+  bookmark: () => void
 }
 
-export default function PaperRow({ paper: w, marked, show, bookmark }: Props) {
+export default function PaperRow({ paper: w, marked, current, relation, show, bookmark }: Props) {
   const warning = publicationWarning(w)
   return (
-    <article className="sRow">
-      <div className="sBadge">
-        <FileText size={22} />
-      </div>
-      <div>
-        <div className="sMeta">
-          {w.year || 'o. J.'}
-          {w.venue && <span>{w.venue}</span>}
-          {w.openAccess && (
-            <b>
-              <LockKeyholeOpen size={13} />
-              Open Access
-            </b>
-          )}
-        </div>
-        {warning && <p className="metadataWarning">{warning}</p>}
-        <h3>
-          <button onClick={() => show(w)}>{w.title}</button>
-        </h3>
-        <p>
-          {w.authors.slice(0, 4).join(', ')}
-          {w.authors.length > 4 ? ' et al.' : ''}
-        </p>
-        <div className="sRowInfo">
-          {w.citations !== null && (
-            <button onClick={() => show(w)}>
-              <Symbol name="network" />
-              {number(w.citations)} Zitationen
-            </button>
-          )}
-          <button onClick={() => show(w, 'citation')}>
-            <Quote />
-            Zitieren
-          </button>
-          <a target="_blank" rel="noreferrer" href={w.url}>
-            Original <ArrowUpRight />
-          </a>
-        </div>
-      </div>
+    <article className="sRow" data-current={current || undefined}>
+      <h3>
+        <button onClick={show} aria-current={current || undefined}>
+          {w.title}
+        </button>
+      </h3>
+      <span className="sYear">{w.year || 'o. J.'}</span>
       <button
-        className="sSave"
-        aria-label={(marked ? 'Entfernen – ' : 'Speichern – ') + w.title}
+        className={'iconBtn sSave' + (marked ? ' on' : '')}
+        aria-label={(marked ? 'Entfernen: ' : 'Speichern: ') + w.title}
         aria-pressed={marked}
-        onClick={() => bookmark(w)}
+        onClick={bookmark}
       >
-        <Bookmark size={20} fill={marked ? 'currentColor' : 'none'} />
+        <Icon name="save" />
       </button>
+      <p>
+        {byline(w)}
+        {w.venue && (w.authors.length ? ', ' : '') + w.venue}
+        {warning && <strong>{warning}</strong>}
+        {relation && <em>{relation}</em>}
+      </p>
     </article>
   )
 }

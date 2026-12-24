@@ -1,16 +1,20 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ExternalLink, Loader2, Scale, Search } from 'lucide-react'
 import { filterSources, type SourceFilter } from '@/lib/research-records'
-import type { ResearchStage, SearchUnit, Source } from '@/lib/types'
+import Icon from './Icon'
+import Mark from './Mark'
+import TrackLanes, { originKeys, foundBy, type Lane } from './deepsearch/TrackLanes'
+import type { Origin, ResearchStage, Source } from '@/lib/types'
 
 const stages: Record<ResearchStage, string> = {
   inquiry: 'Frage eingrenzen',
-  planning: 'Suchfragen entwickeln',
-  evidence: 'Quellen sammeln',
-  review: 'Belege und Einwände prüfen',
-  synthesis: 'Bericht erstellen',
+  planning: 'Suchwege planen',
+  evidence: 'Quellen suchen',
+  review: 'Lesen und Lücken finden',
+  synthesis: 'Aussagen bilden',
+  verification: 'Aussagen prüfen',
+  report: 'Bericht schreiben',
 }
 
 const filters: Record<SourceFilter, string> = {
@@ -21,24 +25,93 @@ const filters: Record<SourceFilter, string> = {
   primary: 'Mögliche Primärquellen',
 }
 
+export type LiveSearch = {
+  id: string
+  query: string
+  challenge: boolean
+  /** Missing for services that only search the web. */
+  origin?: Origin
+  round?: number
+  state: 'open' | 'done' | 'failed'
+  hits?: number
+  leads?: number
+}
+/** What happened between the searches, one entry per round. */
+export type LiveRound = { round: number; leads?: number; opened?: number; gaps?: number; followUps?: number }
+
+const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
+
+function laneOf(origin: Origin, searches: LiveSearch[]): Lane {
+  const own = searches.filter((s) => s.origin === origin)
+  const open = own.filter((s) => s.state === 'open').length
+  const failed = own.filter((s) => s.state === 'failed').length
+  const found = own.reduce((sum, s) => sum + (s.hits ?? 0) + (s.leads ?? 0), 0)
+  const text = !own.length
+    ? 'Noch keine Suche'
+    : failed === own.length
+      ? 'Nicht erreichbar'
+      : [
+          open ? plural(open, 'Suche läuft', 'Suchen laufen') : '',
+          open < own.length - failed ? plural(found, 'Fund', 'Funde') : '',
+          failed ? plural(failed, 'Suche fehlgeschlagen', 'Suchen fehlgeschlagen') : '',
+        ]
+          .filter(Boolean)
+          .join(', ')
+  return {
+    origin,
+    text,
+    lost: own.length > 0 && failed === own.length,
+    knots: own.map((s) => ({
+      round: s.round,
+      state:
+        s.state === 'open' ? 'open' : s.state === 'failed' ? 'failed' : s.hits || s.leads ? 'found' : 'none',
+    })),
+  }
+}
+
+function roundText({ round, leads, opened, gaps, followUps }: LiveRound) {
+  const parts = [
+    leads === undefined
+      ? ''
+      : leads === 0
+        ? 'keine Hinweise auf weitere Originale'
+        : `${opened ?? 0} von ${plural(leads, 'Original', 'Originalen')} geöffnet`,
+    gaps === undefined
+      ? ''
+      : gaps === 0
+        ? 'keine Lücke gefunden'
+        : plural(gaps, 'Lücke', 'Lücken') + ' gefunden' + (followUps ? ', dazu wird nachgesucht' : ''),
+  ].filter(Boolean)
+  return parts.length ? `Runde ${round}: ${parts.join(', ')}` : ''
+}
+
 interface ResearchTrailProps {
   stage: ResearchStage | null
-  searches: SearchUnit[]
+  searches: LiveSearch[]
+  rounds: LiveRound[]
   sources: Source[]
 }
 
-export default function ResearchTrail({ stage, searches, sources }: ResearchTrailProps) {
+export default function ResearchTrail({ stage, searches, rounds, sources }: ResearchTrailProps) {
   const [filter, setFilter] = useState<SourceFilter>('all')
   const visible = filterSources(sources, filter)
-  const steps = Object.keys(stages)
+  const steps = Object.keys(stages) as ResearchStage[]
   const index = stage ? steps.indexOf(stage) : -1
+  // A service without verification goes straight to the report. That step must not look done.
+  const [checked, setChecked] = useState(false)
+  if (stage === 'verification' && !checked) setChecked(true)
+  const skipped = (key: ResearchStage) => key === 'verification' && !checked
+  const joint = searches.some((s) => s.origin)
+  const again = searches.some((s) => (s.round ?? 1) > 1) && (stage === 'evidence' || stage === 'review')
+  const notes = rounds.map(roundText).filter(Boolean)
 
   return (
     <section className="researchTrail">
-      <div role="status">
+      <div className="trailNow" role="status">
+        <Mark busy />
         <h2>
-          <Loader2 className="motion-safe:animate-spin" size={19} />
           {stage ? stages[stage] : 'Verbindung herstellen'}
+          {again && ', zweite Runde'}
         </h2>
         {stage && (
           <small>
@@ -46,44 +119,83 @@ export default function ResearchTrail({ stage, searches, sources }: ResearchTrai
           </small>
         )}
       </div>
-      <div className="progressSteps" aria-hidden="true">
+      <ol className="progressSteps" aria-hidden="true">
         {steps.map((key, i) => (
-          <span key={key} data-active={i <= index} />
+          <li
+            key={key}
+            data-state={i < index ? (skipped(key) ? undefined : 'done') : i === index ? 'now' : undefined}
+          >
+            {stages[key]}
+          </li>
         ))}
-      </div>
-      {searches.map(({ id, query, challenge, failed }) => (
-        <div className="searchQuery" key={id}>
-          {challenge ? <Scale size={17} /> : <Search size={17} />}
-          <div>
-            <small>
-              {challenge ? 'Gegenfrage' : 'Suchfrage'}
-              {failed && ' · Suche unvollständig'}
-            </small>
-            {query}
-          </div>
-        </div>
-      ))}
+      </ol>
+      {joint && <TrackLanes label="Suchwege" lanes={originKeys.map((origin) => laneOf(origin, searches))} />}
+      {notes.length > 0 && (
+        <ul className="trailRounds">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+      {searches.length > 0 && (
+        <details open={!joint}>
+          <summary>
+            {plural(searches.length, 'Suchanfrage', 'Suchanfragen')} <Icon name="down" />
+          </summary>
+          <ul className="searchQueries">
+            {searches.map(({ id, query, challenge, state, origin }) => (
+              <li key={id} data-challenge={challenge || undefined}>
+                <small>
+                  {challenge ? 'Gegenfrage' : 'Suchfrage'}
+                  {origin &&
+                    ' an ' +
+                      (origin === 'catalog'
+                        ? 'den Katalog'
+                        : origin === 'web'
+                          ? 'das Web'
+                          : 'die Textstellen')}
+                  {state === 'failed' && ', Suche unvollständig'}
+                </small>
+                {query}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {sources.length > 0 && (
         <details>
           <summary>
-            {sources.length} {sources.length === 1 ? 'Quelle' : 'Quellen'} gefunden <ChevronDown size={16} />
+            {plural(sources.length, 'Quelle', 'Quellen')} gefunden <Icon name="down" />
           </summary>
-          <select
-            aria-label="Quellen filtern"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as SourceFilter)}
-          >
-            {Object.entries(filters).map(([key, name]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <div className="btn small select">
+            <Icon name="field" />
+            <select
+              aria-label="Quellen filtern"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as SourceFilter)}
+            >
+              {Object.entries(filters).map(([key, name]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <Icon name="down" />
+          </div>
           {!visible.length && <p>Keine Quellen in dieser Auswahl.</p>}
           {visible.map((source) => (
-            <a href={source.url} key={source.url} target="_blank" rel="noopener noreferrer nofollow">
-              {source.title || new URL(source.url).hostname}
-              <ExternalLink size={14} />
+            <a
+              className="work"
+              href={source.url}
+              key={source.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+            >
+              <u>{source.title || new URL(source.url).hostname}</u>
+              <small>
+                {source.title && new URL(source.url).hostname.replace(/^www\./, '')}
+                {source.origins?.length ? ' · ' + foundBy(source.origins) : ''}
+              </small>
             </a>
           ))}
         </details>

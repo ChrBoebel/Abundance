@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import rankings from '@/lib/rankings.json'
+import Icon from '../Icon'
 import './SearchComparison.css'
 
 const methods = { semantic: 'KI-Suche · E5', hybrid: 'Hybrid', lexical: 'BM25' }
@@ -26,7 +26,7 @@ export default function SearchComparison() {
   }
   return (
     <section className="comparison" aria-label="Vergleich der Suchverfahren">
-      <small>Test vom 23.12.2026 · 603.095 Publikationen</small>
+      <small>Test vom 23.12.2026 mit 603.095 Publikationen</small>
       <h3>Wie gut funktioniert die Suche auf Deutsch?</h3>
       <p>
         Bei wie vielen der {rankings.length} Fragen war unter den ersten fünf Treffern mindestens ein direkt
@@ -48,18 +48,22 @@ export default function SearchComparison() {
       <div className="comparisonPrompt">
         <div>
           <label htmlFor="test-case">Testfrage</label>
-          <select id="test-case" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
-            {rankings.map((item, i) => (
-              <option key={item.query} value={i}>
-                {i + 1} von {rankings.length}
-              </option>
-            ))}
-          </select>
-          <button aria-label="Vorherige Testfrage" onClick={() => step(-1)}>
-            <ChevronLeft size={18} />
+          <div className="btn small select">
+            <Icon name="help" />
+            <select id="test-case" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+              {rankings.map((item, i) => (
+                <option key={item.query} value={i}>
+                  {i + 1} von {rankings.length}
+                </option>
+              ))}
+            </select>
+            <Icon name="down" />
+          </div>
+          <button className="iconBtn" aria-label="Vorherige Testfrage" onClick={() => step(-1)}>
+            <Icon name="prev" />
           </button>
-          <button aria-label="Nächste Testfrage" onClick={() => step(1)}>
-            <ChevronRight size={18} />
+          <button className="iconBtn" aria-label="Nächste Testfrage" onClick={() => step(1)}>
+            <Icon name="next" />
           </button>
         </div>
         <h4 aria-live="polite">{row.query}</h4>
@@ -69,7 +73,7 @@ export default function SearchComparison() {
           <li key={paper.id}>
             <span>{i + 1}</span>
             <a href={'https://openalex.org/' + paper.id} target="_blank" rel="noreferrer">
-              {paper.title} <ArrowUpRight size={14} />
+              {paper.title}
             </a>
             <span data-grade={paper.grade}>{grade[paper.grade]}</span>
           </li>
@@ -81,12 +85,12 @@ export default function SearchComparison() {
         Studienqualität noch die Vollständigkeit einer Recherche.
       </p>
       <a
-        className="sText"
+        className="textLink"
         href="https://github.com/ChrBoebel/Abundance/blob/main/docs/search.md"
         target="_blank"
         rel="noreferrer"
       >
-        Testaufbau und Einzelurteile <ArrowUpRight size={15} />
+        Testaufbau und Einzelurteile <Icon name="out" />
       </a>
     </section>
   )

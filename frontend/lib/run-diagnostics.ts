@@ -1,12 +1,28 @@
-import type { ClaimVerification, RunMetrics, RunOperation } from './types'
+import type { ClaimVerification, OperationName, RunMetrics, RunOperation } from './types'
 
 export const operations = {
   'plan.create': { role: 'find', label: 'Suchplan' },
   'evidence.search': { role: 'find', label: 'Websuche' },
+  'evidence.open': { role: 'find', label: 'Original öffnen' },
+  'evidence.read': { role: 'check', label: 'Quelle lesen' },
+  'evidence.gaps': { role: 'check', label: 'Lückenprüfung' },
+  'claims.compose': { role: 'write', label: 'Aussagen formulieren' },
+  'claims.repair': { role: 'write', label: 'Aussagen nachbessern' },
+  'report.write': { role: 'write', label: 'Bericht schreiben' },
   'evidence.assess': { role: 'check', label: 'Quellenprüfung' },
   'report.synthesize': { role: 'write', label: 'Synthese' },
   'claim.verify': { role: 'check', label: 'Aussagenprüfung' },
-} as const
+} as const satisfies Record<OperationName, { role: 'find' | 'check' | 'write'; label: string }>
+
+// Runs before the joint search asked the web in every search step.
+const joint: ReadonlySet<OperationName> = new Set<OperationName>([
+  'evidence.open',
+  'evidence.read',
+  'evidence.gaps',
+  'claims.compose',
+  'claims.repair',
+  'report.write',
+])
 
 export const roles = { find: 'Finden', check: 'Prüfen', write: 'Schreiben' } as const
 export const roleKeys = Object.keys(roles) as (keyof typeof roles)[]
@@ -59,7 +75,10 @@ export function timeline(metrics: RunMetrics) {
     label: seconds(i * step),
     position: fraction(i * step),
   }))
-  let searches = 0
+  const searchLabel = rows.some((row) => joint.has(row.operation)) ? 'Suche' : operations['evidence.search'].label
+  const seen = new Map<OperationName, number>()
+  const repeated = (name: OperationName) =>
+    name === 'evidence.search' || rows.filter((row) => row.operation === name).length > 1
   return {
     checks: Math.round(fraction(totals.check)),
     shares: disjoint
@@ -67,9 +86,12 @@ export function timeline(metrics: RunMetrics) {
       : [],
     ticks,
     spans: rows.map((row) => {
-      const { role, label } = operations[row.operation]
+      const { role } = operations[row.operation]
+      const label = row.operation === 'evidence.search' ? searchLabel : operations[row.operation].label
+      const place = (seen.get(row.operation) ?? 0) + 1
+      seen.set(row.operation, place)
       return {
-        label: label + (row.operation === 'evidence.search' ? ' ' + ++searches : ''),
+        label: label + (repeated(row.operation) ? ' ' + place : ''),
         role,
         outcome: row.outcome,
         time: seconds(row.duration_ms),

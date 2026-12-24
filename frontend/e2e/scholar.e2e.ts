@@ -1,32 +1,37 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import type { Result } from '../lib/scholar'
+
+const area = (page: Page, name: string | RegExp) =>
+  page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name })
 
 test('discover works, follow citations, and export a reference', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /erforschen/ })).toBeVisible()
-  await expect(page.locator('.sRow').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Womit fängst du an?' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()!.width,
   )
   await page.getByRole('button', { name: 'Deep Learning', exact: true }).click()
   await expect(page.locator('.sRow h3').first()).toContainText(/deep learning/i)
   await page.getByRole('button', { name: 'Deep learning', exact: true }).first().click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('heading', { name: 'Zitationsnetz' })).toBeVisible()
+  // The work opens beside the list on wide screens and as a dialog on phones.
+  const work = page.getByLabel('Publikation', { exact: true })
+  await expect(work.getByRole('heading', { name: 'Zitationsnetz' })).toBeAttached()
   const workspace = await page.locator('header a[href="/workspace"]').count()
   await expect(page.locator('footer a[href="/workspace"]')).toHaveCount(workspace)
-  await expect(dialog.locator('a[href^="/workspace#"]')).toHaveCount(workspace)
-  await dialog.getByRole('button', { name: 'Zitieren' }).click()
+  await expect(work.locator('a[href^="/workspace#"]')).toHaveCount(workspace)
+  await work.getByRole('button', { name: 'Zitieren' }).click()
   const download = page.waitForEvent('download')
-  await dialog.getByRole('button', { name: /RIS/ }).click()
+  await work.getByRole('button', { name: /RIS/ }).click()
   expect(await readFile(await (await download).path(), 'utf8')).toContain('10.1038/nature14539')
-  const target = dialog.locator('svg g[role=button]').first()
-  const title = await target.locator('title').textContent()
-  await expect(target).toHaveAttribute('aria-label', /^1 · /)
+  const target = work.locator('.braid .work').first()
+  const title = await target.locator('u').innerText()
   await target.click()
-  await expect(dialog.locator('h3.sPaperTitle')).toHaveText(title!)
-  await dialog.getByRole('button', { name: 'Zur vorherigen Publikation' }).click()
-  await expect(dialog.locator('h3.sPaperTitle')).toHaveText('Deep learning')
+  await expect(work.locator('.sPaperTitle')).toHaveText(title)
+  const back = work.getByRole('button', { name: 'Zur vorherigen Publikation' })
+  if (await back.count()) await back.click()
+  else await work.getByRole('navigation', { name: 'Weg durch die Zitationen' }).getByRole('button').first().click()
+  await expect(work.locator('.sPaperTitle')).toHaveText('Deep learning')
   await page.keyboard.press('Escape')
   await page.getByLabel('Erscheinungsjahr').selectOption('2020')
   await expect(page).toHaveURL(/since=2020/)
@@ -35,9 +40,9 @@ test('discover works, follow citations, and export a reference', async ({ page }
 })
 
 test('compare saved publications and persist a potential disagreement', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?view=results&q=deep+learning')
   for (const i of [0, 1]) await page.locator('.sSave').nth(i).click()
-  await page.getByRole('button', { name: /Bibliothek/ }).click()
+  await area(page, /Bibliothek/).click()
   await page.getByRole('button', { name: 'Evidenzmatrix' }).click()
   for (const i of [0, 1]) {
     const row = page.locator('.mxRow').nth(i)
@@ -77,11 +82,11 @@ test('inspect coverage, browse a discipline and narrow the full result profile',
   await expect(page.getByLabel('Fachgebiet', { exact: true })).toHaveValue('Computer Science')
   await expect(page.locator('.sRow').first()).toBeVisible()
   const toggle = page.getByRole('button', { name: 'Treffer im Überblick' })
-  if (await toggle.isVisible()) await toggle.click()
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
   await page.getByRole('button', { name: /Ab 2020 filtern/ }).click()
   await expect(page.getByLabel('Erscheinungsjahr')).toHaveValue('2020')
   await expect(page.locator('.sRow').first()).toBeVisible()
-  if (await toggle.isVisible()) await toggle.click()
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
   await page.getByRole('switch', { name: /Open Access/ }).click()
   await expect(page.getByRole('checkbox', { name: 'Open Access' })).toBeChecked()
   await expect(page).toHaveURL(/oa=true/)
@@ -110,7 +115,6 @@ test('use local E5 for German questions and remember the search when the index i
 }) => {
   const stats = await (await request.get('/api/scholar?stats=1')).json()
   await page.goto('/')
-  await expect(page.locator('.sRow').first()).toBeVisible()
   if (!stats.semanticAvailable) {
     await expect(page.getByRole('button', { name: 'KI-Suche', exact: true })).toHaveCount(0)
     const result = await request.get('/api/scholar?method=semantic&q=climate')
@@ -129,7 +133,7 @@ test('use local E5 for German questions and remember the search when the index i
   await expect(page).toHaveURL(/method=semantic/)
   await expect(page.locator('.sRow h3').first()).toContainText(/swarm/i)
   await page.getByRole('button', { name: 'Suchauftrag anlegen' }).click()
-  await page.getByRole('button', { name: 'Suchaufträge', exact: true }).click()
+  await area(page, 'Suchaufträge').click()
   await page.reload()
   await expect(page.locator('.sWatch')).toContainText('0 neue Treffer')
   await page.getByRole('button', { name: 'Suchauftrag löschen' }).click()
@@ -175,4 +179,68 @@ test('look up a contiguous title phrase, then paste an exact DOI URL', async ({ 
   await box.press('Enter')
   await expect(page.getByRole('heading', { name: '1 Treffer', exact: true })).toBeVisible()
   await expect(page.locator('.sRow h3')).toHaveText('Deep learning')
+})
+
+test('walk the results with the keyboard and see how the hits cite each other', async ({ page, isMobile }) => {
+  const answer = page.waitForResponse((r) => r.url().includes('/api/scholar?') && r.url().includes('q=deep'))
+  await page.goto('/?view=results&q=deep+learning')
+  const { items }: Result = await (await answer).json()
+  const rows = page.locator('.sRow')
+  await expect(rows).toHaveCount(items.length)
+  const current = page.locator('.sRow[data-current]')
+  const work = page.getByLabel('Publikation', { exact: true })
+  const titleOf = (index: number) => rows.nth(index).locator('h3')
+
+  await page.keyboard.press('/')
+  const box = page.getByRole('search').getByRole('textbox')
+  await expect(box).toBeFocused()
+  await expect(box).toHaveValue('deep learning')
+  if (isMobile) {
+    // Phones open a work on request and have no list selection to move.
+    await page.keyboard.press('ArrowDown')
+    await expect(current).toHaveCount(0)
+  } else {
+    // The cursor stays in the search field while the selection moves.
+    for (const [key, index] of [
+      ['ArrowDown', 1],
+      ['ArrowDown', 2],
+      ['ArrowUp', 1],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(rows.nth(index)).toHaveAttribute('data-current', 'true')
+      await expect(current).toHaveCount(1)
+      await expect(work.locator('.sPaperTitle')).toHaveText(await titleOf(index).innerText())
+    }
+    await expect(box).toBeFocused()
+    // Letters are commands only outside of text fields.
+    await rows.nth(1).locator('h3 button').focus()
+    await page.keyboard.press('j')
+    await expect(rows.nth(2).locator('h3 button')).toBeFocused()
+    await page.keyboard.press('k')
+    await expect(rows.nth(1).locator('h3 button')).toBeFocused()
+    const save = rows.nth(1).locator('.sSave')
+    await page.keyboard.press('s')
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('s')
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+  }
+
+  // Both ends of one citation from the response name their relation.
+  const at = new Map(items.map((item, index) => [item.id, index]))
+  const source = items.findIndex((item) => item.links?.some((id) => at.has(id)))
+  expect(source).toBeGreaterThanOrEqual(0)
+  const target = at.get(items[source].links!.find((id) => at.has(id))!)!
+  for (const [open, other, relation] of [
+    [source, target, 'Wird von der Auswahl zitiert'],
+    [target, source, 'Zitiert die Auswahl'],
+  ] as const) {
+    await titleOf(open).getByRole('button').focus()
+    await page.keyboard.press('Enter')
+    await expect(work.locator('.sPaperTitle')).toHaveText(items[open].title)
+    await expect(rows.nth(other).locator('em')).toHaveText(relation)
+    if (isMobile) {
+      await page.keyboard.press('Escape')
+      await expect(work).toHaveCount(0)
+    }
+  }
 })
