@@ -44,6 +44,37 @@ passages matched the recorded titles and character ranges in the source.
 This checks offsets only. One deliberately meaningless query even returned
 four passages. These are single runs on a shared host with a warm file cache.
 
+## Ranking on the four-language index
+
+On 24 December 2026 we compared the previous dictionary implementation
+([9477ebd](https://github.com/ChrBoebel/Abundance/commit/9477ebd)) with the
+[array implementation](../backend/src/abundance_research/adapters/local_corpus.py)
+on the [same 773,308 passages](rag-languages.md). SQLite returns groups of
+matching passage numbers. The ranker accumulates scores in passage order
+and uses a stable sort. Long lists of related words run in groups of 16.
+No word is dropped.
+
+| Inputs | Queries | Previous CPU seconds | New CPU seconds |
+| --- | ---: | ---: | ---: |
+| Broad, narrow and empty queries chosen for this check | 24 | 28.98 | 6.36 |
+| [Fixed German questions](../backend/evals/rag_questions_de.json) | 26 | 4.01 | 3.11 |
+| Titles from the English file | 22 | 41.90 | 12.11 |
+| Titles from the German supplement | 6 | 2.49 | 1.55 |
+| Titles from the Portuguese and Spanish supplement | 10 | 5.86 | 2.15 |
+| **All** | **88** | **83.23** | **25.28** |
+
+We sampled titles at the midpoints of equal-sized intervals in each input.
+All 651,109 ranked passage IDs, their order, scores and the first five
+resolved hits per query agreed exactly. Both runs applied the exclusions
+for damaged text. The [regression tests](../backend/tests/test_passage_ranking.py)
+keep the earlier scoring calculation for comparison.
+
+This was one pass per version, timed after opening the index, with E5
+disabled. The widest query took 10.31 and 1.84 CPU seconds respectively.
+Some short searches became slower. The median for the 26 German questions
+rose from 91 to 104 ms even as their total fell. CPU time does not include
+waiting for disk or other requests on the shared machine.
+
 ## Privacy and maintenance
 
 - The index contains the full passage texts. Keep the directory outside the

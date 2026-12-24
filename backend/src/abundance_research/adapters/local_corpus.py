@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
+import numpy as np
+
 from abundance_research.adapters.index_cache import (
     index_directory,
     open_index,
@@ -69,6 +71,8 @@ _MAX_RELATED_TERMS = 64
 _MAX_OVERLAP_CHARS = 300
 _MAX_QUERY_TERMS = 32
 _MAX_USAGE_ENTRIES = 1024
+# FTS5 checks every term of an OR for each row, so long lists are split.
+_TERMS_PER_QUERY = 16
 _FIELDS = {"id", "title", "url", "year", "authors", "field", "license", "text"}
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[^\W_a-zß-öø-ÿ]|[\"“„(\[])")
 _WORD = re.compile(r"[^\W_]{2,}")
@@ -701,42 +705,56 @@ class LocalCorpusEvidenceSource:
     def _ranked(self, db: sqlite3.Connection, question: str) -> list[tuple[int, float]]:
         """Return every sufficiently relevant passage ID with its score, best first."""
 
-        def rows_with(column: str, terms: Sequence[str]) -> set[int]:
-            # Index terms are alphanumeric and quoted, never FTS operators.
-            query = f"{column} : (" + " OR ".join(f'"{term}"' for term in terms) + ")"
-            return {row for (row,) in db.execute("SELECT rowid FROM terms WHERE terms MATCH ?", (query,))}
+        def rows_with(column: str, terms: Sequence[str]) -> np.ndarray:
+            """Return matching passages. One may occur more than once."""
+            parts = []
+            for first in range(0, len(terms), _TERMS_PER_QUERY):
+                # Index terms are alphanumeric and quoted, never FTS operators.
+                quoted = (f'"{term}"' for term in terms[first : first + _TERMS_PER_QUERY])
+                query = f"{column} : ({' OR '.join(quoted)})"
+                # One text is much cheaper than a Python object for every row.
+                (found,) = db.execute(
+                    "SELECT group_concat(rowid) FROM terms WHERE terms MATCH ?", (query,)
+                ).fetchone()
+                parts.append(np.fromstring(found or "", np.int64, sep=","))
+            return np.concatenate(parts)
 
-        support: dict[int, float] = {}
-        matched: dict[int, int] = {}
-        neutral: dict[int, float] = {}
+        # A broad question matches most passages. One slot per passage ID, which
+        # count up from 1, needs far less time and memory than a dictionary.
+        size = self._passage_count + 1
+        support = np.zeros(size)
+        neutral = np.zeros(size)
+        matched = np.zeros(size, np.uint8)  # At most _MAX_QUERY_TERMS.
+        level = np.zeros(size, np.uint8)  # Position in `factors`, 0 for no match.
+        factors = np.array([0.0, _PART_OF_QUESTION, _INSIDE_COMPOUND, 1.0])
         total = 0.0
         terms = self._question_terms(question)
         for term in terms:
             related = self._related_terms(term)
-            strengths: dict[int, float] = {}
-            for factor in (_PART_OF_QUESTION, _INSIDE_COMPOUND, 1.0):
+            for position, factor in enumerate(factors.tolist()):
                 group = [word for word, value in related.items() if value == factor]
                 if group:
-                    strengths.update(dict.fromkeys(rows_with("body", group), factor))
-            count = len(strengths)
+                    level[rows_with("body", group)] = position
+            rows = np.flatnonzero(level)
+            count = len(rows)
             weight = math.log(1 + (self._passage_count - count + 0.5) / (count + 0.5))
             total += weight
-            for row, factor in strengths.items():
-                support[row] = support.get(row, 0.0) + weight * factor
-                matched[row] = matched.get(row, 0) + 1
+            support[rows] += weight * factors[level[rows]]
+            matched[rows] += 1
             # A title, author or year in the question identifies a work. It is
             # neither support for the hit nor a gap in the passage.
-            for row in rows_with("about", list(related)) - strengths.keys():
-                neutral[row] = neutral.get(row, 0.0) + weight
+            about = rows_with("about", list(related))
+            # Adding to an index array counts a repeated passage only once.
+            neutral[about[level[about] == 0]] += weight
+            level[rows] = 0
 
-        ranked = []
-        for row, value in support.items():
-            if row in self._excluded:
-                continue  # Before ranking, so that it takes no place.
-            coverage = value / (total - neutral.get(row, 0.0))
-            if matched[row] >= min(2, len(terms)) and coverage >= MIN_COVERAGE:
-                ranked.append((row, value))
-        return sorted(ranked, key=lambda item: (-item[1], item[0]))
+        # Before ranking, so that damaged texts take no place.
+        matched[list(self._excluded)] = 0
+        rows = np.flatnonzero(matched >= max(1, min(2, len(terms))))
+        rows = rows[support[rows] / (total - neutral[rows]) >= MIN_COVERAGE]
+        # Equal scores keep the order of the passage IDs.
+        rows = rows[np.argsort(-support[rows], kind="stable")]
+        return list(zip(rows.tolist(), support[rows].tolist()))
 
     def _hits(
         self, db: sqlite3.Connection, ranked: Sequence[tuple[int, float]], limit: int
