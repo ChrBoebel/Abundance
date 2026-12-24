@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-24",
+  "model": "deepseek-v4.1-flash-1214",
+  "verifier_model": "deepseek-v4-flash-0731",
+  "runs": [
+    {
+      "case": "hybrid-work",
+      "graph": "research-graph-v12",
+      "verifier": "claim-verification-v3",
+      "budget": 1200,
+      "review_coverage_required": false,
+      "duration_ms": 74401,
+      "usage": {
+        "input_tokens": 27063,
+        "output_tokens": 15442,
+        "total_tokens": 42505,
+        "model_calls": 10,
+        "priced_calls": 10,
+        "cost_usd": 0.004677685018
+      },
+      "embedding_usage": {
+        "input_tokens": 160,
+        "output_tokens": 0,
+        "total_tokens": 160,
+        "model_calls": 4,
+        "priced_calls": 4,
+        "cost_usd": 1.6e-06
+      },
+      "searches": 3,
+      "search_failures": 0,
+      "provenance": {
+        "with_passage": 3,
+        "with_passage_cited": 2,
+        "without_passage": 6,
+        "without_passage_cited": 2,
+        "linked": 3,
+        "vectors": "openrouter-intfloat-multilingual-e5-large-1024-7cd55dea-v1"
+      },
+      "failed_checks": [],
+      "review": {
+        "status": "unavailable",
+        "claim_count": 5,
+        "cited_claim_count": 5,
+        "verified_claim_count": 0,
+        "pair_count": 5,
+        "verified_pair_count": 0,
+        "coverage_ratio": 0,
+        "supported_claim_count": 0,
+        "contradicted_claim_count": 0,
+        "insufficient_claim_count": 0,
+        "unverifiable_claim_count": 5,
+        "high_confidence_unsubstantiated_count": 0,
+        "exact_quote_ratio": 0,
+        "failure_code": "model_output_invalid"
+      }
+    },
+    {
+      "case": "hybrid-work",
+      "graph": "research-graph-v13",
+      "verifier": "claim-verification-v3",
+      "budget": 2400,
+      "review_coverage_required": true,
+      "duration_ms": 111474,
+      "usage": {
+        "input_tokens": 25193,
+        "output_tokens": 15343,
+        "total_tokens": 40536,
+        "model_calls": 10,
+        "priced_calls": 10,
+        "cost_usd": 0.004169907094
+      },
+      "embedding_usage": {
+        "input_tokens": 265,
+        "output_tokens": 0,
+        "total_tokens": 265,
+        "model_calls": 4,
+        "priced_calls": 4,
+        "cost_usd": 2.65e-06
+      },
+      "searches": 3,
+      "search_failures": 0,
+      "provenance": {
+        "with_passage": 3,
+        "with_passage_cited": 1,
+        "without_passage": 6,
+        "without_passage_cited": 1,
+        "linked": 3,
+        "vectors": "openrouter-intfloat-multilingual-e5-large-1024-7cd55dea-v1"
+      },
+      "failed_checks": [
+        "insufficient_evidence_utilization",
+        "insufficient_counterevidence",
+        "incomplete_claim_verification"
+      ],
+      "review": {
+        "status": "unavailable",
+        "claim_count": 5,
+        "cited_claim_count": 5,
+        "verified_claim_count": 0,
+        "pair_count": 5,
+        "verified_pair_count": 0,
+        "coverage_ratio": 0,
+        "supported_claim_count": 0,
+        "contradicted_claim_count": 0,
+        "insufficient_claim_count": 0,
+        "unverifiable_claim_count": 5,
+        "high_confidence_unsubstantiated_count": 0,
+        "exact_quote_ratio": 0,
+        "failure_code": "model_output_invalid"
+      }
+    },
+    {
+      "case": "hybrid-work",
+      "graph": "research-graph-v13",
+      "verifier": "claim-verification-v4",
+      "budget": 2400,
+      "review_coverage_required": true,
+      "duration_ms": 82069,
+      "usage": {
+        "input_tokens": 26140,
+        "output_tokens": 17239,
+        "total_tokens": 43379,
+        "model_calls": 10,
+        "priced_calls": 10,
+        "cost_usd": 0.004400727714999999
+      },
+      "embedding_usage": {
+        "input_tokens": 208,
+        "output_tokens": 0,
+        "total_tokens": 208,
+        "model_calls": 4,
+        "priced_calls": 4,
+        "cost_usd": 2.08e-06
+      },
+      "searches": 3,
+      "search_failures": 0,
+      "provenance": {
+        "with_passage": 3,
+        "with_passage_cited": 2,
+        "without_passage": 6,
+        "without_passage_cited": 1,
+        "linked": 3,
+        "vectors": "openrouter-intfloat-multilingual-e5-large-1024-7cd55dea-v1"
+      },
+      "failed_checks": [
+        "insufficient_counterevidence",
+        "incomplete_claim_verification"
+      ],
+      "review": {
+        "status": "unavailable",
+        "claim_count": 5,
+        "cited_claim_count": 5,
+        "verified_claim_count": 0,
+        "pair_count": 5,
+        "verified_pair_count": 0,
+        "coverage_ratio": 0,
+        "supported_claim_count": 0,
+        "contradicted_claim_count": 0,
+        "insufficient_claim_count": 0,
+        "unverifiable_claim_count": 5,
+        "high_confidence_unsubstantiated_count": 0,
+        "exact_quote_ratio": 0,
+        "failure_code": "model_output_invalid"
+      }
+    }
+  ]
+}

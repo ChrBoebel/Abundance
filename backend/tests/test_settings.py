@@ -4,6 +4,12 @@ from pydantic import ValidationError
 from abundance_research.settings import AbundanceSettings
 
 
+def test_verification_budget_reserves_more_output_for_the_same_two_pairs():
+    settings = AbundanceSettings.from_environment({})
+    assert settings.verification_batch_size == 2
+    assert settings.verification_model_max_tokens == 2400
+
+
 def test_settings_load_only_prefixed_environment_values() -> None:
     settings = AbundanceSettings.from_environment(
         {

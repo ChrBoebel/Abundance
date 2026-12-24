@@ -27,6 +27,15 @@ _TERM = re.compile(
     r"\d+(?:[.,]\d+)?(?:[ \t]*(?:%|percent\b|prozent\b))?|[^\W\d_]{4,}",
     re.IGNORECASE,
 )
+# Split before a capital letter or an opening mark, and at blank lines or list
+# items. Initials and common abbreviations stay inside their sentence.
+_SENTENCE_BREAK = re.compile(
+    r"(?:(?<=[.!?…])|(?<=[.!?…][\"”“»)\]]))"
+    r"(?<!\s\w\.)(?<!\.\w\.)(?<!\bal\.)(?<!\bca\.)(?<!\bvs\.)(?<!\bDr\.)(?<!\bNr\.)"
+    r"\s+(?=[^\W\d_a-zß-öø-ÿ]|[\"“„«(\[])"
+    r"|\s*\n\s*\n\s*"
+    r"|\n(?=\s*(?:[-*•#|]|\d+[.)]\s))"
+)
 
 
 class PartialClaimVerifications(list[ClaimEvidenceVerification]):
@@ -58,6 +67,24 @@ def verification_quote(quote: str, excerpt: str) -> str | None:
     if not match or len(match[0]) > 2000 or pattern.search(excerpt, match.start() + 1):
         return None
     return match[0]
+
+
+def sentence_spans(passage: str) -> list[tuple[int, int]]:
+    """Divide a passage into ordered sentences that keep every visible character.
+
+    A missed boundary gives a longer quotation. No sentence is ever shortened.
+    """
+    edges = [0]
+    for match in _SENTENCE_BREAK.finditer(passage):
+        edges += [match.start(), match.end()]
+    edges.append(len(passage))
+    spans = []
+    for start, end in zip(edges[::2], edges[1::2], strict=True):
+        text = passage[start:end]
+        if text.strip():
+            start += len(text) - len(text.lstrip())
+            spans.append((start, start + len(text.strip())))
+    return spans
 
 
 def _search_term(value: str) -> str:

@@ -65,6 +65,12 @@ flowchart TD
    passage ranked by shared terms and measurements. This can miss relevant
    context elsewhere. Support and contradiction require a verbatim quote
    from the passage shown for that pair.
+   The v4 verification prompt sends pair markers and numbered evidence
+   sentences. Code resolves each returned span to at most three consecutive
+   sentences of the same pair. Unknown and duplicate markers are rejected.
+   Graph v13 allows 2,400 output tokens for two pairs by default. See the
+   [live results](live.md#combining-web-evidence-and-study-notes) for the
+   remaining limits of that budget.
    These optional stages add latency and cost. The verdicts appear in
    diagnostics and leave the synthesized report unchanged. A complete pass
    can still find contradictions.

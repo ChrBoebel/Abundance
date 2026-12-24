@@ -17,9 +17,9 @@ from abundance_research.adapters import (
 from abundance_research.adapters.local_corpus import split_passages
 from abundance_research.adapters.models import (
     ClaimDraft,
-    ClaimVerificationBatchDraft,
     EvidenceAssessmentBatchDraft,
     ModelCatalog,
+    PairVerdictBatchDraft,
     PlanDraft,
 )
 from abundance_research.application.contracts import ResearchCommand
@@ -315,20 +315,21 @@ class ScriptedChat:
                     for row in payload["evidence"]
                 ]
             }
-        if schema is ClaimVerificationBatchDraft:
-            return {
-                "verifications": [
+        if schema is PairVerdictBatchDraft:
+            verdicts = []
+            for pair in payload["pairs"]:
+                number = next(int(n) for n, text in pair["evidence_sentences"].items() if pair["claim"] in text)
+                verdicts.append(
                     {
-                        "claim_id": pair["claim_id"],
-                        "evidence_id": pair["evidence_id"],
+                        "pair": pair["pair"],
+                        "first_sentence": number,
+                        "last_sentence": number,
                         "verdict": "supports",
-                        "quote": pair["claim"],
                         "limitations": [],
                         "confidence": "medium",
                     }
-                    for pair in payload["pairs"]
-                ]
-            }
+                )
+            return {"verdicts": verdicts}
         # The synthesis can only repeat text that reached its payload.
         claims = [
             ClaimDraft(

@@ -40,6 +40,55 @@ ignored files local. They contain report text, source links and metrics.
 The script exits unsuccessfully on search or stream failures and on failed
 [deterministic checks](../backend/src/abundance_research/eval_harness.py).
 
+### Combining web evidence and study notes
+
+The local and hybrid comparison modes always use the bundled study notes.
+They disable automatic transport and verification retries. After preparing
+the [OpenRouter vectors](embeddings.md), run from `backend/`.
+
+```bash
+python -m evals.live_comparison --live --case hybrid-work \
+  --retrieval-mode hybrid --embeddings openrouter --require-vectors \
+  --models deepseek-v4.1-flash-1214
+```
+
+The command refuses to start a paid run if the selected vector file is
+missing. It checks the exact encoder version, requires a cited passage and
+verifies each note's ID, title, URL, text basis and character bounds. The
+run manifest can show that vectors were active. The ranking also uses lexical
+matches, so the manifest cannot attribute one citation to the encoder alone.
+Incomplete assessment or verification now fails the comparison even if
+every citation resolves.
+
+On 24 December 2026, we ran the same Trip.com question three times with
+DeepSeek V4.1 Flash 1214, the separate DeepSeek V4 Flash 0731 verifier,
+OpenRouter E5-large and Tavily. All three [recorded runs](quality/hybrid-work-v13.json)
+admitted three notes and six web sources, assessed all nine and produced
+five cited claims. Each used three Tavily advanced searches. The USD
+figures include the embedding charges. [Tavily credits](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+are separate.
+
+| Graph / verifier | Output limit per batch | Cited notes + web | Checked pairs | Seconds | USD |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v12 / v3 | 1,200 | 2 + 2 | 0/5 | 74.4 | 0.004678 |
+| v13 / v3 | 2,400 | 1 + 1 | 0/5 | 111.5 | 0.004170 |
+| v13 / v4 | 2,400 | 2 + 1 | 0/5 | 82.1 | 0.004401 |
+
+The first run passed the old structural gate. With the new coverage check
+all three fall short. Each reported `model_output_invalid` during verification.
+These are separate model runs with varying evidence. They cannot isolate
+the effect of a prompt change.
+
+The v4 verifier selects numbered sentences and lets code bind the exact
+source text. On the [12 short fixtures](../backend/evals/claim-verification-cases.json)
+it bound all expected passages and agreed on 11 verdicts in a single trial.
+The instruction-injection case received `unverifiable` instead of
+`insufficient`. In a follow-up with two longer German claims and their
+notes from the third run, the combined response hit the 2,400-token limit.
+When checked separately, one response finished and one hit the same limit.
+This reproduces a failure mode. We did not retain the raw model output
+from the three full runs and cannot infer that every failure had this cause.
+
 ### Inspect the recorded run
 
 The [public recording](../frontend/lib/example-trace.json) contains aggregate

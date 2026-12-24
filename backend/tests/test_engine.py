@@ -191,7 +191,7 @@ async def test_engine_emits_domain_events_and_enforces_evidence_boundary() -> No
     assert events[-2].data["metrics"]["evidence_count"] == 4
     manifest = events[-2].data["metrics"]["manifest"]
     assert manifest["schema_version"] == "1.1"
-    assert manifest["graph_version"] == "research-graph-v12"
+    assert manifest["graph_version"] == "research-graph-v13"
     assert manifest["outcome"] == "completed"
     assert manifest["requested_model"] == "mercury"
     assert events[-2].data["metrics"]["operation_count"] == 6
@@ -502,16 +502,16 @@ async def test_partial_claim_verification_keeps_only_bound_rows_and_safe_failure
 
         async def ainvoke(self, messages):
             pairs = json.loads(messages[1].content)["pairs"]
-            calls.append([pair["claim_id"] for pair in pairs])
-            if pairs[0]["claim_id"] == "c-2":
+            calls.append([pair["claim"] for pair in pairs])
+            if pairs[0]["claim"] == "Observation 2":
                 raise TimeoutError("private provider details")
             return {
-                "verifications": [
+                "verdicts": [
                     {
-                        "claim_id": pair["claim_id"],
-                        "evidence_id": pair["evidence_id"],
+                        "pair": pair["pair"],
+                        "first_sentence": min(map(int, pair["evidence_sentences"])),
+                        "last_sentence": max(map(int, pair["evidence_sentences"])),
                         "verdict": "supports",
-                        "quote": pair["evidence_excerpt"],
                     }
                     for pair in pairs
                 ]
@@ -531,7 +531,10 @@ async def test_partial_claim_verification_keeps_only_bound_rows_and_safe_failure
     snapshot = await engine.workflow.compiled.aget_state(
         {"configurable": {"thread_id": "run-test"}}
     )
-    assert sorted(calls) == [["c-0", "c-1"], ["c-2", "c-3"]]
+    assert sorted(calls) == [
+        ["Observation 0", "Observation 1"],
+        ["Observation 2", "Observation 3"],
+    ]
     assert events[-1].type == "run.completed"
     metrics = next(event.data["metrics"] for event in events if event.type == "run.metrics")
     operation = next(op for op in metrics["operations"] if op["operation"] == "claim.verify")

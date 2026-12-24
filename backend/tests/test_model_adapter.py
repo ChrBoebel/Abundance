@@ -11,6 +11,7 @@ from abundance_research.adapters.models import (
     EvidenceAssessmentBatchDraft,
     ModelCatalog,
     OpenRouterResearchModel,
+    PairVerdictBatchDraft,
     PlanDraft,
     SynthesisDraft,
 )
@@ -29,6 +30,22 @@ from abundance_research.domain import (
     ResearchPlan,
     ResearchReport,
 )
+
+
+def support(pairs, sentence=None):
+    """Support every pair with one of its sentences, the first by default."""
+    return {
+        "verdicts": [
+            {
+                "pair": pair["pair"],
+                "first_sentence": number,
+                "last_sentence": number,
+                "verdict": "supports",
+            }
+            for pair in pairs
+            for number in [sentence or min(map(int, pair["evidence_sentences"]))]
+        ]
+    }
 
 
 @pytest.mark.asyncio
@@ -122,7 +139,7 @@ def test_model_adapter_describes_versioned_observability_artifacts() -> None:
         ("prompt", "planning", "planning-v5"),
         ("prompt", "evidence-assessment", "evidence-assessment-v2"),
         ("prompt", "synthesis", "synthesis-v6"),
-        ("prompt", "claim-verification", "claim-verification-v3"),
+        ("prompt", "claim-verification", "claim-verification-v4"),
     }
 
 
@@ -240,20 +257,20 @@ async def test_claim_verification_binds_pairs_and_requires_verbatim_decisive_quo
         async def ainvoke(self, messages):
             captured["messages"] = messages
             return {
-                "verifications": [
+                "verdicts": [
                     {
-                        "claim_id": "claim-known",
-                        "evidence_id": "ev-known",
+                        "pair": "P1",
+                        "first_sentence": 9,
+                        "last_sentence": 9,
                         "verdict": "supports",
-                        "quote": "A paraphrase absent from evidence.",
                         "limitations": [],
                         "confidence": "high",
                     },
                     {
-                        "claim_id": "claim-invented",
-                        "evidence_id": "ev-known",
+                        "pair": "P2",
+                        "first_sentence": 1,
+                        "last_sentence": 1,
                         "verdict": "supports",
-                        "quote": "The measured value fell by 12 percent.",
                     },
                 ]
             }
@@ -292,7 +309,7 @@ async def test_claim_verification_binds_pairs_and_requires_verbatim_decisive_quo
 
     verifications = list(await model.verify_claims(inquiry, report, model="deepseek-v4-flash"))
 
-    assert captured["schema"] is ClaimVerificationBatchDraft
+    assert captured["schema"] is PairVerdictBatchDraft
     assert captured["structured_output_options"] == {
         "method": "json_schema",
         "strict": True,
@@ -337,17 +354,7 @@ async def test_verification_respects_batch_and_token_budgets(
                     "raw": AIMessage(content="{", response_metadata={"finish_reason": "length"}),
                     "parsed": None,
                 }
-            return {
-                "verifications": [
-                    {
-                        "claim_id": pair["claim_id"],
-                        "evidence_id": pair["evidence_id"],
-                        "verdict": "supports",
-                        "quote": pair["evidence_excerpt"],
-                    }
-                    for pair in pairs
-                ]
-            }
+            return support(pairs)
 
     adapter = OpenRouterResearchModel(
         "test-key",
@@ -389,22 +396,13 @@ async def test_verification_retains_an_exact_span_and_timeout_after_a_split() ->
 
         async def ainvoke(self, messages):
             pairs = json.loads(messages[1].content)["pairs"]
-            calls.append([pair["evidence_id"] for pair in pairs])
+            calls.append([pair["evidence_title"] for pair in pairs])
             if len(pairs) > 1:
                 return {"parsed": None}
             pair = pairs[0]
-            if pair["evidence_id"] == "ev-2":
+            if pair["evidence_title"] == "ev-2":
                 await asyncio.Event().wait()
-            return {
-                "verifications": [
-                    {
-                        "claim_id": pair["claim_id"],
-                        "evidence_id": pair["evidence_id"],
-                        "verdict": "supports",
-                        "quote": "The value fell by 12 percent.",
-                    }
-                ]
-            }
+            return support([pair], sentence=2)
 
     adapter = OpenRouterResearchModel(
         "test-key",
@@ -421,7 +419,7 @@ async def test_verification_retains_an_exact_span_and_timeout_after_a_split() ->
         evidence=[
             EvidenceRecord(
                 id=f"ev-{idx}",
-                title="Result",
+                title=f"ev-{idx}",
                 url=f"https://example.org/{idx}",
                 excerpt=f"Results. {quote} Discussion.",
             )
@@ -443,7 +441,7 @@ async def test_verifier_uses_claim_specific_passages_and_rejects_unseen_quotes()
     source = EvidenceRecord(
         title="Results",
         url="https://example.org/results",
-        excerpt=first + " A long discussion." * 300 + last,
+        excerpt=first + " A long discussion." * 300 + " " + last,
     )
     inquiry = Inquiry(question="Was wurde gemessen?")
     report = ResearchReport(
@@ -464,19 +462,9 @@ async def test_verifier_uses_claim_specific_passages_and_rejects_unseen_quotes()
 
         async def ainvoke(self, messages):
             pairs = json.loads(messages[1].content)["pairs"]
-            sent.extend(pair["evidence_excerpt"] for pair in pairs)
-            # A real quotation from the wrong window is still invalid.
-            return {
-                "verifications": [
-                    {
-                        "claim_id": pair["claim_id"],
-                        "evidence_id": pair["evidence_id"],
-                        "verdict": "supports",
-                        "quote": last,
-                    }
-                    for pair in pairs
-                ]
-            }
+            sent.extend(" ".join(pair["evidence_sentences"].values()) for pair in pairs)
+            # The last sentence is real, but only the second pair contains it.
+            return support(pairs, sentence=max(map(int, pairs[1]["evidence_sentences"])))
 
     model = OpenRouterResearchModel(
         "test-key",
@@ -485,7 +473,7 @@ async def test_verifier_uses_claim_specific_passages_and_rejects_unseen_quotes()
     )
     rows = await model.verify_claims(inquiry, report, model="deepseek-v4-flash")
 
-    assert sent == [source.excerpt[:500], source.excerpt[-500:]]
+    assert sent == [source.excerpt[:500].strip(), source.excerpt[-500:].strip()]
     assert rows[0].quote is None
     assert rows[0].verdict is ClaimVerificationVerdict.INSUFFICIENT
     assert rows[1].quote == last
@@ -498,7 +486,7 @@ async def test_verifier_uses_claim_specific_passages_and_rejects_unseen_quotes()
 async def test_verification_limits_parallel_calls_and_keeps_ordered_successes(outcome) -> None:
     inquiry = Inquiry(question="Was the measure reproduced?")
     evidence = [
-        EvidenceRecord(id=f"ev-{idx}", title="Result", url=f"https://example.org/{idx}", excerpt="Yes.")
+        EvidenceRecord(id=f"ev-{idx}", title=f"ev-{idx}", url=f"https://example.org/{idx}", excerpt="Yes.")
         for idx in range(5)
     ]
     ids = [row.id for row in evidence]
@@ -526,23 +514,13 @@ async def test_verification_limits_parallel_calls_and_keeps_ordered_successes(ou
                     if active == 2:
                         sibling.set()
                     await asyncio.Event().wait()
-                if pairs[0]["evidence_id"] == ids[0]:
+                if pairs[0]["evidence_title"] == ids[0]:
                     await asyncio.wait_for(sibling.wait(), timeout=1)
                     if outcome == "failure":
                         raise TimeoutError("provider timeout")
                 else:
                     sibling.set()
-                return {
-                    "verifications": [
-                        {
-                            "claim_id": pair["claim_id"],
-                            "evidence_id": pair["evidence_id"],
-                            "verdict": "supports",
-                            "quote": pair["evidence_excerpt"],
-                        }
-                        for pair in pairs
-                    ]
-                }
+                return support(pairs)
             finally:
                 active -= 1
 
@@ -614,16 +592,7 @@ async def test_claim_verification_retries_one_invalid_schema_response() -> None:
                     "parsed": None,
                     "parsing_error": RuntimeError("private parser details"),
                 }
-            return {
-                "verifications": [
-                    {
-                        "claim_id": "claim-retry",
-                        "evidence_id": "ev-retry",
-                        "verdict": "supports",
-                        "quote": "The value changed.",
-                    }
-                ]
-            }
+            return support(json.loads(messages[1].content)["pairs"])
 
     class FakeChatModel:
         def with_structured_output(self, schema, **kwargs):
