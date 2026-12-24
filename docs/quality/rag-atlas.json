@@ -1,0 +1,313 @@
+{
+  "bytes": 948148078,
+  "characters": {
+    "max": 7994,
+    "median": 1466,
+    "min": 401,
+    "p10": 905,
+    "p90": 2157
+  },
+  "documents": 499013,
+  "duckdb": "1.5.6",
+  "duplicates_removed": {
+    "near_duplicate": 27,
+    "same_title_year": 39,
+    "shared_abstract": 390
+  },
+  "fields": {
+    "Agricultural and Biological Sciences": {
+      "1800-2009": 1235,
+      "2010-2019": 9515,
+      "2020-2023": 12584,
+      "2024-2026": 11301,
+      "total": 34635
+    },
+    "Arts and Humanities": {
+      "1800-2009": 234,
+      "2010-2019": 2107,
+      "2020-2023": 3833,
+      "2024-2026": 3279,
+      "total": 9453
+    },
+    "Biochemistry, Genetics and Molecular Biology": {
+      "1800-2009": 5306,
+      "2010-2019": 15095,
+      "2020-2023": 15624,
+      "2024-2026": 11543,
+      "total": 47568
+    },
+    "Business, Management and Accounting": {
+      "1800-2009": 135,
+      "2010-2019": 2470,
+      "2020-2023": 4581,
+      "2024-2026": 4348,
+      "total": 11534
+    },
+    "Chemical Engineering": {
+      "1800-2009": 29,
+      "2010-2019": 241,
+      "2020-2023": 447,
+      "2024-2026": 417,
+      "total": 1134
+    },
+    "Chemistry": {
+      "1800-2009": 419,
+      "2010-2019": 1859,
+      "2020-2023": 2342,
+      "2024-2026": 1923,
+      "total": 6543
+    },
+    "Computer Science": {
+      "1800-2009": 324,
+      "2010-2019": 4520,
+      "2020-2023": 8899,
+      "2024-2026": 8956,
+      "total": 22699
+    },
+    "Decision Sciences": {
+      "1800-2009": 75,
+      "2010-2019": 1269,
+      "2020-2023": 1994,
+      "2024-2026": 1781,
+      "total": 5119
+    },
+    "Dentistry": {
+      "1800-2009": 83,
+      "2010-2019": 884,
+      "2020-2023": 1554,
+      "2024-2026": 1564,
+      "total": 4085
+    },
+    "Earth and Planetary Sciences": {
+      "1800-2009": 434,
+      "2010-2019": 3001,
+      "2020-2023": 3481,
+      "2024-2026": 3021,
+      "total": 9937
+    },
+    "Economics, Econometrics and Finance": {
+      "1800-2009": 126,
+      "2010-2019": 1709,
+      "2020-2023": 2991,
+      "2024-2026": 2659,
+      "total": 7485
+    },
+    "Energy": {
+      "1800-2009": 62,
+      "2010-2019": 692,
+      "2020-2023": 1266,
+      "2024-2026": 1362,
+      "total": 3382
+    },
+    "Engineering": {
+      "1800-2009": 788,
+      "2010-2019": 14152,
+      "2020-2023": 21621,
+      "2024-2026": 20001,
+      "total": 56562
+    },
+    "Environmental Science": {
+      "1800-2009": 599,
+      "2010-2019": 7454,
+      "2020-2023": 10641,
+      "2024-2026": 10377,
+      "total": 29071
+    },
+    "Health Professions": {
+      "1800-2009": 219,
+      "2010-2019": 2513,
+      "2020-2023": 3846,
+      "2024-2026": 3940,
+      "total": 10518
+    },
+    "Immunology and Microbiology": {
+      "1800-2009": 584,
+      "2010-2019": 2814,
+      "2020-2023": 2885,
+      "2024-2026": 2382,
+      "total": 8665
+    },
+    "Materials Science": {
+      "1800-2009": 394,
+      "2010-2019": 3961,
+      "2020-2023": 5099,
+      "2024-2026": 4438,
+      "total": 13892
+    },
+    "Mathematics": {
+      "1800-2009": 144,
+      "2010-2019": 1255,
+      "2020-2023": 2288,
+      "2024-2026": 1864,
+      "total": 5551
+    },
+    "Medicine": {
+      "1800-2009": 4294,
+      "2010-2019": 33411,
+      "2020-2023": 47825,
+      "2024-2026": 42328,
+      "total": 127858
+    },
+    "Neuroscience": {
+      "1800-2009": 458,
+      "2010-2019": 3871,
+      "2020-2023": 3875,
+      "2024-2026": 3133,
+      "total": 11337
+    },
+    "Nursing": {
+      "1800-2009": 99,
+      "2010-2019": 920,
+      "2020-2023": 1176,
+      "2024-2026": 1060,
+      "total": 3255
+    },
+    "Pharmacology, Toxicology and Pharmaceutics": {
+      "1800-2009": 68,
+      "2010-2019": 706,
+      "2020-2023": 988,
+      "2024-2026": 869,
+      "total": 2631
+    },
+    "Physics and Astronomy": {
+      "1800-2009": 509,
+      "2010-2019": 3911,
+      "2020-2023": 5434,
+      "2024-2026": 6042,
+      "total": 15896
+    },
+    "Psychology": {
+      "1800-2009": 235,
+      "2010-2019": 3084,
+      "2020-2023": 5756,
+      "2024-2026": 5376,
+      "total": 14451
+    },
+    "Social Sciences": {
+      "1800-2009": 497,
+      "2010-2019": 6682,
+      "2020-2023": 13640,
+      "2024-2026": 13269,
+      "total": 34088
+    },
+    "Veterinary": {
+      "1800-2009": 36,
+      "2010-2019": 425,
+      "2020-2023": 657,
+      "2024-2026": 546,
+      "total": 1664
+    }
+  },
+  "file": "atlas.jsonl",
+  "funnel": {
+    "abstract_index": 3863836,
+    "article_or_review": 6053441,
+    "cc_by_published_oa": 708906,
+    "english_label": 565518,
+    "in_atlas_catalog": 564691,
+    "input": 12342575,
+    "journal_crossref": 659594
+  },
+  "inputs": {
+    "catalog_sha256": "089d712fc09e23462ae86d6cefcae1fc0574e9edda5f6dd1f2c30ed979ec0af4",
+    "revision": "8eb855a6543d1aff38d1e6bb906f481406e1125b",
+    "shards": {
+      "2026-08-21-0045.parquet": "de0341abe812fccc994679bce0849ee9cbf4c111870f9a9a39af5b478e6b7f8b",
+      "2026-09-21-0004.parquet": "c2a699823152c0a3d4695d56fb28ffa1cba1e27d6f40438364826c3d51fd222a",
+      "2026-09-22-0010.parquet": "50670be0cab961a1c77e5e001a28ea04e55b1992a4fe1b949a61b9a046bf1b3e",
+      "2026-09-22-0025.parquet": "966a03e38fe99931fd35e368fb48b982cbda6528b5320955d9608cea14e6fc5f",
+      "2026-09-25-0018.parquet": "6c51e21aefbcfccd7fd50ce1402bdc18bc27b970bf790aa016210c40116f86ae",
+      "2026-09-26-0010.parquet": "8ebdf11c2f2b6cacabf1ae3002600be76b48e36a268ab2f4eb82811875765ba0",
+      "2026-09-26-0046.parquet": "4b68ca2f04433531a9af8ae5a77a066bf033c062f3fe254d4126be26c9df7180",
+      "2026-09-27-0024.parquet": "ee3bd7ec6693c5672f9e5b4748bafd81dd226c87a10a5655ba602eeedb2b652c",
+      "2026-09-29-0011.parquet": "2044ab2026d237f84846fc2f99b659ed404943a4670780e4bb85ba52eb9b5610",
+      "2026-09-29-0029.parquet": "daea5ff2814ebdce4e49a777b8c527fae3f182bf13cd45a152797b4340ea3107",
+      "2026-10-01-0008.parquet": "47eba73559f2c631bd9438601a8fa41f53ec9204cd6b83d172567e87e5b26c1f",
+      "2026-10-02-0006.parquet": "4023a39a2e982745f31fe42820b1882a2244c79ad722cc741c7b4e00b6390bfe",
+      "2026-10-03-0005.parquet": "acba048f185a1362b8d58349fcb2ebff3f96dcb145c2c0e7f93ffbe32668d7ff",
+      "2026-10-04-0004.parquet": "6952423e74f836998e3c05ea1b91bc1ee22fe16536d2bf88ae62e0ff52e316fc",
+      "2026-10-05-0009.parquet": "ff4588834fcb9ccf66cba9c1f612445ac81a61a609dc16a3f93172482d7f149e",
+      "2026-10-06-0005.parquet": "93579e958520fc437e3d2eddc5f5f666f6833d6ab9b1541bd42f95a37fdaf4d4",
+      "2026-10-07-0005.parquet": "f69f51e0369b7b4cc03e72bf461ac06465ae1089f8d74d026af1d1aef20fe692",
+      "2026-10-08-0016.parquet": "8a7e5d1b63ec8d4bc953a9db26323f9883803a05209f38ec8fbb108f15b215ca",
+      "2026-10-09-0004.parquet": "81b05b4f5c035e4d133f422ae24aa04f70957ab74d1ea5173a8ef3ebfef86da9",
+      "2026-10-10-0002.parquet": "a87a9d08167d354d4651091a7c4ceb5d4c2e54287f564383366b2d9dfed1d06d",
+      "2026-10-10-0046.parquet": "4c80a220a8af308a1fdc1cf1e138acad5b23f60e820f8cacb5baa83d82a156bb",
+      "2026-10-10-0053.parquet": "fbd226223e95098d44f79d308f40a0ddebf4ff6b677eb3bbdd33575f40e50d72",
+      "2026-10-11-0002.parquet": "0caeabd3b9062fdc9596e7917f8f5a3e9b34873bc551a86a3686e0192b9e205d",
+      "2026-10-12-0025.parquet": "02c186cf09589ee6074c1c94bbec2f37cb8e6594d651337f5e4f2d721aa2b683",
+      "2026-10-12-0032.parquet": "95cff3dd9bd57f10a37ee4a9dc4d19825bd7b9a4e1fc26702822a8c36d0ed47b",
+      "2026-10-12-0044.parquet": "27cbcb3ed91c58bd697ff31ea73ee817dbc0a62881826767a82054677f2e04ac",
+      "2026-10-12-0069.parquet": "792e19c84136914fac664a70d287a76ddd930a1726b1ed23589a94c888cfbe73",
+      "2026-10-12-0098.parquet": "a3318f7f7d346481a28bfa45712fb78082548435bd387f407fb2f3a16836afee",
+      "2026-10-12-0109.parquet": "bd793db9cf8ea5c160bd3347a36ebb14c27d2ef5b17b6f34dc920b9562cf1354",
+      "2026-10-13-0010.parquet": "6934d379bb809182fa08b9d7bed8d76fe90c85c4344b6cf2b8c66fedeee3778c",
+      "2026-10-13-0011.parquet": "7e8413bb7cbcca9787286af6816c09951b9ecaa7bdf30379e15047b48ea14bed",
+      "2026-10-14-0017.parquet": "6057ba1bdc974db0be60134b2954f01b967364d9d549ab27d473da692e912fe9",
+      "2026-10-14-0071.parquet": "be4f0aaae9efe066e7c12aa90cd8b308967a49530c104f52ce2ccb12e9b7f36a",
+      "2026-10-14-0077.parquet": "fb7fef420e6934c2079c0bee16a4ced105071a46a34967f4975b38a16200ac8d",
+      "2026-10-14-0087.parquet": "c86f4cddf8f44c2d8c9ff87aa87f5a4b32eb702d7e08fca80561cba7d4c4b25b",
+      "2026-10-14-0091.parquet": "c5ff5b5f082969471f302d8ea5bdf8ee75f8cf365b91796a0d95f3aa1b7f9152",
+      "2026-10-14-0092.parquet": "f7942102f6e5908f969afc9bfcbe6dab0cdd8f094a6673e467f00e5d76010952",
+      "2026-10-14-0136.parquet": "98187aac534754270ccf2ebf5981c26f91261b574c5c53036e1397755e976956",
+      "2026-10-14-0147.parquet": "517ca6e54ff1c65246b0bcd61d4e246121cc2096a205b6fc4ce491d532c71135"
+    }
+  },
+  "licenses": {
+    "cc-by": 499013
+  },
+  "periods": {
+    "1800-2009": 17386,
+    "2010-2019": 128521,
+    "2020-2023": 185327,
+    "2024-2026": 167779
+  },
+  "rejected": {
+    "broken_markup": 1158,
+    "broken_words": 173,
+    "conflicting_license": 1519,
+    "corrupt_characters": 813,
+    "doi_mismatch": 204,
+    "embedded_keywords": 485,
+    "incomplete_authors": 151,
+    "incomplete_ending": 10806,
+    "incomplete_start": 1242,
+    "invalid_positions": 273,
+    "not_english": 8514,
+    "page_furniture": 3747,
+    "repeated_sentence": 964,
+    "retraction_notice": 3,
+    "rights_notice": 1030,
+    "second_language": 659,
+    "title_mismatch": 1644,
+    "title_notice": 157,
+    "too_few_sentences": 1892,
+    "too_long": 323,
+    "too_short": 27974,
+    "truncated": 1491
+  },
+  "repairs": {
+    "graphical_label": 656,
+    "heading": 54723,
+    "invisible": 1142,
+    "keywords": 5620,
+    "sentence_spacing": 15475
+  },
+  "schema_version": 1,
+  "sha256": "30e2ef73b16c41240a75b15563b4cec930fe58c78db88cbca4bbccdac855b8ae",
+  "types": {
+    "article": 488757,
+    "review": 10256
+  },
+  "words": {
+    "max": 1288,
+    "median": 209,
+    "min": 54,
+    "p10": 131,
+    "p90": 311
+  },
+  "years": {
+    "max": 2026,
+    "min": 1898
+  }
+}

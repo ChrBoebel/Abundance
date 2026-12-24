@@ -4,10 +4,11 @@ Abundance searches bibliographic records from [OpenAlex](https://openalex.org/).
 
 ## Evidence for retrieval-augmented generation
 
-The [larger optional build](atlas.md) keeps the original 603,095-work run
-available for comparison and adds 36 pinned snapshot parts. Both catalog and
-abstract exports are local. The counts in the tables below still describe
-the original four exports.
+The [optional Atlas build](atlas.md) adds 36 pinned snapshot parts. Its
+[audit](quality/atlas.json) counts **6,808,154 works** and **16,840,305
+directed links** between them. The 603,095-work export remains available
+as an exact prefix for comparisons. Both large catalog and abstract exports
+stay local. The tables below describe the four smaller exports.
 
 The search catalog helps find publications and follow references. Answer
 generation needs passages to support its claims. The [curated evidence sample](rag-sample.md)
@@ -15,7 +16,8 @@ provides 16 German research notes for a fresh checkout. A separate, optional
 [local corpus](rag-corpus.md) contains 45,756 English abstracts from records
 in the extended collection. Each work appears in at most one row.
 The [quality report](quality/rag-corpus.json) records the source hashes,
-exclusions and coverage. The abstract texts stay out of Git.
+exclusions and coverage. The [larger Atlas subset](atlas.md#local-passage-corpus)
+contains 499,013 English abstracts. The abstract texts stay out of Git.
 
 ## Reproduce the audit
 

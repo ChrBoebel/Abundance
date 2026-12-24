@@ -1,4 +1,4 @@
-# Build the atlas export
+# Atlas · 6,808,154 publications across 26 fields
 
 The atlas is an optional larger stage of the [scholarly dataset](dataset.md). It merges the API export
 with the three snapshot files used for `extended.jsonl` and the additional files listed in
@@ -24,6 +24,64 @@ Both steps verify all input parts. The separate 603,095-work and 45,756-abstract
 exports still reproduced their [catalog](dataset.md) and
 [corpus](rag-corpus.md) checksums after the importer was refactored.
 
+## What the import produced
+
+The [offline audit](quality/atlas.json) resolved references in two passes
+on 24 December 2026. The 5,377,947,957-byte export starts with the exact
+709,124,675 bytes of the earlier 603,095-work export. Counts overlap, so
+adding these two collection sizes would count those records twice.
+
+| Property | Measured count |
+| --- | ---: |
+| Raw snapshot rows examined | 12,342,575 |
+| Filtered out / invalid / duplicate rows | 5,713,466 / 2,548 / 10,402 |
+| New works added to the 191,995 API records | 6,616,159 |
+| Unique work IDs | 6,808,154 |
+| With a DOI | 5,299,909 (77.85%) |
+| Marked open access | 3,091,389 (45.41%) |
+| Published 2024–2026 | 1,162,852 |
+| References recorded / resolved inside Atlas | 132,297,360 / 16,840,305 |
+| Works without an incoming or outgoing local citation | 3,458,767 (50.80%) |
+| Works with zero recorded citations | 2,801,187 (41.14%) |
+
+Coverage varies considerably. Medicine has 1,407,488 records, computer science
+404,982 and veterinary science 23,309. Of the local links, 95,723 point to
+a later publication year. Version dates and source metadata can disagree.
+The year check flags such links without reversing their direction.
+There are 22,497 records sharing a normalized title and year with another
+work. This signal alone cannot identify duplicates.
+
+The import took 22 min 27 s after downloads on a shared host. The audit
+took 8 min 20 s and peaked at about 1.73 GiB RSS. Its schema checks and
+hashes verify the export against the inputs. They cannot establish that
+the upstream publications are correct, peer reviewed or freely reusable.
+
+## Local passage corpus
+
+The [second-stage report](quality/rag-atlas.json) records the filtering
+decisions and the SHA-256 digest of each input file. Starting from the
+12,342,575 snapshot rows, 565,518 met the initial journal, language, access
+and license filters. Of those, 564,691 matched the catalog. Quality checks
+removed another 65,222 records. We removed 390 copies of shared abstracts,
+39 title-and-year duplicates and 27 near-duplicates.
+
+The result is **499,013 English abstracts** from 488,757 articles and 10,256
+reviews across 26 fields. They cover publication years from 1898 to 2026,
+with a median of 209 words per abstract. This is a subset of Atlas, so do
+not add these counts to the publication count. Medicine contributes 127,858
+abstracts, compared with 1,134 in chemical engineering.
+
+An independent pass recomputed the output digest, checked all field totals,
+confirmed unique work IDs and unique exact texts, and found all 26 targets
+of the earlier [German question set](rag-vectors.md#carry-the-same-questions-to-a-larger-corpus).
+Target presence alone says nothing about ranking.
+
+These are reconstructed abstracts, not full articles. The upstream
+`cc-by` label is a selection filter. The [license spot check](rag-corpus.md)
+on the smaller collection found conflicting information. Keep the text,
+its indexes and its embeddings private. Only aggregate counts and hashes
+are committed here.
+
 ## Steps
 
 Build `works.jsonl` as described in the [dataset guide](dataset.md#build-resume-and-refresh). Then run from
@@ -31,7 +89,7 @@ Build `works.jsonl` as described in the [dataset guide](dataset.md#build-resume-
 
 ```bash
 python scripts/build_atlas.py catalog --download
-python scripts/audit_corpus.py data/atlas.jsonl
+python scripts/audit_corpus.py data/atlas.jsonl --min-works 6808154 --min-local-links 16840305
 python scripts/build_atlas.py abstracts
 ```
 
@@ -52,6 +110,14 @@ changes and removes duplicates across all files.
 
 The abstract step reads one Parquet file at a time and keeps candidate text in a temporary directory
 under the cache. Results replace earlier files only after all checksums and checks succeed.
+
+For local semantic passage retrieval, install the same model as for the
+title index below. Use a private cache and run from `backend/`.
+
+```bash
+export RAG_INDEX_DIR="$HOME/.cache/abundance/rag-index"
+python -m abundance_research.adapters.passage_vectors data/rag/atlas.jsonl --workers 4
+```
 
 ## Search the larger export
 
