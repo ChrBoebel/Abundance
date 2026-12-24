@@ -1,15 +1,17 @@
-"""Code-enforced limits for research scope and evidence admission."""
+"""Code-enforced limits for search scope, reading and verification."""
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.domain import (
-    EvidenceRecord,
+    Claim,
     EvidenceRelation,
+    Origin,
+    ResearchFacet,
     ResearchMode,
     ResearchPlan,
     ResearchUnit,
@@ -26,117 +28,151 @@ _TRACKING_PARAMETERS = {
 
 @dataclass(frozen=True, slots=True)
 class ResearchLimits:
-    """Resource limits selected by the user-facing research mode."""
+    """Resource limits of one run, selected by the user-facing mode.
 
-    max_units: int
+    The counts are hard. Elapsed time and measured cost only stop optional work,
+    because a run that already paid for evidence should still verify and publish.
+    """
+
+    max_facets: int
+    max_gaps: int
     max_results_per_unit: int
-    max_concurrency: int
-    max_total_evidence: int
+    max_opened: int
+    max_title_searches: int
+    max_works: int
+    max_claims: int
+    max_pairs: int
+    max_cost_usd: float
+    max_seconds: float
+    # Separate gates keep a slow provider from blocking the local tracks.
+    local_concurrency: int = 2
+    web_concurrency: int = 4
+    model_concurrency: int = 6
+
+    @property
+    def max_web_searches(self) -> int:
+        """Return the number of web queries in both rounds."""
+        return self.max_facets + self.max_gaps
+
+    @property
+    def first_round_works(self) -> int:
+        """Keep a quarter of the reading budget for the follow-up round."""
+        return self.max_works - self.max_works // 4
+
+    @property
+    def first_pass_pairs(self) -> int:
+        """Keep a quarter of the verification budget for repaired claims."""
+        return self.max_pairs - self.max_pairs // 4
 
 
 _MODE_LIMITS = {
-    ResearchMode.QUICK: ResearchLimits(3, 3, 1, 9),
-    ResearchMode.BALANCED: ResearchLimits(6, 5, 3, 30),
-    ResearchMode.THOROUGH: ResearchLimits(10, 8, 5, 60),
+    ResearchMode.QUICK: ResearchLimits(3, 2, 4, 4, 2, 8, 5, 8, 0.05, 150),
+    ResearchMode.BALANCED: ResearchLimits(4, 4, 5, 8, 4, 14, 8, 16, 0.15, 240),
+    ResearchMode.THOROUGH: ResearchLimits(6, 6, 6, 14, 6, 24, 12, 26, 0.40, 420),
 }
 
 
+def _query(value: str) -> str:
+    return " ".join(value.split())[:500].rstrip()
+
+
 class ResearchCapabilityPolicy:
-    """Authorize research units and normalize untrusted source results."""
+    """Authorize search queries and admit untrusted source results."""
 
     def __init__(self, mode: ResearchMode) -> None:
         """Select immutable limits for one user-facing research mode."""
         self.mode = mode
         self.limits = _MODE_LIMITS[mode]
 
-    def authorize_plan(self, plan: ResearchPlan) -> list[ResearchUnit]:
-        """Convert a plan into a bounded, deduplicated set of read-only units."""
-        units: list[ResearchUnit] = []
-        seen: set[str] = set()
-
-        candidates = [
-            *(
-                (question, "Test the central research objective", EvidenceRelation.CONTEXT)
-                for question in plan.research_questions
-            ),
-            *(
-                (question, "Look for evidence that could overturn the working answer", EvidenceRelation.CHALLENGES)
-                for question in plan.falsification_questions
-            ),
-        ]
-
-        for index, (question, purpose, relation) in enumerate(candidates):
-            normalized = " ".join(question.split())[:500].rstrip()
-            identity = normalized.casefold()
-            if len(normalized) < 3 or identity in seen:
-                continue
-            seen.add(identity)
-            units.append(
-                ResearchUnit(
-                    question=normalized,
-                    purpose=purpose,
-                    relation=relation,
-                    priority=max(0, 100 - index),
-                )
+    def authorize_facets(self, plan: ResearchPlan) -> list[ResearchFacet]:
+        """Select bounded, distinct facets and always keep one counter-search."""
+        proposed = plan.facets or [
+            ResearchFacet(question=question[:500], relation=relation)
+            for questions, relation in (
+                (plan.research_questions, EvidenceRelation.CONTEXT),
+                (plan.falsification_questions, EvidenceRelation.CHALLENGES),
             )
-
-        if not units:
+            for question in questions
+            if len(_query(question)) >= 3
+        ]
+        facets = self._distinct(proposed, set())
+        if not facets:
             raise ResearchFailure(
                 FailureCode.INVALID_INPUT,
                 "Der Rechercheplan enthält keine ausführbare Evidenzfrage.",
             )
         # Keep plan order unless filling the budget would omit all counter-searches.
-        selected = units[: self.limits.max_units]
-        if all(unit.relation is not EvidenceRelation.CHALLENGES for unit in selected):
+        selected = facets[: self.limits.max_facets]
+        if all(facet.relation is not EvidenceRelation.CHALLENGES for facet in selected):
             challenge = next(
-                (unit for unit in units if unit.relation is EvidenceRelation.CHALLENGES),
+                (facet for facet in facets if facet.relation is EvidenceRelation.CHALLENGES),
                 None,
             )
             if challenge is not None:
                 selected[-1] = challenge
         return selected
 
-    def admit_evidence(self, records: list[EvidenceRecord]) -> list[EvidenceRecord]:
-        """Reject invalid records, normalize URLs, and deduplicate source material."""
-        admitted: list[EvidenceRecord] = []
-        seen_urls: set[str] = set()
-        seen_ids: set[str] = set()
-        unit_counts: dict[str, int] = defaultdict(int)
-        for record in records:
-            # Multiple adapters can answer the same unit. Charge its shared
-            # budget only for records that survive admission and deduplication.
-            unit_id = record.research_unit_id
-            if unit_id is not None and unit_counts[unit_id] >= self.limits.max_results_per_unit:
-                continue
-            if not record.id.strip() or record.id in seen_ids:
-                continue
-            normalized_url = self.normalize_source_url(record.url)
-            if not normalized_url or normalized_url in seen_urls:
-                continue
-            if not record.excerpt.strip() or not record.title.strip():
-                continue
-            seen_urls.add(normalized_url)
-            seen_ids.add(record.id)
-            if unit_id is not None:
-                unit_counts[unit_id] += 1
-            admitted.append(record.model_copy(update={"url": normalized_url}))
+    def authorize_gaps(
+        self, gaps: Sequence[ResearchFacet], searched: Sequence[ResearchFacet]
+    ) -> list[ResearchFacet]:
+        """Admit follow-up questions that were not searched before."""
+        seen = {facet.question.casefold() for facet in searched}
+        return self._distinct(gaps, seen)[: self.limits.max_gaps]
 
-        limit = self.limits.max_total_evidence
-        if len(admitted) <= limit:
-            return admitted
+    @staticmethod
+    def _distinct(facets: Sequence[ResearchFacet], seen: set[str]) -> list[ResearchFacet]:
+        distinct = []
+        for facet in facets:
+            question = _query(facet.question)
+            if len(question) < 3 or question.casefold() in seen:
+                continue
+            seen.add(question.casefold())
+            distinct.append(facet.model_copy(update={"question": question}))
+        return distinct
 
-        # A full thorough run can produce 80 distinct hits for 60 places.
-        # Take each unit's first valid hit before any second hit, and so on.
-        # Ties follow dispatch order, independent of concurrent search latency.
-        by_unit: dict[str | None, list[EvidenceRecord]] = defaultdict(list)
-        for record in admitted:
-            by_unit[record.research_unit_id].append(record)
+    def plan_units(
+        self, facets: Sequence[ResearchFacet], origins: Sequence[Origin], *, round: int
+    ) -> list[ResearchUnit]:
+        """Give every search track its own query for every facet."""
+        units = []
+        for index, facet in enumerate(facets):
+            for origin in origins:
+                query = _query(facet.queries.get(origin, ""))
+                units.append(
+                    ResearchUnit(
+                        question=query if len(query) >= 3 else facet.question,
+                        purpose=(
+                            "Look for evidence that could overturn the working answer"
+                            if facet.relation is EvidenceRelation.CHALLENGES
+                            else "Test the central research objective"
+                        ),
+                        relation=facet.relation,
+                        priority=max(0, 100 - index),
+                        origin=origin,
+                        facet_id=facet.id,
+                        round=round,
+                        intent=facet.question,
+                    )
+                )
+        return units
+
+    def bound_claims(self, claims: Sequence[Claim]) -> list[Claim]:
+        """Keep only as many citations as the first verification pass can check.
+
+        Every claim gets its first source before any claim gets a second one.
+        """
+        selected = list(claims[: self.limits.max_claims])
+        kept: list[list[str]] = [[] for _ in selected]
+        remaining = self.limits.first_pass_pairs
+        for rank in range(max((len(claim.evidence_ids) for claim in selected), default=0)):
+            for position, claim in enumerate(selected):
+                if remaining and rank < len(claim.evidence_ids):
+                    kept[position].append(claim.evidence_ids[rank])
+                    remaining -= 1
         return [
-            group[rank]
-            for rank in range(max(map(len, by_unit.values())))
-            for group in by_unit.values()
-            if rank < len(group)
-        ][:limit]
+            claim.model_copy(update={"evidence_ids": ids})
+            for claim, ids in zip(selected, kept, strict=True)
+        ]
 
     @staticmethod
     def normalize_source_url(url: str) -> str | None:

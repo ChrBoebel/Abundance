@@ -7,7 +7,21 @@ from collections.abc import Sequence
 from typing import Any
 
 from abundance_research.application.report_contract import enforce_report_contract
-from abundance_research.domain import Claim, Confidence, EvidenceRecord, ResearchReport
+from abundance_research.application.settlement import used_evidence_ids
+from abundance_research.domain import (
+    Claim,
+    ClaimVerdict,
+    Confidence,
+    EvidenceRecord,
+    ResearchReport,
+)
+
+_VERDICTS = {
+    ClaimVerdict.INSUFFICIENT: ("Beleg reicht nicht aus", "Insufficient evidence"),
+    ClaimVerdict.CONTRADICTS: ("Beleg widerspricht", "Contradicted by the source"),
+    ClaimVerdict.UNVERIFIABLE: ("Nicht prüfbar", "Cannot be verified"),
+    ClaimVerdict.NOT_CHECKED: ("Nicht geprüft", "Not checked"),
+}
 
 
 def _inline(value: str) -> str:
@@ -58,7 +72,7 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         "",
     ]
 
-    for claim in report.claims:
+    def section(claim: Claim) -> None:
         citation_text = _citations(claim.evidence_ids, source_numbers)
         lines.extend(
             [
@@ -75,6 +89,30 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         if claim.uncertainty_notes:
             lines.extend(["", "**Einschränkungen:**" if german else "**Uncertainty:**"])
             lines.extend(f"- {_inline(note)}" for note in claim.uncertainty_notes)
+        lines.append("")
+
+    unconfirmed = [
+        claim for claim in report.claims if claim.verdict not in {None, ClaimVerdict.SUPPORTS}
+    ]
+    for claim in report.claims:
+        if claim not in unconfirmed:
+            section(claim)
+    if unconfirmed:
+        lines.extend(
+            [
+                "## Nicht bestätigte Aussagen" if german else "## Unconfirmed claims",
+                "",
+                "Diese Aussagen tragen die Kurzfassung nicht."
+                if german
+                else "These claims do not support the assessment above.",
+                "",
+            ]
+        )
+        for claim in unconfirmed:
+            assert claim.verdict is not None
+            label = _VERDICTS[claim.verdict][0 if german else 1]
+            citation_text = _citations(claim.evidence_ids, source_numbers)
+            lines.append(f"- **{label}:** {_inline(claim.statement)} {citation_text}".rstrip())
         lines.append("")
 
     lines.extend(["## Offene Fragen" if german else "## Limitations and open questions", ""])
@@ -124,6 +162,7 @@ def _public_claim(claim: Claim) -> dict[str, Any]:
 
 def public_report_payload(report: ResearchReport) -> dict[str, Any]:
     """Project a report for clients without raw excerpts or provider metadata."""
+    used = set(used_evidence_ids(report.claims))
     return {
         "inquiry_id": report.inquiry_id,
         "title": report.title,
@@ -141,6 +180,12 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
                 "published_at": (
                     record.published_at.isoformat() if record.published_at else None
                 ),
+                **(
+                    {"origins": [origin.value for origin in record.origins]}
+                    if record.origins
+                    else {}
+                ),
+                "used": record.id in used,
                 # A location in the corpus, never the passage itself.
                 **(
                     {
@@ -156,6 +201,7 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
             for record in report.evidence
         ],
         "open_questions": [item.model_dump(mode="json") for item in report.open_questions],
+        "tracks": [track.model_dump(mode="json") for track in report.tracks],
         # This Markdown is rendered from the same public fields above. Keeping
         # it with the run lets history and capability shares reproduce the
         # exact report without retaining raw source excerpts.

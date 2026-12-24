@@ -728,6 +728,20 @@ class PassagesAgent:
             if isinstance(source, LocalCorpusEvidenceSource)
         ]
 
+    def vector_versions(self) -> list[str | None]:
+        """Open every corpus and name its active vectors, without a paid request.
+
+        None stands for a corpus that is unavailable or searches words only.
+        """
+        versions: list[str | None] = []
+        for position in range(len(self._sources)):
+            try:
+                versions.append(self._open(position).vector_version())
+            except Exception as exc:
+                logger.warning("Passage corpus %d failed: %s", position + 1, type(exc).__name__)
+                versions.append(None)
+        return versions
+
     def drain_usage(self, unit_id: str = "") -> ModelUsage:
         """Return and clear the embedding usage of one unit across all corpora."""
         usage = ModelUsage()

@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
+from abundance_research import bootstrap
 from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource
 from abundance_research.adapters.openrouter_embeddings import SPACE
 from abundance_research.adapters.passage_vectors import VERSION
@@ -19,6 +20,7 @@ from abundance_research.domain import (
     ResearchUnit,
 )
 from evals import live_comparison as runner
+from tests.joint_run import joint_result, unchecked_result
 
 
 def event(name, **data):
@@ -160,7 +162,9 @@ def run(monkeypatch, tmp_path, capsys):
     monkeypatch.setitem(
         sys.modules, "backend_server", SimpleNamespace(create_app=create_app)
     )
-    monkeypatch.setattr(runner, "TestClient", MagicMock())
+    test_client = MagicMock()
+    monkeypatch.setattr(runner, "TestClient", test_client)
+    monkeypatch.setattr(runner, "catalog_size", lambda _: 1000)
     monkeypatch.setattr(runner, "vectors_available", lambda _: True)
     monkeypatch.setattr(runner.logging, "disable", lambda _: None)
     monkeypatch.setattr(runner, "OUTPUT", tmp_path / "results")
@@ -175,8 +179,14 @@ def run(monkeypatch, tmp_path, capsys):
         monkeypatch.setattr("sys.argv", ["compare", "--live", *arguments])
         code = runner.main()
         settings = create_app.call_args.kwargs["settings"]
+        token = settings.internal_api_token.get_secret_value()
+        headers = test_client.call_args.kwargs["headers"]
+        assert headers == {"Authorization": f"Bearer {token}"}
+        written = [path.read_text() for path in runner.OUTPUT.iterdir()]
         files = sorted(path.name for path in runner.OUTPUT.iterdir())
-        return code, settings, files, capsys.readouterr().out
+        out = capsys.readouterr().out
+        assert not any(token in text for text in (out, *written))
+        return code, settings, files, out
 
     return start
 
@@ -189,13 +199,13 @@ def with_vectors(result, version):
 def test_web_defaults_keep_settings_file_names_and_output(run):
     code, settings, files, out = run()
     assert code == 0
-    assert settings == runner.AbundanceSettings(deployment_environment="test")
+    assert (settings.retrieval_mode, settings.claim_verification_mode) == ("web", "off")
     assert files == sorted(f"live-{name}.json" for name in (MODEL, "gemini-3.8-flash"))
-    assert "provenance" not in out and "retrieval_mode" not in out
+    assert "provenance" not in out and "scope" not in out
 
 
 @pytest.mark.parametrize("mode", ["local", "hybrid"])
-def test_local_modes_pin_the_sample_and_disable_retries(run, local_result, mode):
+def test_local_modes_ignore_the_environment_and_disable_retries(run, local_result, mode):
     code, settings, files, out = run(
         "--retrieval-mode",
         mode,
@@ -205,10 +215,16 @@ def test_local_modes_pin_the_sample_and_disable_retries(run, local_result, mode)
         MODEL,
         result=local_result,
     )
-    assert code == 0
+    assert code == (mode == "hybrid")  # This old report has no search tracks.
     assert (settings.retrieval_mode, settings.rag_embeddings) == (mode, "openrouter")
-    assert settings.rag_corpus == runner.SAMPLE
-    assert settings.provider_max_retries == settings.verification_schema_retries == 0
+    assert settings.rag_corpus is None
+    assert settings.provider_max_retries == 0
+    assert json.loads(out.splitlines()[-1])["setup"] == {
+        "retrieval_mode": mode,
+        "claim_verification_mode": "off",
+        "embeddings": "openrouter",
+        "scope": {"catalog": 1000, "notes": 16, "abstracts": 0},
+    }
     assert files == [f"live-{mode}-openrouter-coding-assistants-{MODEL}.json"]
     assert json.loads(out.splitlines()[-1])["provenance"] == {
         "with_passage": 1,
@@ -217,6 +233,7 @@ def test_local_modes_pin_the_sample_and_disable_retries(run, local_result, mode)
         "without_passage_cited": 0,
         "linked": 1,
         "vectors": "lexical-only",
+        "corpus_vectors": None,
     }
     assert "Private" not in out and "http" not in out and "note-" not in out
 
@@ -226,6 +243,8 @@ def test_local_modes_pin_the_sample_and_disable_retries(run, local_result, mode)
     [
         ["--embeddings", "local"],
         ["--require-vectors"],
+        ["--corpus", __file__],
+        ["--retrieval-mode", "hybrid", "--models", MODEL, "--corpus", "missing.jsonl"],
         ["--retrieval-mode", "local"],
         ["--retrieval-mode", "hybrid", "--models", MODEL, "gemini-3.8-flash"],
     ],
@@ -272,21 +291,14 @@ def test_required_vectors_reject_fallbacks(
     run, local_result, embeddings, version, code
 ):
     result = with_vectors(local_result, version)
-    arguments = (
-        "--retrieval-mode",
-        "hybrid",
-        "--embeddings",
-        embeddings,
-        "--models",
-        MODEL,
-    )
+    arguments = ("--retrieval-mode", "local", "--embeddings", embeddings, "--models", MODEL)
     assert run(*arguments, "--require-vectors", result=result)[0] == code
 
 
 def test_required_vectors_need_a_cited_passage(run, local_result):
     result = with_vectors(local_result, VERSION)
     result["report"]["claims"][0]["evidence_ids"] = ["web"]
-    arguments = ("--retrieval-mode", "hybrid", "--models", MODEL)
+    arguments = ("--retrieval-mode", "local", "--models", MODEL)
     assert run(*arguments, result=result)[0] == 0
     assert run(*arguments, "--require-vectors", result=result)[0] == 1
 
@@ -330,3 +342,174 @@ def test_wrong_passage_links_fail_the_run(run, local_result, field, value):
     )
     assert code == 1
     assert json.loads(out.splitlines()[-1])["provenance"]["linked"] == 0
+
+
+def joint_stream(result, **changes):
+    """Replay a joint result as the events that the server would send."""
+    lines = []
+    for number, row in enumerate(result["trace"]["searches"]):
+        shared = {"unit_id": f"unit-{number}", "origin": row["origin"], "round": row["round"]}
+        lines += [
+            event("evidence.search.started", **shared, query=row["query"], relation=row["relation"]),
+            event(
+                "evidence.search.completed",
+                **shared,
+                hit_count=row["hits"],
+                lead_count=row["leads"],
+            ),
+        ]
+    completed = {key: result[key] for key in ("report", "evaluation", "claim_checks")} | changes
+    return [
+        *lines,
+        event("evidence.opening.completed", round=1, lead_count=4, opened_count=1),
+        event("review.completed", round=1, gap_count=1, follow_up_count=0),
+        event("report.completed", **completed),
+        event("run.metrics", metrics=result["metrics"]),
+        event("run.completed"),
+    ]
+
+
+def test_joint_stream_keeps_the_evidence_trail_without_internal_ids():
+    expected = joint_result()
+    expected["claim_checks"][0]["quote"] = "PRIVATE QUOTE"
+    result = runner.score_stream(joint_stream(expected), runner.HYBRID_WORK)
+    assert result["trace"] == expected["trace"]
+    assert "unit-" not in json.dumps(result) and "PRIVATE QUOTE" not in json.dumps(result)
+    assert "private_quotes_exposed" not in result["failed_checks"]
+
+
+def test_unanswered_search_counts_as_failed():
+    lines = joint_stream(joint_result())
+    del lines[1]
+    trace = runner.score_stream(lines, runner.HYBRID_WORK)["trace"]
+    assert [row["failed"] for row in trace["searches"]] == [True, False, False]
+
+
+def test_private_quotes_from_a_faulty_server_fail_and_are_not_stored():
+    source = joint_result()
+    source["report"]["claims"][0]["quotes"] = {"e": "PRIVATE QUOTE"}
+    source["report"]["claims"][2]["counter_evidence"][0]["quotes"] = {"e": "PRIVATE QUOTE"}
+    result = runner.score_stream(joint_stream(source), runner.HYBRID_WORK)
+    assert "private_quotes_exposed" in result["failed_checks"]
+    assert "PRIVATE QUOTE" not in json.dumps(result)
+
+
+def _uncheck(result):
+    result["evaluation"]["claim_verification"]["verified_pair_count"] = 3
+
+
+def _repeat_work(result):
+    first, second = result["report"]["evidence"][:2]
+    second["url"] = first["url"].replace("abs", "pdf")
+
+
+def _leave_unused(result):
+    for item in result["report"]["evidence"][:2]:
+        item["used"] = False
+
+
+@pytest.mark.parametrize(
+    "change, expected",
+    [
+        (lambda _: None, []),
+        (_uncheck, ["too_few_checked_pairs"]),
+        (_repeat_work, ["too_few_supporting_works", "duplicate_work"]),
+        (_leave_unused, ["too_few_used_works"]),
+        (
+            lambda item: item["claim_checks"][0].update(has_exact_quote=False),
+            ["unbound_confirmed_claim", "too_few_supporting_works"],
+        ),
+        (
+            lambda item: item["report"]["claims"][0].update(verdict="insufficient"),
+            ["too_few_confirmed_claims", "too_few_supporting_works"],
+        ),
+        (
+            lambda item: item.pop("claim_checks"),
+            ["missing_claim_checks", "unbound_confirmed_claim", "too_few_supporting_works"],
+        ),
+    ],
+)
+def test_joint_acceptance_criteria(change, expected):
+    result = joint_result()
+    change(result)
+    assert runner.acceptance_failures(result) == expected
+
+
+def test_run_without_verification_must_mark_every_claim():
+    result = unchecked_result()
+    assert runner.acceptance_failures(result) == []
+    result["report"]["claims"][1]["verdict"] = "supports"
+    assert runner.acceptance_failures(result) == ["unchecked_claim_not_marked"]
+
+
+def test_joint_run_needs_every_track_and_an_opened_original():
+    result = joint_result()
+    assert runner.track_failures(result, strict=True) == []
+    result["report"]["tracks"][0]["status"] = "unavailable"
+    result["trace"]["rounds"][0]["opened"] = 0
+    assert runner.track_failures(result, strict=False) == ["no_opened_original"]
+    assert runner.track_failures(result, strict=True) == [
+        "no_opened_original", "unavailable_track",
+    ]  # fmt: skip
+    assert "missing_track" in runner.track_failures({"report": {}}, strict=False)
+
+
+@pytest.fixture
+def corpus(tmp_path):
+    path = tmp_path / "abstracts.jsonl"
+    row = json.loads(runner.SAMPLE.read_text("utf-8").splitlines()[0])
+    rows = [
+        {**row, "id": "a", "license": "cc-by"},
+        {**row, "id": "b", "license": "unknown"},
+        {**row, "id": "c", "license": "cc-by", "text": row["title"]},
+    ]
+    path.write_text("\n".join(map(json.dumps, rows)))
+    return path
+
+
+def test_real_corpus_run_checks_both_encoders_and_records_the_sizes(run, corpus):
+    arguments = (
+        *("--retrieval-mode", "hybrid", "--embeddings", "openrouter", "--models", MODEL),
+        *("--case", "hybrid-work", "--corpus", str(corpus), "--require-vectors"),
+        "--verify-claims",
+    )
+    code, settings, files, out = run(*arguments, result=joint_result())
+    assert (code, settings.rag_corpus) == (0, corpus)
+    assert settings.claim_verification_mode == "on"
+    summary = json.loads(out.splitlines()[-1])
+    assert summary["setup"]["scope"] == {"catalog": 1000, "abstracts": 2, "notes": 16}
+    assert summary["web_usage"]["credits"] == 2.5
+    assert str(corpus) not in out
+
+    # A second paid run keeps the first result.
+    result = joint_result()
+    result["metrics"]["manifest"]["artifacts"].pop()
+    code, _, files, _ = run(*arguments, result=result)
+    assert code == 1
+    assert len(files) == 2
+
+
+def test_missing_catalog_stops_before_a_paid_call(run, monkeypatch):
+    monkeypatch.setattr(runner, "catalog_size", lambda _: 0)
+    arguments = ("--retrieval-mode", "hybrid", "--models", MODEL)
+    with pytest.raises(SystemExit):
+        run(*arguments, "--require-vectors", result=joint_result())
+    assert not list(runner.OUTPUT.iterdir())
+
+
+def test_available_vectors_must_match_every_corpus(monkeypatch, corpus):
+    versions = [REMOTE, VERSION]
+    agent = SimpleNamespace(vector_versions=lambda: versions)
+    monkeypatch.setattr(bootstrap, "build_passages", lambda *_: agent)
+    settings = runner.AbundanceSettings(rag_corpus=corpus, rag_embeddings="openrouter")
+    assert runner.vectors_available(settings)
+    versions[1] = None
+    assert not runner.vectors_available(settings)
+
+
+@pytest.mark.parametrize("status, size", [(200, 7), (503, 0)])
+def test_catalog_size_comes_from_the_running_server(status, size):
+    client = Mock()
+    client.get.return_value.status_code = status
+    client.get.return_value.json.return_value = {"size": 7}
+    assert runner.catalog_size(client) == size

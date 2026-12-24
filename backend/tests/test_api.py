@@ -69,7 +69,7 @@ class ClaimChecksEngine(FakeEngine):
 def test_authenticated_claim_checks_match_stream_and_history_but_never_shares() -> None:
     token = SecretStr("synthetic-service-token-for-workspace-only")
     headers = {"Authorization": f"Bearer {token.get_secret_value()}"}
-    settings = AbundanceSettings(internal_api_token=token)
+    settings = AbundanceSettings(internal_api_token=token, claim_verification_mode="on")
     repository = InMemoryResearchRunRepository()
     client = TestClient(create_app(ClaimChecksEngine, settings=settings, repository=repository))
     payload = {"inquiry": "Which citation was checked?", "include_claim_checks": True}

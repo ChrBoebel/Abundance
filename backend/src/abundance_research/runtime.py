@@ -18,6 +18,7 @@ from abundance_research.persistence import (
     PostgresResearchRunRepository,
     ResearchRunRepository,
 )
+from abundance_research.scholar import ScholarCatalog
 from abundance_research.settings import AbundanceSettings
 
 
@@ -35,11 +36,14 @@ async def open_runtime(
     settings: AbundanceSettings,
     *,
     environment: Mapping[str, str] | None = None,
+    catalog: ScholarCatalog | None = None,
 ) -> AsyncIterator[RuntimeResources]:
     """Open optional PostgreSQL persistence and compile the graph once."""
     if settings.database_url is None:
         yield RuntimeResources(
-            engine=build_research_engine(settings=settings, environment=environment),
+            engine=build_research_engine(
+                settings=settings, environment=environment, catalog=catalog
+            ),
             repository=InMemoryResearchRunRepository(),
         )
         return
@@ -68,6 +72,7 @@ async def open_runtime(
                 settings=settings,
                 environment=environment,
                 checkpointer=checkpointer,
+                catalog=catalog,
             ),
             repository=repository,
             pool=pool,

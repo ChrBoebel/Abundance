@@ -11,21 +11,15 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+from research_fakes import FakeModel, FakeVerifier, collect, published
 
 from abundance_research import bootstrap
 from abundance_research.adapters import LocalCorpusEvidenceSource, openrouter_embeddings
 from abundance_research.adapters import passage_vectors as pv
+from abundance_research.adapters.local_corpus import PassagesAgent
 from abundance_research.adapters.openrouter_embeddings import SPACE, OpenRouterEncoder
-from abundance_research.application.contracts import ResearchCommand
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.application.errors import ResearchFailure
-from abundance_research.domain import (
-    Claim,
-    Inquiry,
-    ResearchMode,
-    ResearchPlan,
-    ResearchReport,
-)
 from abundance_research.settings import AbundanceSettings
 
 KEY = "sk-test-secret"
@@ -286,36 +280,25 @@ def test_failures_are_never_retried_and_fall_back_to_lexical_search(
 
 @pytest.mark.asyncio
 async def test_run_metrics_include_and_separate_the_embedding_cost(notes, service, monkeypatch):
-    class Model:
-        async def create_plan(self, inquiry, *, model):
-            return ResearchPlan(
-                inquiry_id=inquiry.id,
-                objective="x",
-                research_questions=["Schlaf Gedächtnis", "Koralle Hitze"],
-                falsification_questions=["Koralle bleicht"],
-            )
-
-        async def synthesize(self, inquiry, plan, evidence, *, model):
-            claim = Claim(statement=evidence[0].excerpt, evidence_ids=[evidence[0].id])
-            return ResearchReport(inquiry_id=inquiry.id, title="t", summary="s", claims=[claim])
+    facets = ["Schlaf Gedächtnis", "Koralle Hitze"]
 
     async def usage(source):
-        engine = AbundanceResearchEngine(Model(), [source], Model())
-        inquiry = Inquiry(question="Was bewirkt Schlaf?", mode=ResearchMode.BALANCED)
-        command = ResearchCommand("run-1", inquiry, "mercury", ResearchMode.BALANCED)
-        events = [event async for event in engine.stream(command)]
-        assert events[-1].type == "run.completed"
-        metrics = next(event for event in events if event.type == "run.metrics").data["metrics"]
+        engine = AbundanceResearchEngine(
+            FakeModel(facets=facets), [PassagesAgent([source])], verifier=FakeVerifier()
+        )
+        events = await collect(engine)
+        published(events)
+        metrics = events[-2].data["metrics"]
         return metrics["usage"], metrics["embedding_usage"]
 
     build(notes, service, monkeypatch)
     service.requests.clear()
     total, embeddings = await usage(LocalCorpusEvidenceSource(notes, embeddings=encoder(service)))
-    # Three planned queries and the original question, which two units share.
-    assert len(service.requests) == 4 and len(set(service.inputs)) == 4
+    # Each of three facets has one planned query and its own wording.
+    assert len(service.requests) == len(set(service.inputs)) == 6
     assert total == embeddings
-    assert embeddings["model_calls"] == 4
-    assert embeddings["cost_usd"] == pytest.approx(4e-7)
+    assert embeddings["model_calls"] == 6
+    assert embeddings["cost_usd"] == pytest.approx(6e-7)
 
     _, embeddings = await usage(LocalCorpusEvidenceSource(notes))
     assert embeddings["model_calls"] == 0 and embeddings["cost_usd"] is None
@@ -408,9 +391,14 @@ def test_build_command_starts_without_warnings(notes, cache):
 def test_online_embeddings_require_an_explicit_setting(notes, monkeypatch):
     def source(**values):
         environment = {"ABUNDANCE_RETRIEVAL_MODE": "local", "ABUNDANCE_RAG_CORPUS": str(notes), **values}
-        return bootstrap.build_evidence_sources(
+        agent = bootstrap.build_passages(
             AbundanceSettings.from_environment(environment), environment
-        )[0]
+        )
+        # The bundled notes come first, then the configured corpus.
+        [(_, sample), *_] = agent._opened()
+        assert len(agent._sources) == 2
+        assert agent._open(1)._embeddings is None
+        return sample
 
     assert source(OPENROUTER_API_KEY=KEY)._embeddings is None
     chosen = source(OPENROUTER_API_KEY=KEY, ABUNDANCE_RAG_EMBEDDINGS="openrouter")._embeddings

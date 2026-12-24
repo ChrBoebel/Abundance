@@ -4,12 +4,6 @@ from pydantic import ValidationError
 from abundance_research.settings import AbundanceSettings
 
 
-def test_verification_budget_reserves_more_output_for_the_same_two_pairs():
-    settings = AbundanceSettings.from_environment({})
-    assert settings.verification_batch_size == 2
-    assert settings.verification_model_max_tokens == 2400
-
-
 def test_settings_load_only_prefixed_environment_values() -> None:
     settings = AbundanceSettings.from_environment(
         {
@@ -23,44 +17,31 @@ def test_settings_load_only_prefixed_environment_values() -> None:
     assert settings.cors_origins == ["https://app.example.org", "http://localhost:4290"]
 
 
-def test_settings_bound_shadow_assessment_cost_and_context() -> None:
+def test_every_run_uses_all_tracks_and_confirms_nothing_until_verification_is_approved() -> None:
+    settings = AbundanceSettings.from_environment({})
+    assert settings.retrieval_mode == "hybrid"
+    assert settings.claim_verification_mode == "off"
+    # The former mode measured verdicts without trusting them.
+    for value, expected in (("shadow", "off"), ("off", "off"), ("on", "on")):
+        environment = {"ABUNDANCE_CLAIM_VERIFICATION_MODE": value}
+        assert AbundanceSettings.from_environment(environment).claim_verification_mode == expected
+
+
+def test_settings_bound_reading_and_verification() -> None:
     settings = AbundanceSettings.from_environment(
         {
-            "ABUNDANCE_EVIDENCE_ASSESSMENT_MODE": "off",
-            "ABUNDANCE_ASSESSMENT_BATCH_SIZE": "6",
-            "ABUNDANCE_ASSESSMENT_MAX_EVIDENCE": "18",
-            "ABUNDANCE_ASSESSMENT_EXCERPT_CHARS": "1800",
-        }
-    )
-
-    assert settings.evidence_assessment_mode == "off"
-    assert settings.assessment_batch_size == 6
-    assert settings.assessment_max_evidence == 18
-    assert settings.assessment_excerpt_chars == 1800
-
-
-def test_settings_bound_shadow_claim_verification_cost_and_context() -> None:
-    settings = AbundanceSettings.from_environment(
-        {
-            "ABUNDANCE_CLAIM_VERIFICATION_MODE": "off",
-            "ABUNDANCE_VERIFICATION_MODEL_ALIAS": "deepseek-v4-flash",
-            "ABUNDANCE_VERIFICATION_MODEL_MAX_TOKENS": "4500",
-            "ABUNDANCE_VERIFICATION_BATCH_SIZE": "6",
-            "ABUNDANCE_VERIFICATION_MAX_PAIRS": "30",
-            "ABUNDANCE_VERIFICATION_EXCERPT_CHARS": "1900",
+            "ABUNDANCE_READING_MODEL_MAX_TOKENS": "3500",
             "ABUNDANCE_VERIFICATION_TIMEOUT_SECONDS": "35",
+            # Removed limits in an existing file must not stop the server.
+            "ABUNDANCE_ASSESSMENT_BATCH_SIZE": "6",
+            "ABUNDANCE_EVIDENCE_ASSESSMENT_MODE": "shadow",
             "ABUNDANCE_VERIFICATION_SCHEMA_RETRIES": "2",
         }
     )
-
-    assert settings.claim_verification_mode == "off"
-    assert settings.verification_model_alias == "deepseek-v4-flash"
-    assert settings.verification_model_max_tokens == 4500
-    assert settings.verification_batch_size == 6
-    assert settings.verification_max_pairs == 30
-    assert settings.verification_excerpt_chars == 1900
+    assert settings.reading_model_max_tokens == 3500
     assert settings.verification_timeout_seconds == 35
-    assert settings.verification_schema_retries == 2
+    with pytest.raises(ValidationError):
+        AbundanceSettings(verification_model_alias="unreviewed")
 
 
 def test_settings_reject_wildcard_cors_origin() -> None:

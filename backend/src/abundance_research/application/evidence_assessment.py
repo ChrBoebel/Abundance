@@ -32,7 +32,7 @@ def unavailable_assessment_summary(
     status: AssessmentStatus,
     failure_code: str | None = None,
 ) -> EvidenceAssessmentSummary:
-    """Create a validated summary when shadow assessment cannot execute."""
+    """Create a validated summary when no source was assessed."""
     return EvidenceAssessmentSummary(
         status=status,
         evidence_count=evidence_count,
@@ -44,7 +44,7 @@ def summarize_evidence_assessments(
     evidence: Sequence[EvidenceRecord],
     assessments: Sequence[EvidenceAssessment],
 ) -> EvidenceAssessmentSummary:
-    """Aggregate shadow results without exposing evidence or model reasoning."""
+    """Aggregate assessments without exposing evidence or model reasoning."""
     _, summary = evaluate_evidence_assessments(evidence, assessments)
     return summary
 

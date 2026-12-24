@@ -54,25 +54,32 @@ sequenceDiagram
     participant F as FastAPI
     participant G as LangGraph
     participant L as LangChain model adapter
-    participant T as Tavily evidence adapter
+    participant A as Catalog and passage agents
+    participant T as Web agent (Tavily)
     participant P as PostgreSQL
 
     U->>N: POST inquiry
     N->>F: POST inquiry + internal bearer token
     F->>G: ResearchCommand
     G-->>U: inquiry.scoping / plan.created
-    par Bounded evidence units
-        G->>T: read-only search
-        T-->>G: normalized EvidenceRecord[]
+    loop At most two rounds
+        par Every facet on every track
+            G->>A: local search
+            A-->>G: leads and released notes
+            G->>T: read-only search
+            T-->>G: public EvidenceRecord[]
+        end
+        G->>G: merge copies of a work
+        G->>T: open originals of leads
+        G->>L: read each work
+        L-->>G: findings by sentence number
+        G->>L: name missing evidence
     end
-    G->>G: URL admission and deduplication
-    G->>L: bounded shadow evidence assessment
-    G->>G: quote binding and assessment summary
-    G->>L: schema-constrained synthesis
-    L-->>G: structured ResearchReport draft
-    G->>G: citation binding, confidence limits and rendering
-    G->>L: bounded shadow claim verification
-    G->>G: exact claim, evidence ID, and quote binding
+    G->>L: compose claims from findings
+    G->>L: verify each claim and source (off until its gate passes)
+    G->>G: exact claim, evidence ID and quote binding
+    G->>L: summarize confirmed claims
+    G->>G: report contract and rendering
     G->>G: deterministic evaluation and coverage metrics
     G->>P: checkpoint + public report + metrics
     G-->>U: report.completed / run.completed
@@ -91,12 +98,14 @@ has no imports from LangGraph, LangChain, FastAPI, or provider SDKs.
 The application layer owns the following contracts.
 
 - `PlanningModel` creates a falsifiable plan;
-- `EvidenceSource` performs one bounded read-only search;
-- `SynthesisModel` produces structured claims referencing evidence IDs;
-- `EvidenceAssessmentModel` classifies admitted evidence without changing the
-  admitted set or its retrieval relation;
+- `RetrievalAgent` performs one bounded read-only search on one track;
+- `LeadOpener` turns bibliographic leads into public text;
+- `ReadingModel` extracts findings from one work and classifies the source;
+- `GapModel` names missing evidence for one follow-up round;
+- `CompositionModel` writes and repairs claims that cite findings;
 - `ClaimVerificationModel` classifies whether bound evidence supports,
-  contradicts, or fails to establish synthesized claims;
+  contradicts, or fails to establish a claim;
+- `ReportModel` writes the title and summary from confirmed claims;
 - `ResearchCommand` is the serializable input to a run.
 
 `application/graph.py` compiles these ports into the following graph:
@@ -105,21 +114,23 @@ The application layer owns the following contracts.
 flowchart LR
     START --> Scope[scope_inquiry]
     Scope --> Plan[create_plan]
-    Plan -->|Send per unit| Collect[collect_evidence]
-    Collect --> Review[review_evidence]
-    Review --> Assess[assess_evidence]
-    Assess --> Synthesize[synthesize_report]
-    Synthesize --> Verify[verify_claims]
-    Verify --> Publish[publish_report]
+    Plan -->|Send per facet and track| Search[search_track]
+    Search --> Select[select_works]
+    Select -->|Send per work| Read[read_work]
+    Read --> Gaps[find_gaps]
+    Gaps -->|Once, for named gaps| Search
+    Gaps --> Compose[compose_claims]
+    Compose --> Verify[verify_claims]
+    Verify --> Write[write_report]
+    Write --> Publish[publish_report]
     Publish --> END
 ```
 
-`verify_claims` is a non-blocking shadow stage. It cannot add evidence, alter
-citations, or rewrite the report. The node binds model output back to exact
-claim IDs, admitted evidence IDs, and verbatim excerpts before it emits a
-summary. The synthesis node applies the report contract and renders Markdown
-before verification. The publication node evaluates the result and emits the
-unchanged report together with the quality summaries.
+`verify_claims` decides which claims count as confirmed. It cannot add evidence or
+citations. The node binds model output back to exact claim IDs, admitted evidence
+IDs, and verbatim excerpts. While verification is switched off, all claims are
+published as not checked. `write_report` applies the report contract and renders
+Markdown. The publication node evaluates the result and removes private quotes.
 
 The graph state uses dictionaries, lists, strings, numbers, and JSON-rendered
 Pydantic data so a checkpointer can serialize every superstep. Runtime-only
@@ -130,23 +141,25 @@ or cancellation.
 
 The LangChain adapter uses the official `ChatOpenRouter` integration and
 Pydantic structured output. It never binds tools. Model aliases are reviewed in
-`ModelCatalog`; arbitrary provider IDs are rejected at the HTTP boundary.
+`ModelCatalog`; arbitrary provider IDs are rejected at the HTTP boundary. The
+[shared client](../backend/src/abundance_research/adapters/openrouter_client.py)
+counts its own retries and sends at most `provider_max_retries` + 1 requests per call.
 
 Claim verification uses a dedicated reviewed alias pinned to
-`deepseek/deepseek-v4-flash-0731`, independent of the synthesis model selected
-for a run. Provider routing requires structured-output support and prefers
-throughput. Low reasoning effort is requested only for this narrow classifier;
-reasoning tokens are excluded from its response. Timeouts, output tokens, and
-schema retries are bounded independently from synthesis.
+`deepseek/deepseek-v4-flash-0731`, independent of the model selected for a run.
+Reading always uses the research default, because it makes most of the calls.
+Provider routing requires structured-output support. The verifier handles one pair
+per call with its own timeout, output limit and at most two attempts.
 
 The research default, `deepseek-v4.1-flash-1214`, uses price-first routing
-among compatible endpoints. Planning and synthesis prompts have separate
-version identifiers in the run manifest. Retired preferences are migrated in
+among compatible endpoints. Every prompt has its own version identifier in the
+run manifest. Retired preferences are migrated in
 the browser. Historical entries keep their original names.
 
-The Tavily adapter performs one search per authorized research unit. It returns
-normalized evidence records and has no write capability. An optional
-[local passage index](rag.md) can replace it or share its evidence budget.
+The Tavily adapter performs one search per authorized research unit and opens leads.
+It returns normalized evidence records and has no write capability. The
+[local passage index](rag.md) and the catalog search beside it. Text without a
+release never leaves the process.
 
 ### Transport
 
@@ -166,11 +179,13 @@ Public event types are:
 - lifecycle: `run.accepted`, `run.metrics`, `run.completed`, `run.failed`;
 - inquiry and planning: `inquiry.scoping`, `plan.created`;
 - evidence: `evidence.collection.started`, `evidence.search.started`,
-  `evidence.search.failed`, `evidence.discovered`, `evidence.review.started`,
-  `evidence.assessment.started`, `evidence.assessment.completed`;
+  `evidence.search.completed`, `evidence.search.failed`,
+  `evidence.opening.completed`, `evidence.discovered`;
+- review: `evidence.review.started`, `evidence.assessment.completed`,
+  `review.completed`;
 - synthesis and verification: `synthesis.started`,
-  `claim.verification.started`, `claim.verification.completed`,
-  `report.completed`.
+  `claim.verification.started`, `claim.verification.completed`;
+- report: `report.writing.started`, `report.completed`.
 
 Internal node names, LangGraph update streams, provider response objects, raw
 evidence excerpts, and exception strings are deliberately excluded.

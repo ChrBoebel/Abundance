@@ -1,4 +1,4 @@
-"""Bind synthesis to admitted records before any optional shadow verification."""
+"""Bind the published report to admitted records and cap its confidence."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from abundance_research.application.measurements import measurement_cautions
 from abundance_research.application.works import publication_id, title_key
 from abundance_research.domain import (
     Claim,
+    ClaimVerdict,
     Confidence,
     CounterEvidence,
     EvidenceRecord,
@@ -136,7 +137,7 @@ def _bind_claim(
         )
         notes.extend(cautions)
         # A concrete measurement warning conflicts with an unqualified high
-        # rating. This is independent of the later shadow verifier.
+        # rating. This is independent of the semantic verifier.
         if cautions and confidence is Confidence.HIGH:
             confidence = Confidence.MEDIUM
 
@@ -165,20 +166,32 @@ def enforce_report_contract(
         for claim in report.claims
         if claim.statement.strip()
     ]
+    # Claims that failed verification stay visible but carry no conclusion.
+    confirmed = [claim for claim in claims if claim.verdict in {None, ClaimVerdict.SUPPORTS}]
     # A mixed report can remain useful, but high confidence requires all its
     # individual claims to qualify. An empty or entirely weak report stays low.
     confidence = report.confidence
-    if all(claim.confidence is Confidence.LOW for claim in claims):
+    if all(claim.confidence is Confidence.LOW for claim in confirmed):
         confidence = Confidence.LOW
     elif confidence is Confidence.HIGH and any(
-        c.confidence is not Confidence.HIGH for c in claims
+        c.confidence is not Confidence.HIGH for c in confirmed
     ):
         confidence = Confidence.MEDIUM
 
     summary = report.summary
-    if not any(_usable(records[ref]) for claim in claims for ref in claim.evidence_ids):
+    if not any(_usable(records[ref]) for claim in confirmed for ref in claim.evidence_ids):
+        unchecked = bool(claims) and all(
+            claim.verdict is ClaimVerdict.NOT_CHECKED for claim in claims
+        )
         summary = (
-            "Für die Kernaussagen fehlen belastbare Quellenbelege. Die Frage bleibt offen."
+            (
+                "Die Aussagen sind mit Quellen verknüpft, wurden aber nicht gegengeprüft. "
+                "Die Frage bleibt offen."
+                if german
+                else "The claims link to sources but were not verified. The question remains open."
+            )
+            if unchecked
+            else "Für die Kernaussagen fehlen belastbare Quellenbelege. Die Frage bleibt offen."
             if german
             else "The findings lack reliable supporting citations. The question remains open."
         )

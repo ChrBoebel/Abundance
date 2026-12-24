@@ -74,22 +74,6 @@ class PlanningModel(Protocol):
         """Return a plan tied to the supplied inquiry."""
 
 
-class EvidenceSource(Protocol):
-    """Read-only source of normalized evidence records."""
-
-    @property
-    def name(self) -> str:
-        """Return the stable source adapter name."""
-
-    async def search(
-        self,
-        unit: ResearchUnit,
-        *,
-        max_results: int,
-    ) -> Sequence[EvidenceRecord]:
-        """Collect evidence for one policy-approved research unit."""
-
-
 class RetrievalAgent(Protocol):
     """Read-only search agent for one track."""
 
@@ -108,8 +92,12 @@ class RetrievalAgent(Protocol):
 class LeadOpener(Protocol):
     """Fetch public originals for works that were found locally."""
 
-    async def open(self, leads: Sequence[Lead]) -> Mapping[str, EvidenceRecord]:
+    async def open(
+        self, leads: Sequence[Lead], *, max_fallbacks: int = 0
+    ) -> Mapping[str, EvidenceRecord]:
         """Return opened records by lead key.
+
+        `max_fallbacks` limits searches by title for links that did not open.
 
         Omit leads that could not be opened or whose title does not match. Raise
         ResearchFailure only if the whole call failed.
@@ -175,7 +163,7 @@ class ReportModel(Protocol):
         inquiry: Inquiry,
         confirmed: Sequence[Claim],
         unconfirmed: Sequence[Claim],
-        gaps: Sequence[str],
+        searched: Sequence[str],
         *,
         model: str,
     ) -> ReportText:
@@ -199,20 +187,6 @@ class EvidenceAssessmentModel(Protocol):
         model: str,
     ) -> Sequence[EvidenceAssessment]:
         """Return bound semantic assessments for known evidence IDs only."""
-
-
-class SynthesisModel(Protocol):
-    """Turn an allowed evidence set into a structured report."""
-
-    async def synthesize(
-        self,
-        inquiry: Inquiry,
-        plan: ResearchPlan,
-        evidence: Sequence[EvidenceRecord],
-        *,
-        model: str,
-    ) -> ResearchReport:
-        """Return a structured report; final Markdown is rendered in application code."""
 
 
 class ClaimVerificationModel(Protocol):

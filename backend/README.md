@@ -30,27 +30,24 @@ a time on port 8000. Only the full server supports live research and history.
 ## Research workflow responsibilities
 
 - validate research commands and reviewed model aliases;
-- execute the bounded LangGraph plan/evidence/assessment/review/synthesis topology;
+- execute the bounded [DeepSearch workflow](../docs/orchestration.md);
 - use LangChain's OpenRouter integration for structured model output;
-- retrieve evidence from Tavily, a [local passage index](../docs/rag.md) or both and enforce admission;
-- measure semantic evidence quality in a non-blocking shadow stage;
+- search the catalog, a [local passage index](../docs/rag.md) and the web in every run;
+- keep unreleased local text out of every request, event and report;
+- check claims against their sources once a verifier has passed its release gate;
 - stream stable Abundance events with cancellation and heartbeats;
 - expose liveness and configuration readiness separately.
 
 ## Environment
 
-Paid research requires an OpenRouter key. The default `web` retrieval and
-`hybrid` retrieval also require a Tavily key.
+Paid research requires an OpenRouter key and a Tavily key.
 
 - `OPENROUTER_API_KEY`
 - `TAVILY_API_KEY`
 
-Set `ABUNDANCE_RETRIEVAL_MODE=local` to search only the local corpus. The
+The default `ABUNDANCE_RETRIEVAL_MODE=hybrid` searches all tracks. Set `local` to
+run without Tavily. The
 [retrieval guide](../docs/rag.md) explains the modes and `ABUNDANCE_RAG_CORPUS`.
-Use [local passage vectors](../docs/rag-vectors.md) or explicitly opt in to
-[OpenRouter embeddings](../docs/embeddings.md). The optional
-[SQLite cache](../docs/rag-index.md) contains the passage texts and must
-stay in a private directory.
 
 Use the following settings for deployments.
 
@@ -93,9 +90,7 @@ docker compose up --build
 `GET /health` checks process liveness. `GET /ready` constructs provider
 adapters and returns `503` with a safe configuration error when credentials are
 missing. A successful response names the `retrieval_mode`. For local and hybrid
-retrieval it adds `corpus_kind` as `sample` or `configured`, and the configured
-`rag_embeddings` provider. The run manifest records the vector version
-actually used or `lexical-only`.
+retrieval it adds `corpus_kind` as `sample` or `configured`.
 
 `POST /api/v1/research-runs/stream` accepts:
 
@@ -111,7 +106,7 @@ The response is `text/event-stream`. Every JSON event has a monotonic SSE ID;
 heartbeat comments keep long model calls alive. A successful stream ends with
 `run.completed`. A controlled failure ends with `run.failed`.
 
-With internal authentication and `ABUNDANCE_CLAIM_VERIFICATION_MODE=shadow`,
+With internal authentication and `ABUNDANCE_CLAIM_VERIFICATION_MODE=on`,
 `report.completed.data` can include a private [claim check list](../docs/orchestration.md#inspect-individual-citations).
 Authenticated list and detail requests can restore it beside the report.
 Public share responses exclude it.
@@ -153,6 +148,8 @@ python -m abundance_research.assessment_eval_harness \
 ```
 
 ### Verifying individual claims
+
+See the [measured v5 results](../docs/verification.md) for the blocked release and its offline replay.
 
 The [v5 verifier](src/abundance_research/adapters/verification.py) checks one
 claim and one source per call. The model supplies sentence numbers. The

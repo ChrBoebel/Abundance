@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from research_fakes import FakeAgent, FakeOpener, published
 
 from abundance_research import bootstrap
 from abundance_research.adapters import (
@@ -14,18 +15,12 @@ from abundance_research.adapters import (
     OpenRouterResearchModel,
     passage_vectors,
 )
-from abundance_research.adapters.local_corpus import split_passages
-from abundance_research.adapters.models import (
-    ClaimDraft,
-    EvidenceAssessmentBatchDraft,
-    ModelCatalog,
-    PairVerdictBatchDraft,
-    PlanDraft,
-)
+from abundance_research.adapters.local_corpus import PassagesAgent, split_passages
+from abundance_research.adapters.openrouter_client import ModelCatalog, OpenRouterClient
+from abundance_research.adapters.verification import ClaimVerificationAgent
 from abundance_research.application.contracts import ResearchCommand
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.application.errors import ResearchFailure
-from abundance_research.application.policy import ResearchCapabilityPolicy
 from abundance_research.application.report_contract import enforce_report_contract
 from abundance_research.domain import (
     Claim,
@@ -271,142 +266,178 @@ def test_paraphrase_cannot_raise_confidence_as_a_second_source() -> None:
 
 
 class ScriptedChat:
-    """Run the real model adapter against deterministic local replies."""
+    """Run the real model roles against deterministic local replies."""
 
-    def __init__(self, questions: list[str]) -> None:
-        self.questions = questions
+    def __init__(self, facets: list[tuple[str, str]]) -> None:
+        self.facets = facets
         self.calls: list[tuple[str, dict]] = []
 
     def __call__(self, model_id: str, max_tokens: int):
         return self
 
     def with_structured_output(self, schema, **kwargs):
-        chat = self
+        return self
 
-        class Reply:
-            async def ainvoke(self, messages):
-                payload = json.loads(messages[1].content)
-                chat.calls.append((messages[0].content, payload))
-                return chat.reply(schema, payload)
+    async def ainvoke(self, messages):
+        payload = json.loads(messages[1].content)
+        self.calls.append((messages[0].content, payload))
+        return self.reply(payload)
 
-        return Reply()
+    def payloads(self, key: str) -> list[dict]:
+        return [payload for _, payload in self.calls if key in payload]
 
-    def reply(self, schema, payload: dict) -> dict:
-        if schema is PlanDraft:
+    def reply(self, payload: dict) -> dict:
+        if "facet_budget" in payload:
+            facets = [
+                {
+                    "question": question,
+                    "relation": "challenges" if number == len(self.facets) else "context",
+                    "catalog_query": query,
+                    "passage_query": query,
+                    "web_query": query,
+                }
+                for number, (question, query) in enumerate(self.facets, start=1)
+            ]
+            return {"objective": "Test sleep", "facets": facets}
+        if "questions" in payload and "sentences" in payload:
+            last = max(map(int, payload["sentences"]))
             return {
-                "objective": "Test sleep",
-                "research_questions": self.questions[:-1] or self.questions,
-                "falsification_questions": self.questions[-1:],
-            }
-        if schema is EvidenceAssessmentBatchDraft:
-            return {
-                "assessments": [
+                "relation": "supports",
+                "relevance": "high",
+                "source_kind": "academic",
+                "is_primary": False,
+                # A model can only repeat text that reached its payload.
+                "findings": [
                     {
-                        "evidence_id": row["id"],
+                        "first_sentence": last,
+                        "last_sentence": last,
+                        "statement": payload["sentences"][str(last)],
                         "relation": "supports",
-                        "relevance": "high",
-                        "source_kind": "academic",
-                        "is_primary": False,
-                        "quote": row["excerpt"][:40],
-                        "limitations": [],
+                    }
+                ],
+            }
+        if "gap_budget" in payload:
+            return {"gaps": []}
+        if "claim_budget" in payload:
+            findings = [item for source in payload["sources"] for item in source["findings"]]
+            return {
+                "claims": [
+                    {
+                        "statement": item["statement"],
+                        "findings": [item["id"], "F99"],
                         "confidence": "medium",
                     }
-                    for row in payload["evidence"]
+                    for item in findings
                 ]
             }
-        if schema is PairVerdictBatchDraft:
-            verdicts = []
-            for pair in payload["pairs"]:
-                number = next(int(n) for n, text in pair["evidence_sentences"].items() if pair["claim"] in text)
-                verdicts.append(
-                    {
-                        "pair": pair["pair"],
-                        "first_sentence": number,
-                        "last_sentence": number,
-                        "verdict": "supports",
-                        "limitations": [],
-                        "confidence": "medium",
-                    }
-                )
-            return {"verdicts": verdicts}
-        # The synthesis can only repeat text that reached its payload.
-        claims = [
-            ClaimDraft(
-                statement=row["excerpt"].split(". ")[-1],
-                evidence_ids=[row["id"], "S99"],
-                counter_evidence=[],
-                confidence="medium",
-                uncertainty_notes=[],
-            ).model_dump(mode="json")
-            for row in payload["evidence"]
-        ]
-        return {"title": "Report", "summary": "Answer.", "claims": claims, "open_questions": [], "confidence": "medium"}
+        if "claim" in payload:
+            number = next(
+                int(n) for n, text in payload["sentences"].items() if payload["claim"] in text
+            )
+            return {
+                "first_sentence": number,
+                "last_sentence": number,
+                "verdict": "supports",
+                "gap": "none",
+            }
+        assert "confirmed_claims" in payload
+        return {"title": "Report", "summary": [{"text": "Answer.", "claims": ["C1"]}]}
 
 
-async def run(sources, questions: list[str], inquiry: str = "Does sleep improve memory?"):
-    chat = ScriptedChat(questions)
-    model = OpenRouterResearchModel("test-key", chat_model_factory=chat)
+async def run(agents, facets, *, opener=None, inquiry: str = "Hilft Schlaf dem Gedächtnis?"):
+    chat = ScriptedChat([item if isinstance(item, tuple) else (item, item) for item in facets])
+    client = OpenRouterClient("test-key", chat_model_factory=chat)
     engine = AbundanceResearchEngine(
-        model, sources, model, assessor=model, verifier=model, verification_model_alias="deepseek-v4-flash"
+        OpenRouterResearchModel(client),
+        agents,
+        opener=opener,
+        verifier=ClaimVerificationAgent(client),
+        verification_model_alias="deepseek-v4-flash",
+        reading_model_alias=ModelCatalog.DEFAULT_ALIAS,
     )
-    inquiry = Inquiry(question=inquiry, mode=ResearchMode.QUICK)
-    command = ResearchCommand(
-        run_id="run-rag", inquiry=inquiry, model=ModelCatalog.DEFAULT_ALIAS, mode=ResearchMode.QUICK, include_claim_checks=True
+    request = ResearchCommand(
+        run_id="run-rag",
+        inquiry=Inquiry(question=inquiry, mode=ResearchMode.QUICK),
+        model=ModelCatalog.DEFAULT_ALIAS,
+        mode=ResearchMode.QUICK,
+        include_claim_checks=True,
     )
-    return chat, [event async for event in engine.stream(command)]
+    return chat, [event async for event in engine.stream(request)]
 
 
-@pytest.mark.asyncio
-async def test_retrieved_passages_reach_synthesis_and_resolve_as_citations(corpus: Path) -> None:
+async def test_released_notes_reach_the_reader_and_resolve_as_citations(corpus: Path) -> None:
     source = LocalCorpusEvidenceSource(corpus)
     chat, events = await run(
-        [source],
+        [PassagesAgent([source])],
         [
             "sleep memory consolidation adults",
             "coral reefs bleaching water temperature",
             "spaced practice vocabulary retention",
         ],
     )
+    data = published(events)
+    report = data["report"]
 
-    assert events[-1].type == "run.completed"
-    synthesis = next(payload for _, payload in chat.calls if "plan" in payload)
-    assert [row["excerpt"] for row in synthesis["evidence"]] == [row["text"] for row in DOCUMENTS[:3]]
-    assert {row["text_basis"] for row in synthesis["evidence"]} == {"paraphrase"}
+    read = [" ".join(row["sentences"].values()) for row in chat.payloads("questions") if "source" in row]
+    assert sorted(read) == sorted(row["text"] for row in DOCUMENTS[:3])
+    assert {row["source"]["text_basis"] for row in chat.payloads("questions") if "source" in row} == {
+        "paraphrase"
+    }
     # Corpus text stays in the data message, even if it looks like a command.
     assert all(INJECTION not in system for system, _ in chat.calls)
 
-    completed = next(event for event in events if event.type == "report.completed")
-    report = completed.data["report"]
     first = report["evidence"][0]
     assert first["url"] == "https://doi.org/10.1234/w1"
-    assert first["passage"] == {"text_basis": "paraphrase", "document_id": "W1", "start": 0, "end": len(SLEEP)}
-    assert report["claims"][0]["statement"].startswith("Participants who slept recalled 12 percent")
-    assert report["claims"][0]["evidence_ids"] == [first["id"]]
-    markdown = completed.data["content"]
+    assert first["origins"] == ["passages"]
+    assert first["passage"] == {
+        "text_basis": "paraphrase", "document_id": "W1", "start": 0, "end": len(SLEEP),
+    }  # fmt: skip
+    claim = report["claims"][0]
+    assert claim["statement"].startswith("Participants who slept recalled 12 percent")
+    assert (claim["evidence_ids"], claim["verdict"]) == ([first["id"]], "supports")
+    markdown = data["content"]
     assert "stayed awake. [1]" in markdown
-    assert f"[1] Overnight sleep and declarative recall (Paraphrase W1, Zeichen 0–{len(SLEEP)}): https://doi.org/10.1234/w1" in markdown
-    assert "(Paraphrase note-3, Zeichen 0–" in markdown
+    assert f"(Paraphrase W1, Zeichen 0–{len(SLEEP)}): https://doi.org/10.1234/w1" in markdown
     assert "redaktionelle Paraphrase" in markdown
     # Raw passages stay out of the public evidence list.
-    assert "compared overnight sleep" not in json.dumps(report)
-    assert completed.data["evaluation"]["claim_verification"]["status"] == "complete"
-    assert all(row["has_exact_quote"] for row in completed.data["claim_checks"])
+    assert "compared overnight sleep" not in json.dumps(data)
+    assert data["evaluation"]["claim_verification"]["status"] == "complete"
+    assert all(row["has_exact_quote"] for row in data["claim_checks"])
 
-    metrics = next(event for event in events if event.type == "run.metrics").data["metrics"]
-    assert {op["component"] for op in metrics["operations"] if op["kind"] == "search"} == {"local-corpus"}
-    assert source.observability_artifacts("")[0].model_dump(mode="json") in metrics["manifest"]["artifacts"]
+    metrics = events[-2].data["metrics"]
+    assert {op["component"] for op in metrics["operations"] if op["kind"] == "search"} == {"passages"}
+    artifact = source.observability_artifacts("")[0].model_dump(mode="json")
+    assert artifact in metrics["manifest"]["artifacts"]
 
 
-@pytest.mark.asyncio
-async def test_unrelated_local_question_stops_before_synthesis_without_retry(corpus: Path) -> None:
-    chat, events = await run(
-        [LocalCorpusEvidenceSource(corpus)], ["medieval tax policy in Venice"], "Wie hoch waren Steuern in Venedig?"
-    )
+async def test_unrelated_local_question_stops_before_reading_without_retry(corpus: Path) -> None:
+    agent = PassagesAgent([LocalCorpusEvidenceSource(corpus)])
+    chat, events = await run([agent], ["medieval tax policy in Venice"])
 
     assert events[-1].type == "run.failed"
     assert events[-1].data["retryable"] is False
     assert "lokalen Korpus" in events[-1].message
     assert len(chat.calls) == 1
+
+
+async def test_unreleased_text_never_leaves_the_process(tmp_path: Path) -> None:
+    canary = "CANARY-7261 sleep memory consolidation in adults improved by 12 percent."
+    path = write(tmp_path, [document("W77", canary, license="cc-by", title="Sleep and later recall")])
+    agent, opener = PassagesAgent([LocalCorpusEvidenceSource(path)]), FakeOpener()
+    chat, events = await run(
+        [agent, FakeAgent()], ["sleep memory consolidation adults"], opener=opener
+    )
+
+    report = published(events)["report"]
+    # The work is found by its text, but only its public original is read and cited.
+    [lead] = opener.opened
+    assert (lead.title, lead.doi) == ("Sleep and later recall", "10.1234/w77")
+    assert any(
+        item["origins"] == ["passages"] and item["id"].startswith("opened-")
+        for item in report["evidence"]
+    )
+    for outgoing in (chat.calls, opener.opened, events):
+        assert "CANARY" not in str(outgoing)
 
 
 @pytest.mark.asyncio
@@ -438,64 +469,38 @@ async def test_parallel_and_cancelled_searches_share_one_index_build(corpus: Pat
     assert [[record.metadata["document_id"] for record in rows] for rows in results] == [["W1"]] * 3
 
 
-class WebSource:
-    name = "web"
-
-    def __init__(self) -> None:
-        self.questions: list[str] = []
-
-    async def search(self, unit: ResearchUnit, *, max_results: int) -> list[EvidenceRecord]:
-        self.questions.append(unit.question)
-        return [
-            EvidenceRecord(
-                id=f"web-{i}", title=f"Web {i}", url=f"https://example.org/{i}", excerpt=f"Web finding {i}."
-            )
-            for i in range(max_results)
-        ]
-
-
-@pytest.mark.asyncio
-async def test_hybrid_shares_the_question_budget_and_survives_a_broken_corpus(tmp_path: Path) -> None:
-    rows = [document(f"W{i}", f"Sleep improves memory in cohort {i}.") for i in range(5)]
-    path = write(tmp_path, rows)
-    chat, events = await run([LocalCorpusEvidenceSource(path), WebSource()], ["sleep memory cohort"])
-
-    report = next(event for event in events if event.type == "report.completed").data["report"]
-    limit = ResearchCapabilityPolicy(ResearchMode.QUICK).limits.max_results_per_unit
-    assert len(report["evidence"]) == limit == 3
-    assert ["passage" in item for item in report["evidence"]] == [True, False, True]
-    web = next(row for row in next(p for _, p in chat.calls if "plan" in p)["evidence"] if row["title"] == "Web 0")
-    assert "text_basis" not in web
-
+async def test_a_broken_corpus_leaves_the_other_tracks_running(tmp_path: Path) -> None:
     broken = write(tmp_path, [{"id": "W1"}])
-    _, events = await run([LocalCorpusEvidenceSource(broken), WebSource()], ["sleep memory cohort"])
-    assert events[-1].type == "run.completed"
-    assert any(event.type == "evidence.search.failed" for event in events)
+    agent = PassagesAgent([lambda: LocalCorpusEvidenceSource(broken)])
+    _, events = await run([agent, FakeAgent()], ["sleep memory cohort"])
+
+    tracks = {row["origin"]: row["status"] for row in published(events)["report"]["tracks"]}
+    assert tracks == {"passages": "unavailable", "web": "ok"}
+    assert str(tmp_path) not in str(events)
 
 
-@pytest.mark.asyncio
-async def test_original_question_finds_local_text_the_english_plan_misses(tmp_path: Path) -> None:
+async def test_facet_in_the_inquiry_language_finds_notes_the_english_query_misses(
+    tmp_path: Path,
+) -> None:
     rows = [
         *GERMAN,
         document("D5", "Night shift schedules of nurses were analysed."),
         document("D6", "Night shift duration of nurses was recorded."),
         document("D7", "Night shift costs per nurse were estimated."),
     ]
-    plan = ["night shift nurses", "nurse shift duration night", "shorter night shift nurse sick leave objections"]
     question = "Senken kürzere Nachtschichten die Krankmeldungen von Pflegekräften?"
-    web = WebSource()
-    chat, events = await run([LocalCorpusEvidenceSource(write(tmp_path, rows))], plan, question)
-    hybrid_chat, hybrid = await run([LocalCorpusEvidenceSource(write(tmp_path, rows)), web], plan, question)
+    web = FakeAgent()
+    agent = PassagesAgent([LocalCorpusEvidenceSource(write(tmp_path, rows))])
+    chat, events = await run([agent, web], [(question, "night shift nurses")], inquiry=question)
 
-    for calls, stream in ((chat, events), (hybrid_chat, hybrid)):
-        evidence = next(e for e in stream if e.type == "report.completed").data["report"]["evidence"]
-        # The planned queries alone fill every place with English passages.
-        german = [item for item in evidence if item.get("passage", {}).get("document_id") == "D1"]
-        assert len(german) == 1 and german[0]["relation"] == "context"
-        synthesis = next(payload for _, payload in calls.calls if "plan" in payload)
-        assert GERMAN[0]["text"] in [row["excerpt"] for row in synthesis["evidence"]]
-    # The web provider receives the plan and nothing else.
-    assert web.questions == plan
+    documents = [
+        item["passage"]["document_id"]
+        for item in published(events)["report"]["evidence"]
+        if "passage" in item
+    ]
+    assert "D1" in documents
+    # The web provider receives the planned query, never the original question.
+    assert [unit.question for unit in web.units] == ["night shift nurses"]
 
 
 class TopicEncoder:
@@ -531,7 +536,8 @@ async def test_vectors_extend_retrieval_and_the_manifest_names_the_real_state(
     source = LocalCorpusEvidenceSource(corpus)
     # Nothing is claimed before the first search has loaded the index.
     assert len(source.observability_artifacts("")) == 1
-    _, events = await run([source], ["Besseres Erinnern dank Schlaf", "sleep memory consolidation"], "Hilft Schlaf?")
+    facets = ["Besseres Erinnern dank Schlaf", "sleep memory consolidation"]
+    _, events = await run([PassagesAgent([source])], facets)
     hits = source.retrieve("Besseres Erinnern dank Schlaf")
     artifacts = next(e for e in events if e.type == "run.metrics").data["metrics"]["manifest"]["artifacts"]
     named = [item["version"] for item in artifacts if item["name"] == "local-corpus-vectors"]
@@ -568,11 +574,11 @@ def test_retrieval_mode_selects_adapters_and_required_keys(corpus: Path) -> None
     def names(mode: str, **environment: str) -> list[str]:
         values = {"ABUNDANCE_RETRIEVAL_MODE": mode, "ABUNDANCE_RAG_CORPUS": str(corpus), **environment}
         settings = AbundanceSettings.from_environment(values)
-        return [source.name for source in bootstrap.build_evidence_sources(settings, values)]
+        return [agent.name for agent in bootstrap.build_agents(settings, values)]
 
-    assert names("local") == ["local-corpus"]
-    assert names("web", TAVILY_API_KEY="test") == ["tavily"]
-    assert names("hybrid", TAVILY_API_KEY="test") == ["local-corpus", "tavily"]
+    assert names("local") == ["passages"]
+    assert names("web", TAVILY_API_KEY="test") == ["tavily-web"]
+    assert names("hybrid", TAVILY_API_KEY="test") == ["catalog", "passages", "tavily-web"]
     for mode in ("web", "hybrid"):
         with pytest.raises(ResearchFailure):
             names(mode)
@@ -581,7 +587,7 @@ def test_retrieval_mode_selects_adapters_and_required_keys(corpus: Path) -> None
             environment={"ABUNDANCE_RETRIEVAL_MODE": "local", "ABUNDANCE_RAG_CORPUS": str(corpus)}
         )
     assert AbundanceSettings.from_environment({"ABUNDANCE_RAG_CORPUS": " "}).rag_corpus is None
-    assert AbundanceSettings().retrieval_mode == "web"
+    assert AbundanceSettings().retrieval_mode == "hybrid"
     with pytest.raises(ValidationError):
         AbundanceSettings(retrieval_mode="auto")
 
@@ -589,7 +595,8 @@ def test_retrieval_mode_selects_adapters_and_required_keys(corpus: Path) -> None
 @pytest.mark.parametrize(
     ("settings", "expected"),
     [
-        ({}, {"retrieval_mode": "web"}),
+        ({}, {"retrieval_mode": "hybrid", "corpus_kind": "sample", "rag_embeddings": "local"}),
+        ({"retrieval_mode": "web"}, {"retrieval_mode": "web"}),
         ({"retrieval_mode": "local"}, {"retrieval_mode": "local", "corpus_kind": "sample", "rag_embeddings": "local"}),
         (
             {"retrieval_mode": "hybrid", "rag_corpus": "/private/corpus.jsonl", "rag_embeddings": "openrouter"},

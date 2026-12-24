@@ -1,38 +1,39 @@
 # Retrieval over a local evidence corpus
 
-The private research graph can retrieve passages from a local corpus, from
-the web or from both. Retrieved passages enter the existing
-[LangGraph workflow](orchestration.md) as ordinary evidence records. The same
-admission rules, synthesis model, citation binding and verifier apply. There
-is no second answer generator. This is a form of
+Every DeepSearch run searches the catalog, a local passage corpus and the web
+together. Editorial notes enter the [LangGraph workflow](orchestration.md) as
+ordinary evidence records. All other local documents only give leads, whose
+originals are then opened on the web. There is no second answer generator. This is
+a form of
 [retrieval-augmented generation](https://arxiv.org/abs/2005.11401) with a
 lexical retriever. Learned embeddings are optional.
 
 For a first look, [try the local demonstration](rag-demo.md).
 It includes four recorded answers and a replay command that needs no API key.
 
-## Server configuration
+## Modes for operators
 
-| `ABUNDANCE_RETRIEVAL_MODE` | Search calls | Required keys |
+Users never choose a source. The setting isolates tracks for offline demos and
+comparisons.
+
+| `ABUNDANCE_RETRIEVAL_MODE` | Tracks | Required keys |
 | --- | --- | --- |
-| `web` (default) | One Tavily search per research question | OpenRouter and Tavily |
-| `local` | The local passage index | OpenRouter |
-| `hybrid` | The local index and one Tavily search per question | OpenRouter and Tavily |
+| `hybrid` (default) | Catalog, passages and web | OpenRouter and Tavily |
+| `local` | Passages only. Only released notes can be cited. | OpenRouter |
+| `web` | Web | OpenRouter and Tavily |
 
-With the local encoder, retrieval runs on the host. Planning, assessment and
-synthesis use the selected model through OpenRouter. The claim verifier uses
-its own pinned model. Only passages marked `original-note` can enter model
-requests. Other local texts stay in the local retrieval process.
-With [OpenRouter embeddings](embeddings.md), the original question and
-planned searches can also go to the embedding endpoint. This is separate
-from the model requests that receive the retrieved text.
+With the local encoder, retrieval runs on the host. The text of released notes and
+opened web pages is part of the model requests. Text from other local documents
+never is.
 
-`ABUNDANCE_RAG_CORPUS` selects a JSONL file. Without it, the server reads the
-bundled `backend/data/rag-sample.jsonl`. A larger local corpus is never picked
+Both passage modes search the bundled notes in `backend/data/rag-sample.jsonl`.
+`ABUNDANCE_RAG_CORPUS` adds a second JSONL file, whose optional vectors are always
+local. A larger local corpus is never picked
 up automatically. In a container, mount the file and set the path inside the
 container. A successful `GET /ready` reports `retrieval_mode`. For `local` and
-`hybrid` it adds `corpus_kind` with the value `sample` or `configured`, and
-the configured `rag_embeddings` provider. It never reports a path.
+`hybrid` it adds `corpus_kind` with the value `sample` or `configured`, as well as
+`rag_embeddings`. These fields describe settings, not the result of a search.
+The response omits file paths.
 
 The [corpus guide](rag-corpus.md) describes the file format and its origin.
 This corpus is separate from the bibliographic catalog, which has no
@@ -44,16 +45,16 @@ rights to the text.
 1. **Validate.** The [adapter](../backend/src/abundance_research/adapters/local_corpus.py)
    checks every line, field, link and ID. One invalid line rejects the file.
    The log names the line number without quoting the document. A text that only
-   repeats its title is skipped.
+   repeats its title is skipped. Only documents with the license `original-note`
+   may be quoted. This allowlist has no setting.
 2. **Split.** Sentences are grouped into passages of up to 1,500 characters.
    Neighboring passages share a closing sentence of up to 300 characters where
    it fits. A lower `ABUNDANCE_MAX_EVIDENCE_EXCERPT_CHARS` also lowers this
    limit. The split is deterministic, and every passage equals
    `text[start:end]` in the source document.
-3. **Index.** The first search builds a
+3. **Index.** The first search builds an in-memory
    [SQLite FTS5](https://www.sqlite.org/fts5.html) index of word stems. Later
-   searches in the process reuse it. By default it stays in memory. Configure
-   [`RAG_INDEX_DIR`](rag-index.md) to reuse a verified index across restarts.
+   searches in the process reuse it. No index file can become stale.
 4. **Match.** Questions and passages pass through the same small set of German
    and English ending rules, based on the idea of
    [CISTEM](https://github.com/LeonieWeissweiler/CISTEM). Word order does not matter. A
@@ -70,18 +71,17 @@ rights to the text.
    minimum before the rankings are fused. Nothing is downloaded or encoded at
    startup. Without a valid file, model and optional packages, the search stays
    lexical. The default container image does not include those packages.
-6. **Bridge the query language.** The planner writes search queries in the
-   language of the expected publication, often English. The corpus may contain
-   German notes. The local index is therefore also searched with the original
-   question, and the two result lists alternate. With a local encoder this
-   adds no API cost. This step never sends the original question to Tavily.
-   Counter-searches use only their planned query.
+6. **Bridge the query language.** Each facet has a query for the
+   passage corpus and an intent in the language of the inquiry. If the two
+   differ, the agent searches for both and alternates the results. With
+   [OpenRouter embeddings](embeddings.md), those queries can go to the
+   embedding API for the notes. Additional corpora use local vectors only.
 7. **Limit.** Each search receives at most one passage per work. DOI links
    are compared without regard to case.
-8. **Combine.** Hybrid mode alternates between local and web hits within the
-   existing budget per question. With three places, the order is local, web,
-   local. Unused places go to the other source.
-9. **Cite.** Passages reach the model as JSON data in the user message, outside
+8. **Combine.** The tracks search in parallel. Copies of one work are merged, and
+   the works to read are taken in turn from each search. A document without a
+   release becomes a lead with title, authors, year and links.
+9. **Cite.** Released passages reach the model as JSON data in the user message, outside
    the system prompt. The report resolves each citation to the original link,
    the document ID and the character range. The passage text stays out of the
    public report.
@@ -91,7 +91,8 @@ corpus SHA-256. Together with the document ID and range, this makes a citation
 reproducible. At the end of a run, the manifest also states which matching was
 in use. The entry `local-corpus-vectors` holds the vector version or
 `lexical-only`. A damaged vector file therefore appears as `lexical-only`. The
-entry is missing if the run stopped before the index was loaded.
+entry is missing if the run stopped before a corpus was opened.
+A second corpus uses the suffix `-2`.
 
 If the corpus file changes between startup and indexing, local searches
 fail until the server restarts.
@@ -119,12 +120,11 @@ use a marker in a private passage to check that it stays out of results and logs
 
 ## Failures
 
-In `local` mode, a run without any hit ends before synthesis. The planning call
-has already been made. The failure is marked as not retryable because the same
-corpus returns the same result. In `hybrid` mode, the run continues with web
-results if the local corpus is invalid. A missing file stops the server at
-startup in both modes. Cancelling a run releases it at once. An index build
-already in progress may finish in its worker thread for the next search.
+A search track can fail without blocking the other tracks. An unavailable
+additional corpus leaves the bundled notes in use. The passage agent logs the
+failed position without a path or text. With no available corpus it reports
+a track failure. Cancellation releases the run, although an index build in
+a worker thread may finish for the next search.
 
 ## Measured results
 
@@ -174,7 +174,8 @@ queries.
 
 The tests use local fixtures and scripted model replies. They make no network
 calls. The end-to-end test runs the real retriever, graph and model adapter and
-checks that the passages reach the synthesis request and resolve in the report.
+checks that released passages resolve in the report and that a marked text from an
+unreleased document appears in no request or event.
 
 ```sh
 cd backend

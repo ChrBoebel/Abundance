@@ -1,6 +1,7 @@
 # ADR 0005: Joint multi-agent DeepSearch
 
-- Status: proposed (contracts fixed for implementation, no live measurement yet)
+- Status: accepted for implementation. Verification stays switched off until it passes its gate.
+  The joint run has no live acceptance yet.
 - Date: 2026-12-24
 
 ## Context
@@ -26,11 +27,11 @@ are. Catalog metadata is CC0 and contains no abstracts.
 | --- | --- | --- |
 | `inquiry` | `scope_inquiry` | Validate the command |
 | `planning` | `create_plan` | Facets, each with one query per track, including counterevidence |
-| `evidence` | `search_track` per facet and track, `open_leads` | Three agents search in parallel, then originals are opened |
+| `evidence` | `search_track` per facet and track, `select_works` | Three agents search in parallel, then copies are merged and originals opened |
 | `review` | `read_work` per work, `find_gaps` | Extract findings with bound quotes, then name missing evidence |
 | `evidence`, `review` | same nodes, `round: 2` | At most one follow-up round, only for named gaps |
 | `synthesis` | `compose_claims` | Atomic claims from findings only |
-| `verification` | `verify_claims`, `repair_claims` | Check each pair. Narrow or drop unsupported claims once, then recheck |
+| `verification` | `verify_claims` | Check each pair. Narrow or drop unsupported claims once, then recheck |
 | `report` | `write_report`, `publish_report` | Summary from supported claims only |
 
 The gap review triggers further searches. Claim verification never does.
@@ -103,7 +104,10 @@ class RetrievalAgent(Protocol):     # application/contracts.py
     async def search(self, unit: ResearchUnit, *, max_results: int) -> TrackResult: ...
 
 class LeadOpener(Protocol):
-    async def open(self, leads: Sequence[Lead]) -> Mapping[str, EvidenceRecord]: ...
+    async def open(
+        self, leads: Sequence[Lead], *, max_fallbacks: int = 0
+    ) -> Mapping[str, EvidenceRecord]: ...
+    # max_fallbacks bounds the paid title searches for leads without usable text.
     # Key is Lead.key. Omit leads that could not be opened or whose title
     # does not match. Raise ResearchFailure only if the whole call failed.
 ```
@@ -131,11 +135,16 @@ class OpenRouterClient:             # adapters/openrouter_client.py
 - `evidence.opening.completed`: `round, lead_count, opened_count`
 - `evidence.discovered`: existing source fields and `origins`
 - `review.completed`: `round, gap_count, follow_up_count`
-- `claim.verification.started`, `claim.verification.completed`: as today
+- `claim.verification.started`, `claim.verification.completed`: as before. Both are
+  absent while verification is off
+- `report.writing.started`: `confirmed_claim_count`
 - `report.completed`: existing fields and `report.tracks`
 
 `report.tracks` has one row per origin: `origin, status, query_count, hit_count,
 opened_count, used_count`. Status is `ok`, `empty` or `unavailable`.
+`opened_count` counts the works read that this track found. One work can count for
+several tracks. A source is `used` if a confirmed claim or its published
+counterevidence cites it. Without verification no source is `used`.
 
 `report.evidence[]` gains `origins` and `used`. `report.claims[]` gains
 `verdict` and never contains `quotes`. Private `claim_checks` keep their four
@@ -146,6 +155,10 @@ Operation names: `plan.create`, `evidence.search`, `evidence.open`,
 `claims.repair`, `report.write`. Older runs contain `evidence.assess` and
 `report.synthesize`.
 
+Run metrics gain `web_usage` with search and extract calls, title searches, failed
+calls and the credits Tavily reported. `unreported_calls` above zero means that the
+credit sum is incomplete. Web cost never appears as model cost.
+
 ### Limits
 
 | Limit per run | quick | balanced | thorough |
@@ -154,6 +167,7 @@ Operation names: `plan.create`, `evidence.search`, `evidence.open`,
 | Gaps followed up in round 2, three tracks each | 2 | 4 | 6 |
 | Web searches in both rounds | 5 | 8 | 12 |
 | Leads opened | 4 | 8 | 14 |
+| Title searches for leads without usable text, both rounds | 2 | 4 | 6 |
 | Works read | 8 | 14 | 24 |
 | Claims | 5 | 8 | 12 |
 | Verified pairs, including rechecks | 8 | 16 | 26 |
@@ -163,8 +177,14 @@ Operation names: `plan.create`, `evidence.search`, `evidence.open`,
 
 Call and token limits are hard. After a soft stop the run skips the follow-up
 round and the repair, but still verifies and publishes. A run whose provider
-omits prices relies on the hard limits. Transport retries are additional calls
-and stay limited by `provider_max_retries`.
+omits prices relies on the hard limits.
+
+Transport retries are additional calls. The shared client switches off the retries
+of the provider SDK, which run for a period of time instead of a number of attempts,
+and counts its own. One logical call sends at most `provider_max_retries` + 1
+requests, and every request appears in the usage. Only refused requests are
+repeated (429, 5xx, no connection). A timed-out request may still be charged, so it
+is never repeated by the client.
 
 Separate gates bound local searches (2), web requests (4) and model calls (6),
 so a slow provider cannot block the local tracks. Reading always uses the default
@@ -175,14 +195,9 @@ flash model. The chosen model plans, finds gaps, composes, repairs and writes.
 - One pair per call. A failed pair never stops another.
 - The verifier sees the claim, the bound quote and its neighboring sentences, at
   most 12 sentences or 1,800 characters.
-- The output has only `first_sentence, last_sentence, verdict, gap`. `gap` is an
-  enum. Marker, confidence and free text are removed.
-- First attempt without reasoning and 700 output tokens. A truncated, unparsable
-  or unbound answer gets one second attempt with low reasoning and 4,000 tokens.
-- Timeouts and server errors also get at most one second attempt. After a rate
-  limit or an authentication error no new pairs start.
-
-This order is a hypothesis. A live comparison decides it before release.
+- The model points to sentences by number. Quotes and IDs come from stored records.
+- An unusable answer, a timeout or a server error gets at most one second attempt.
+  After a rate limit or an authentication error no new pairs start.
 
 Counterevidence is verified like a claim and dropped if its source does not
 support it. `not_checked_claim_count` reports how many claims in
@@ -192,6 +207,48 @@ Only `supports` with an exact quote makes a claim a confirmed finding. Other
 claims stay visible with their verdict in a separate section and may not support
 the summary. A technical failure gives `not_checked`, never `unverifiable`. If
 no claim is confirmed, the report says so.
+
+#### Release gate
+
+`ABUNDANCE_CLAIM_VERIFICATION_MODE` is `off` or `on`, and `off` is the default. The
+former value `shadow` counts as `off`. While it is off, every claim is published as
+`not_checked` with low confidence, no model writes a summary, and the report states
+that nothing was verified. No verifier version can therefore confirm claims before it
+passes.
+
+These thresholds were fixed before the first result of v5. Each applies to three
+runs with the production configuration.
+
+| Measure | Threshold |
+| --- | ---: |
+| Pairs confirmed although their label is not `supports` | 0 |
+| Supported pairs recognized | at least 80% |
+| Supported pairs recognized, long German claims | at least 75% |
+| Pairs answered | at least 95%, no run or group below 90% |
+| Answers bound to a quote before any downgrade | at least 90% |
+| Exact verdicts, unanswered counts as wrong | at least 85% |
+| Pairs with a second attempt | at most 25% |
+
+Version 5 failed on 26 cases. Neither variant confirmed a wrong claim (0 of 48).
+
+| Variant of v5 | Exact verdicts | Supported recognized | Answered | Bound |
+| --- | ---: | ---: | ---: | ---: |
+| No reasoning, then low | 52 of 78 | 28 of 30 | 76 of 78 | 66 of 83 |
+| Low reasoning only | 54 of 78 | 26 of 30 | 74 of 78 | 61 of 62 |
+
+Most errors had one cause. The model reported `contradicts` where the source merely
+left the claim open (18 of 24 and 16 of 24 `insufficient` pairs).
+
+Version 6 therefore no longer asks for a verdict. The model names the sentences, the
+subject, the period, the kind of conflict and the open part. Code derives the verdict.
+A contradiction needs a named incompatible fact about the same subject. Inconsistent
+answers end as `insufficient`.
+
+Version 6 reacts to errors in the 26 known cases, so passing them is necessary but
+proves little. It must also pass every threshold on 48 new cases. Their author sees
+neither the prompt nor earlier results, a second person labels them blind, and they
+are used once. If version 6 fails, verification stays off and the next change is the
+model, not the thresholds.
 
 ## Acceptance
 
@@ -213,5 +270,8 @@ comparison on the reference questions. Until then the product does not state it.
 - Assessment and verification now change the result, so their failures are visible.
 - The passage track usually supplies leads, because only 16 notes are released.
 - Publisher pages may refuse access. Such leads are counted and never cited.
+- Until a verifier passes, DeepSearch finds and links sources but confirms nothing.
+- Turning verification off also hides stored pair details, as before. Stored reports
+  stay readable. A record written before graph v14 is part of the test suite.
 - Graph version, node names and several operation names change. Checkpoints from
   graph v13 are not resumed.

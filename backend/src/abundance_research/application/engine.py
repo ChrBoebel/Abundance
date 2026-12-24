@@ -13,11 +13,10 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from abundance_research.application.contracts import (
     ClaimVerificationModel,
-    EvidenceAssessmentModel,
-    EvidenceSource,
-    PlanningModel,
+    LeadOpener,
     ResearchCommand,
-    SynthesisModel,
+    ResearchModel,
+    RetrievalAgent,
 )
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.graph import (
@@ -34,6 +33,7 @@ from abundance_research.observability import (
     RunMetrics,
     RunOutcome,
     RunTelemetry,
+    WebUsage,
     parse_operation_signal,
 )
 
@@ -45,59 +45,45 @@ class AbundanceResearchEngine:
 
     def __init__(
         self,
-        planner: PlanningModel,
-        evidence_sources: Sequence[EvidenceSource],
-        synthesizer: SynthesisModel,
+        model: ResearchModel,
+        agents: Sequence[RetrievalAgent],
         *,
-        assessor: EvidenceAssessmentModel | None = None,
+        opener: LeadOpener | None = None,
         verifier: ClaimVerificationModel | None = None,
         verification_model_alias: str | None = None,
+        reading_model_alias: str | None = None,
         checkpointer: BaseCheckpointSaver[Any] | None = None,
     ) -> None:
-        """Compile the graph with explicit model and read-only search ports."""
+        """Compile the graph with explicit model roles and read-only search agents."""
         self.workflow = AbundanceResearchGraph(
-            planner,
-            evidence_sources,
-            synthesizer,
-            assessor=assessor,
+            model,
+            agents,
+            opener=opener,
             verifier=verifier,
             verification_model_alias=verification_model_alias,
+            reading_model_alias=reading_model_alias,
             checkpointer=checkpointer,
         )
-        usage_reporters: list[Any] = []
-        for reporter in (planner, assessor, synthesizer, verifier):
-            if reporter is None:
-                continue
-            if callable(getattr(reporter, "drain_usage", None)) and not any(
-                existing is reporter for existing in usage_reporters
-            ):
-                usage_reporters.append(reporter)
-        self._usage_reporters = tuple(usage_reporters)
-        self._search_usage_reporters: tuple[Any, ...] = tuple(
-            source for source in evidence_sources if callable(getattr(source, "drain_usage", None))
-        )
-        artifact_reporters: list[Any] = []
-        for reporter in (planner, assessor, synthesizer, verifier):
-            if reporter is None:
-                continue
-            if callable(getattr(reporter, "observability_artifacts", None)) and not any(
-                existing is reporter for existing in artifact_reporters
-            ):
-                artifact_reporters.append(reporter)
-        self._artifact_reporters = tuple(artifact_reporters)
-        self._evidence_reporters: tuple[Any, ...] = tuple(
-            source
-            for source in evidence_sources
-            if callable(getattr(source, "observability_artifacts", None))
-        )
-        self._verification_model_alias = verification_model_alias
+
+        def reporters(components: Sequence[Any], method: str) -> tuple[Any, ...]:
+            # One object can fill several roles. Ask it once.
+            distinct = {id(item): item for item in components if item is not None}
+            return tuple(
+                item for item in distinct.values() if callable(getattr(item, method, None))
+            )
+
+        self._usage_reporters = reporters([model, verifier], "drain_usage")
+        self._artifact_reporters = reporters([model, verifier], "observability_artifacts")
+        self._search_usage_reporters = reporters([*agents, opener], "drain_usage")
+        self._web_usage_reporters = reporters([*agents, opener], "drain_web_usage")
+        self._evidence_reporters = reporters([*agents, opener], "observability_artifacts")
+        self._model_aliases = (reading_model_alias, verification_model_alias)
 
     async def stream(self, command: ResearchCommand) -> AsyncGenerator[ResearchEvent, None]:
         """Execute one graph run and translate only custom product events."""
         policy = ResearchCapabilityPolicy(command.mode)
         initial_state: ResearchGraphState = {
             "command": command.to_payload(),
-            "unit_results": [],
         }
         config: RunnableConfig = {
             "configurable": {"thread_id": command.run_id},
@@ -117,7 +103,7 @@ class AbundanceResearchEngine:
         artifact_model_aliases = list(
             dict.fromkeys(
                 alias
-                for alias in (command.model, self._verification_model_alias)
+                for alias in (command.model, *self._model_aliases)
                 if alias is not None
             )
         )
@@ -144,7 +130,7 @@ class AbundanceResearchEngine:
             graph_version=RESEARCH_GRAPH_VERSION,
             artifacts=artifacts,
         )
-        self.workflow.begin_run(command.run_id, policy.limits.max_concurrency)
+        self.workflow.begin_run(command.run_id, policy.limits)
 
         unit_ids: list[str] = []
 
@@ -165,6 +151,22 @@ class AbundanceResearchEngine:
             models = collect_usage(self._usage_reporters, [command.inquiry.id])
             embeddings = collect_usage(self._search_usage_reporters, unit_ids)
             return models.add(embeddings), embeddings
+
+        def drain_web_usage() -> WebUsage | None:
+            total: WebUsage | None = None
+            for reporter in self._web_usage_reporters:
+                for unit_id in unit_ids:
+                    try:
+                        part = WebUsage.model_validate(
+                            reporter.drain_web_usage(unit_id), from_attributes=True
+                        )
+                    except Exception:
+                        logger.warning(
+                            "Could not collect web usage", extra={"run_id": command.run_id}
+                        )
+                        continue
+                    total = part if total is None else total.add(part)
+            return total
 
         def evidence_artifacts() -> list[ArtifactRevision]:
             # Sources load on first use and may fall back. Ask them at the end
@@ -189,6 +191,7 @@ class AbundanceResearchEngine:
                 outcome,
                 usage=usage,
                 embedding_usage=embedding_usage,
+                web_usage=drain_web_usage(),
                 failure_code=failure_code,
                 artifacts=evidence_artifacts(),
             )
@@ -299,3 +302,4 @@ class AbundanceResearchEngine:
             self.workflow.finish_run(command.run_id)
             if not telemetry.finished:
                 drain_usage()
+                drain_web_usage()

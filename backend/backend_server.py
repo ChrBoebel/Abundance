@@ -42,7 +42,7 @@ from abundance_research.persistence import (
     validated_claim_checks,
 )
 from abundance_research.runtime import open_runtime
-from abundance_research.scholar import scholar_router
+from abundance_research.scholar import ScholarCatalog, scholar_router
 from abundance_research.settings import AbundanceSettings
 
 EngineFactory = Callable[[], Any]
@@ -193,12 +193,15 @@ def create_app(
         if request_logger.getEffectiveLevel() < logging.WARNING:
             request_logger.setLevel(logging.WARNING)
 
+    # The public search and DeepSearch share one loaded catalog.
+    catalog = ScholarCatalog(backend_root / "data")
+
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         if engine_factory is not None:
             yield
             return
-        async with open_runtime(runtime) as resources:
+        async with open_runtime(runtime, catalog=catalog) as resources:
             application.state.engine = resources.engine
             application.state.repository = resources.repository
             yield
@@ -209,7 +212,7 @@ def create_app(
         version=__version__,
         lifespan=lifespan,
     )
-    application.include_router(scholar_router(backend_root / "data"))
+    application.include_router(scholar_router(catalog))
     application.state.engine = None
     application.state.repository = repository or InMemoryResearchRunRepository()
     application.add_middleware(
@@ -251,7 +254,7 @@ def create_app(
     def authorize_run_access(request: Request) -> bool:
         """Check access on every request and opt in only with internal authentication."""
         require_internal_auth(request, runtime)
-        return runtime.internal_api_token is not None and runtime.claim_verification_mode == "shadow"
+        return runtime.internal_api_token is not None and runtime.claim_verification_mode == "on"
 
     @application.post("/api/v1/research-runs/stream")
     async def research_run_stream(payload: ResearchRunRequest, request: Request):

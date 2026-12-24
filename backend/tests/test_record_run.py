@@ -1,0 +1,149 @@
+"""Test the public export of a live run without network or provider calls."""
+
+import json
+import sys
+
+import pytest
+
+from abundance_research.adapters import ModelCatalog
+from evals import record_run as recorder
+from tests.joint_run import PRIVATE, joint_result, unchecked_result
+
+
+def test_export_links_claims_to_sources_without_private_data():
+    result = joint_result()
+    result["report"]["claims"][0]["quotes"] = {"x": PRIVATE}
+    result["report"]["claims"][2]["counter_evidence"][0]["quotes"] = {"x": PRIVATE}
+    result["report"]["evidence"][0]["excerpt"] = PRIVATE
+    result["claim_checks"][0]["quote"] = PRIVATE
+    trace = recorder.record(result)
+    text = json.dumps(trace)
+    assert PRIVATE not in text and '"quote' not in text and "Statement" not in text
+    assert [item["id"] for item in trace["sources"]] == ["S1", "S2", "S3", "S4"]
+    assert trace["sources"][0]["origins"] == ["passages", "catalog"]
+    assert trace["sources"][0]["passage"]["document_id"] == "note-peng-2023"
+    assert trace["claims"][1]["pairs"] == [
+        {"source": "S2", "verdict": "supports", "bound": True},
+        {"source": "S4", "verdict": "insufficient", "bound": True},
+    ]
+    assert trace["claims"][2]["counter"] == ["S2"]
+    assert trace["sourceUse"] == {"used": 3, "minimum": 0.5}
+    assert trace["question"] == recorder.CASES["hybrid-work"].inquiry
+
+
+def test_export_keeps_cost_credits_models_and_sizes():
+    trace = recorder.record(joint_result())
+    assert trace["metrics"]["usage"]["cost_usd"] == 0.02
+    assert trace["metrics"]["web_usage"]["credits"] == 2.5
+    assert trace["metrics"]["web_usage"]["unreported_calls"] == 1
+    assert [item["start_ms"] for item in trace["metrics"]["operations"]] == [
+        500, 1500, 2500, 3500, 4500,
+    ]  # fmt: skip
+    assert [item["name"] for item in trace["models"]] == [
+        "DeepSeek V4.1 Flash 1214",
+        "DeepSeek V4 Flash 0731",
+    ]
+    assert trace["scope"] == {"catalog": 1000, "abstracts": 500, "notes": 16}
+    assert trace["encoders"] == {
+        "abstracts": "Multilingual E5 Small (lokal)",
+        "notes": "Multilingual E5 Large (OpenRouter)",
+    }
+
+
+def test_missing_prices_and_web_usage_stay_unknown():
+    result = joint_result()
+    result["metrics"]["usage"] |= {"priced_calls": 8, "cost_usd": None}
+    result["metrics"]["web_usage"] = None
+    metrics = recorder.record(result)["metrics"]
+    assert (metrics["usage"]["priced_calls"], metrics["usage"]["cost_usd"]) == (8, None)
+    assert "web_usage" not in metrics
+
+
+def test_unanswered_pair_is_named_and_sentences_need_an_option():
+    result = joint_result()
+    del result["claim_checks"][2]
+    result["evaluation"]["claim_verification"] |= {"status": "partial", "verified_pair_count": 3}
+    trace = recorder.record(result, statements=True)
+    assert trace["claims"][1]["statement"] == "Statement 2"
+    assert trace["claims"][1]["pairs"][1] == {
+        "source": "S4", "verdict": "not_checked", "bound": False,
+    }  # fmt: skip
+
+
+def test_run_without_verification_marks_every_claim_and_pair(monkeypatch, tmp_path, capsys):
+    trace = recorder.record(unchecked_result())
+    assert trace["evaluation"]["claim_verification"]["status"] == "disabled"
+    assert {claim["verdict"] for claim in trace["claims"]} == {"not_checked"}
+    pairs = [pair for claim in trace["claims"] for pair in claim["pairs"]]
+    assert all((pair["verdict"], pair["bound"]) == ("not_checked", False) for pair in pairs)
+    assert trace["sourceUse"]["used"] == 0
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps(unchecked_result()))
+    monkeypatch.setattr(sys, "argv", ["record", str(path)])
+    assert recorder.main() == 0
+    assert "verification was off" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("verdict", ["supports", "insufficient"])
+def test_run_without_verification_may_not_show_a_verdict(verdict):
+    result = unchecked_result()
+    result["report"]["claims"][0]["verdict"] = verdict
+    with pytest.raises(ValueError):
+        recorder.record(result)
+
+
+@pytest.mark.parametrize(
+    "url, expected",
+    [
+        ("https://a.org/x?page=2#part", "https://a.org/x?page=2"),
+        ("https://user:pw@a.org:8443/x", "https://a.org:8443/x"),
+        ("https://a.org/x?page=2&api_key=1", "https://a.org/x"),
+        ("https://a.org/x?X-Amz-Signature=1", "https://a.org/x"),
+        ("https://a.org/x?sig=", "https://a.org/x"),
+    ],
+)
+def test_links_carry_no_access_data(url, expected):
+    assert recorder.public_url(url) == expected
+
+
+def test_links_must_be_public():
+    with pytest.raises(ValueError):
+        recorder.public_url("file:///home/x")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda item: item.update(error="failed"),
+        lambda item: item.update(case="other"),
+        lambda item: item.pop("claim_checks"),
+        lambda item: item.pop("trace"),
+        lambda item: item["claim_checks"][0].update(verdict="insufficient"),
+        lambda item: item["claim_checks"][0].update(has_exact_quote=False),
+        lambda item: item["report"]["evidence"][0]["passage"].update(end=9000),
+    ],
+)
+def test_unproven_results_are_refused(change):
+    result = joint_result()
+    change(result)
+    with pytest.raises(ValueError):
+        recorder.record(result)
+
+
+def test_every_selectable_model_has_a_readable_name():
+    assert recorder.MODEL_NAMES.keys() == set(ModelCatalog.aliases())
+
+
+def test_command_prints_json_and_warns_about_failed_checks(monkeypatch, tmp_path, capsys):
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps({**joint_result(), "failed_checks": ["duplicate_work"]}))
+    monkeypatch.setattr(sys, "argv", ["record", str(path)])
+    assert recorder.main() == 0
+    output = capsys.readouterr()
+    assert json.loads(output.out)["claims"]
+    assert "duplicate_work" in output.err
+
+    path.write_text(PRIVATE)
+    with pytest.raises(SystemExit):
+        recorder.main()
+    assert PRIVATE not in capsys.readouterr().err

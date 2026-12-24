@@ -190,7 +190,7 @@ def unavailable_verification_summary(
     status: VerificationStatus,
     failure_code: str | None = None,
 ) -> ClaimVerificationSummary:
-    """Create a validated aggregate when shadow verification cannot execute."""
+    """Create a validated aggregate when verification did not run."""
     evidence_ids = {record.id for record in report.evidence}
     cited_claims = [
         claim

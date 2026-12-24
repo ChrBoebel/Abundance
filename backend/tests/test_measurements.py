@@ -1,10 +1,6 @@
 import pytest
 
-from abundance_research.adapters.models import (
-    ClaimVerificationBatchDraft,
-    ClaimVerificationItemDraft,
-    OpenRouterResearchModel,
-)
+from abundance_research.adapters.verification import VerdictDraft, bind_verdict
 from abundance_research.application.measurements import measurement_cautions
 from abundance_research.application.rendering import finalize_report
 from abundance_research.domain import (
@@ -27,14 +23,14 @@ def source(text: str, *, primary: bool = False) -> EvidenceRecord:
 
 def verify(statement: str, quote: str, verdict=ClaimVerificationVerdict.SUPPORTS):
     # Only the bound quote may decide whether to override a verdict.
-    record = source(f"Elsewhere, a non-significant difference of 7 percentage points. {quote}")
+    elsewhere = "Elsewhere, a non-significant difference of 7 percentage points. "
+    record = source(elsewhere + quote)
     claim = Claim(statement=statement, evidence_ids=[record.id])
-    item = ClaimVerificationItemDraft(
-        claim_id=claim.id, evidence_id=record.id, verdict=verdict, quote=quote
-    )
-    return OpenRouterResearchModel.bind_verifications(
-        [(claim, record)], ClaimVerificationBatchDraft(verifications=[item])
-    )[0]
+    spans = [(0, len(elsewhere.strip())), (len(elsewhere), len(record.excerpt))]
+    draft = VerdictDraft(first_sentence=2, last_sentence=2, verdict=verdict, gap="none")
+    result = bind_verdict(claim, record, draft, spans)
+    assert result is not None
+    return result
 
 
 @pytest.mark.parametrize(
