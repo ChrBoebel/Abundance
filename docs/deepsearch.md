@@ -100,17 +100,38 @@ question with different terminology. The test is small and the questions
 are synthetic. This development set informed the choice of strategy.
 Testing with researchers' own questions would be more informative.
 
-## Transfer protocol
+## Transfer to 52 new questions
 
 A second, independent language-model session received only the names of the
 26 OpenAlex fields and the task of writing two German questions per field.
-We fixed the [52 questions and bilingual labels](../frontend/evals/held-out.json)
-and the planner in the same commit, before inspecting these questions or
-running them against the catalog. Use the same scoring rule for all
-260 positions. Compare German E5, E5 with an explicit local translation
-and the deployed planner's reading list. Keep the planner's language
-detection in place and report skipped translations. Retain every question,
-including ties, misses and regressions. Use this set only for evaluation.
+The [52 questions and bilingual labels](../frontend/evals/held-out.json)
+and the planner were [frozen together](https://github.com/ChrBoebel/Abundance/commit/2f9375b1ed0df825fcf5f72f82e98375486ce64c)
+before we inspected the questions or ran them against the catalog. The
+same rule scores all 260 positions. Topics can recur across sets, for
+example minimum wages and employment. This is a test of transfer to new
+questions, with only two per field. It cannot rank fields by quality.
+
+| Method | Matching positions | Questions with at least one match | Matching first title |
+| --- | ---: | ---: | ---: |
+| E5 on the original German question | 15/260 | 9/52 | 5/52 |
+| E5 on the local English translation | 40/260 | 20/52 | 9/52 |
+| Combined reading list | 47/260 | 22/52 | 15/52 |
+
+All 52 questions triggered translation. Relative to English E5, six
+questions gained matching titles, 44 tied and two lost matches (image
+recognition and lameness in dairy cows). Only eight queries separated
+the methods, so these results are weak evidence of a general advantage.
+The larger difference was between the two languages. In 30 questions
+the combined list still had zero matches. For example, the first ranked
+wheat paper mentions a mungbean–wheat rotation and yield gains but fails
+the two exact term lists. The metric misses paraphrases and can count
+papers that name both topics without answering the question.
+
+The first attempt returned only one of three planned searches for one
+question and stopped before scoring the set. Two complete runs of the
+unchanged planner then produced byte-identical [rankings and scores](../frontend/evals/held-out-results.json).
+The initial interruption remains unexplained. No incomplete rows were
+included in either run.
 
 ## Reproduce the result
 
@@ -126,13 +147,19 @@ npx vitest run evals/aspects.test.ts
 For a live comparison, start the extended catalog with both E5 and
 [local query translation](search.md#local-german-query-translation), then
 start Next.js on port 4290. The optional test allows only the loopback
-catalog. It checks all 24 questions plus the [26 fixed target questions](../backend/evals/scholar_de.json).
-It fails on incomplete runs. Choose a new output file for every run.
+catalog. The first command checks all 24 development questions plus the
+[26 fixed target questions](../backend/evals/scholar_de.json). The second
+uses the 52 transfer questions. Both fail on incomplete requests. Choose
+a new output file for every run.
 
 ```bash
 ASPECT_CATALOG_PORT=4290 ASPECT_OUTPUT=/tmp/reading-list.json \
   npx vitest run evals/aspects.test.ts --silent=false
 diff -u evals/reading-list.json /tmp/reading-list.json
+
+HELD_OUT_CATALOG_PORT=4290 HELD_OUT_OUTPUT=/tmp/held-out-results.json \
+  npx vitest run evals/aspects.test.ts --silent=false
+diff -u evals/held-out-results.json /tmp/held-out-results.json
 ```
 
 Repeating the run on the original machine reproduced the ranking IDs and
