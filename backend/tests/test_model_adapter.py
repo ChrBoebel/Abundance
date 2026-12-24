@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage
 from abundance_research.adapters.models import (
     MAX_FINDINGS,
     ClaimDraft,
+    ComparisonDraft,
     CompositionDraft,
     FindingDraft,
     OpenRouterResearchModel,
@@ -378,7 +379,7 @@ async def test_repair_changes_only_the_wording_of_known_claims() -> None:
     assert sent[0]["review"][0]["limitations"] == ["The passage names one company."]
 
 
-def summarize(*sentences: tuple[str, list[str]]) -> str:
+def summarize(*sentences: tuple[str, list[str]], inquiry: Inquiry = INQUIRY) -> str:
     labels = {
         "C1": Claim(
             statement="Attrition fell by 33 percent.",
@@ -391,7 +392,7 @@ def summarize(*sentences: tuple[str, list[str]]) -> str:
         title="Report",
         summary=[{"text": text, "claims": claims} for text, claims in sentences],
     )
-    return OpenRouterResearchModel.bind_report(INQUIRY, labels, draft).summary
+    return OpenRouterResearchModel.bind_report(inquiry, labels, draft).summary
 
 
 def test_summary_keeps_only_sentences_that_confirmed_claims_carry() -> None:
@@ -436,11 +437,11 @@ def test_every_prompt_version_is_recorded_for_a_run() -> None:
         ("model", ALIAS, "deepseek/deepseek-v4.1-flash-1214"),
         ("prompt", "planning", "planning-v8"),
         ("prompt", "title-screening", "title-screening-v2"),
-        ("prompt", "evidence-reading", "evidence-reading-v6"),
+        ("prompt", "evidence-reading", "evidence-reading-v7"),
         ("prompt", "gap-review", "gap-review-v5"),
-        ("prompt", "claim-composition", "claim-composition-v7"),
-        ("prompt", "claim-repair", "claim-repair-v4"),
-        ("prompt", "report-writing", "report-writing-v1"),
+        ("prompt", "claim-composition", "claim-composition-v8"),
+        ("prompt", "claim-repair", "claim-repair-v5"),
+        ("prompt", "report-writing", "report-writing-v2"),
     }
 
 
@@ -495,6 +496,7 @@ DIFFERENCE = "Attrition was 2.4% lower with hybrid work (means 7.20 vs. 4.80)."
     ],
 )
 async def test_closed_answers_need_no_hidden_reasoning(alias, reading, review) -> None:
+    closed = alias == ALIAS
     requests = []
 
     class Recorder(Chat):
@@ -508,6 +510,7 @@ async def test_closed_answers_need_no_hidden_reasoning(alias, reading, review) -
             "is_primary": False, "reports_others": False, "limitations": [],
         },
         {"gaps": []},
+        {"claims": [], "comparisons": []},
     )  # fmt: skip
     limits = []
 
@@ -519,7 +522,10 @@ async def test_closed_answers_need_no_hidden_reasoning(alias, reading, review) -
     await model.read_work(INQUIRY, record(), ["Was?"], model=alias)
     plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung")
     await model.find_gaps(INQUIRY, plan, [record(read=False)], [], max_gaps=2, model=alias)
-    assert list(zip(limits, requests, strict=True)) == [reading, review]
+    await model.compose_claims(INQUIRY, plan, [record()], [finding("a")], max_claims=2, model=alias)
+    *checked, (limit, reasoning) = zip(limits, requests, strict=True)
+    assert checked == [reading, review]
+    assert (limit == 5000 and reasoning == {"effort": "none"}) if closed else limit > 5000
     # The critic must not take a failed reading for a source without results.
     assert chat.requests[1]["sources"][0]["unread"] is True
 
@@ -682,3 +688,60 @@ async def test_a_second_reading_is_asked_for_the_open_points_only() -> None:
     assert [finding.settles for finding in again.findings] == [2, 0, 0]
     assert chat.requests[0]["open_points"] == {"P1": "First", "P2": "Second"}
     assert "open_points" not in chat.requests[1]
+
+
+def test_a_forecast_never_objects_to_a_measurement() -> None:
+    known = [finding("a"), finding("b", "ev-2"), finding("c", "ev-3")]
+    known[1] = known[1].model_copy(update={"kind": FindingKind.EXPECTATION})
+    known[2] = known[2].model_copy(update={"kind": FindingKind.RESULT})
+    against = [ComparisonDraft(**differs(label)) for label in ("F2", "F3")]
+    [claim] = compose(known, against)
+    assert [ref for item in claim.counter_evidence for ref in item.evidence_ids] == ["ev-3"]
+
+
+def test_labels_of_the_prompt_never_reach_the_reader_of_a_report() -> None:
+    known = [finding("a")]
+    assert compose(known, statement="C2: Attrition fell.")[0].statement == "Attrition fell."
+    # A label inside the sentence cannot be cut out, so the finding speaks for itself.
+    assert compose(known, statement="As F1 shows, attrition fell.")[0].statement == "Statement a"
+    assert summarize(("Die Kündigungen sanken um 33 Prozent (C1).", ["C1"])) == (
+        "Die Kündigungen sanken um 33 Prozent."
+    )
+
+
+def test_a_summary_sentence_in_the_wrong_language_is_dropped() -> None:
+    german = "Die Kündigungen sanken mit der hybriden Arbeit um 33 Prozent."
+    english = "Attrition fell by 33 percent with the hybrid schedule of the company."
+    asked = INQUIRY.model_copy(update={"language": "de"})
+    assert summarize((english, ["C1"]), (german, ["C1"]), inquiry=asked) == german
+
+
+async def test_every_step_is_told_the_language_by_name() -> None:
+    for code, name in (("de", "German"), ("en-GB", "English"), (None, "the language of the inquiry")):
+        model, chat = build({"gaps": []})
+        plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung")
+        inquiry = INQUIRY.model_copy(update={"language": code})
+        await model.find_gaps(inquiry, plan, [record()], [], max_gaps=1, model=ALIAS)
+        assert chat.requests[0]["language"] == name
+
+
+def test_metadata_never_displaces_a_result_of_the_same_source() -> None:
+    def item(kind: str, sentence: int) -> dict:
+        return {
+            "first_sentence": sentence, "last_sentence": sentence, "relation": "context",
+            "statement": f"Statement {sentence}", "kind": kind, "own_work": True,
+        }  # fmt: skip
+
+    count = MAX_FINDINGS + 1
+    text = " ".join(f"Sentence {n} describes the crews." for n in range(1, count + 1))
+    kinds = ["identity", *["design"] * (count - 2), "result"]
+    draft = ReadingDraft.model_validate(
+        {
+            "findings": [item(kind, n) for n, kind in enumerate(kinds, 1)],
+            "relation": "context", "relevance": "high", "source_kind": "academic",
+            "is_primary": True, "reports_others": False, "limitations": [],
+        }
+    )  # fmt: skip
+    source, spans = record(excerpt=text), dict(enumerate(sentence_spans(text), start=1))
+    found = OpenRouterResearchModel.bind_reading(source, draft, spans).findings
+    assert len(found) == MAX_FINDINGS and found[-1].kind is FindingKind.RESULT

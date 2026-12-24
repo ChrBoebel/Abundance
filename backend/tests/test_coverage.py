@@ -3,6 +3,7 @@
 import pytest
 
 from abundance_research.application.coverage import (
+    claims_from_findings,
     complete_claims,
     describe_coverage,
     merge_readings,
@@ -268,3 +269,55 @@ def test_an_exact_finding_replaces_the_vague_one_and_nothing_else() -> None:
     # A limit is simply added, and a repetition is not.
     limit = LIMIT.model_copy(update={"settles": 3})
     assert statements(limit, WHOLE) == [WHOLE.statement, VAGUE.statement, limit.statement]
+
+
+EXPECTED = finding("other", "Crews expected 20 percent fewer accidents.", kind=FindingKind.EXPECTATION)
+MEASURED = finding("other", "Accidents rose from 6 to 7 percent.")
+
+
+def test_a_forecast_leaves_the_question_open_until_an_outcome_is_known() -> None:
+    assert RATE in unanswered([EXPECTED], SOURCES, FACETS)
+    [point, *_] = open_points(SOURCES[2], [WHOLE, EXPECTED], SOURCES, FACETS, QUERIES)
+    assert "measured" in point.note and EXPECTED.statement in point.note
+    assert point.search == (EXPECTED.quote,)
+    known = [WHOLE, EXPECTED, MEASURED]
+    notes = [p.note for p in open_points(SOURCES[2], known, SOURCES, FACETS, QUERIES)]
+    assert not any(EXPECTED.statement in note for note in notes)
+
+
+def test_the_study_without_a_measured_outcome_is_read_again_first() -> None:
+    texts = {"study": "text", "other": "text"}
+
+    def chosen(*findings: Finding) -> str:
+        target = work_to_reread(texts, findings, SOURCES, FACETS, QUERIES)
+        assert target
+        return target[0].id
+
+    assert chosen(WHOLE, VAGUE, EXPECTED) == "other"
+    assert chosen(WHOLE, VAGUE, EXPECTED, MEASURED) == "study"
+
+
+def test_a_cited_study_is_never_represented_by_its_forecast_alone() -> None:
+    known = [WHOLE, LIMIT, EXPECTED, MEASURED]
+    drafted = [claim(WHOLE), claim(EXPECTED), claim(LIMIT)]
+    texts = [c.statement for c in complete_claims(drafted, known, SOURCES, FACETS, 3)]
+    # Without a free place, the forecast makes room and nothing else does.
+    assert sorted(texts) == sorted(f.statement for f in (WHOLE, LIMIT, MEASURED))
+    assert [
+        c.statement for c in complete_claims([claim(WHOLE), claim(LIMIT)], known, SOURCES, FACETS, 9)
+    ] == [WHOLE.statement, LIMIT.statement]
+
+
+def test_the_sentences_of_the_reader_replace_a_failed_edit() -> None:
+    second = finding("study", "Accidents fell in winter from 9 to 7 percent.")
+    known = [PART, WHOLE, second, RETOLD, EXPECTED, MEASURED, LIMIT]
+
+    def texts(limit: int) -> list[str]:
+        chosen = claims_from_findings(known, SOURCES, FACETS, limit)
+        assert all(c.quotes and set(c.quotes) == set(c.evidence_ids) for c in chosen)
+        return [c.statement for c in chosen]
+
+    # One result of every original, the whole sample first, and a place for a limit.
+    assert texts(9) == [WHOLE.statement, MEASURED.statement, LIMIT.statement]
+    assert texts(2) == [WHOLE.statement, LIMIT.statement]
+    assert claims_from_findings([RETOLD, EXPECTED], SOURCES, FACETS, 9) == []

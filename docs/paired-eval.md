@@ -70,6 +70,55 @@ AI-assisted and has no independent human rating. Future comparisons
 should test whether the named studies, measured outcomes and correct
 units survive all the way from retrieval to the final answer.
 
+## Replay after changing the composer
+
+The [next six calls](quality/paired-v17.json) ran on graph v17 with the
+same questions, scope, order, model selection and retry policy. Graph v16
+had added the [publication notice register](notices.md). Graph v17
+separated forecasts from observed results and limited how much text
+the composer could generate. These are development cases. Both the
+software and the retrieved pages can change between batches.
+
+| Question | Retrieval | Seconds | Model USD | Web credits | Sources cited in supported claims / selected | Checks that failed |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Coding | Web | 67.0 | 0.003144 | 10 | 3/7 | Source use |
+| Coding | Hybrid | 170.7 | 0.002362 | 12 | 3/7 | Counterevidence, topic focus, source use |
+| Hybrid work | Hybrid | 18.2 | 0.000312 | No web step | No report | Invalid model output |
+| Hybrid work | Web | 57.3 | 0.001912 | 10 | 1/4 | Counterevidence, supporting works, source use |
+| Class size | Web | 68.9 | 0.003266 | 11 | 3/8 | Source use |
+| Class size | Hybrid | 143.0 | 0.001951 | 11 | 3/7 | Counterevidence, source use |
+
+Five reports completed. None passed every automatic check. OpenRouter
+reported $0.01295 across the six attempts, including the failed call.
+The five attempts reaching Tavily accounted for 54 credits. The machine
+was also building embeddings and running tests. Latencies include local
+work under contention. They do not isolate model or provider performance.
+
+The composer returned all five responses within 537–1,721 output tokens
+against a 5,000-token limit. The earlier failure resurfaced at a different
+stage. The hybrid-work planner exhausted its 3,000-token limit before
+retrieval. Per-call diagnostics recorded the response type, completion
+token count, limit and stop reason. The public file keeps run totals only.
+
+- **Coding.** Both answers used German and included the 19% slowdown.
+  The web answer described the 55.8% result as faster completion. The
+  quantity in [Peng's Results section](https://arxiv.org/pdf/2302.06590#page=5)
+  is a reduction in mean time among completers. Hybrid put the two times,
+  percentage, interval and a participant count into one claim. Its
+  verifier marked the claim insufficiently supported.
+- **Hybrid work.** The web report gave the correct 7.2% and 4.8% rates
+  and their difference in percentage points. The verifier still marked
+  the compound sentence insufficiently supported. The performance
+  margin survived verification. There was no hybrid report to compare.
+- **Class size.** Both reports covered the key estimate and the design
+  critique. Both selected multiple pages about Hanushek's paper. The
+  hybrid answer also called all 11,600 pupils kindergarteners. Its
+  verifier accepted that statement, but [Krueger's account of enrollment](https://hceconomics.uchicago.edu/sites/default/files/events/Krueger_1999_QJE_v114_n2.pdf#page=6)
+  explicitly describes later entrants in grades one through three.
+
+The last error is a concrete reason to inspect original methods and
+participant definitions even when the verification badge is positive.
+
 ## Matched conditions
 
 Run the cases on one checkout, in fresh processes, with the same model,

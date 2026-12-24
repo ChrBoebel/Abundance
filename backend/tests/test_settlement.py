@@ -82,6 +82,15 @@ def test_the_reader_marks_pages_about_research_by_others() -> None:
     )
     assert [bool(item.secondary) for item in marked] == [True, False, False]
 
+    # A page whose title cites the work it repeats is not that work, whatever the reader says.
+    title = "Modified Title: Example (1999) on crane crews"
+    [upload, paper] = mark_secondary(
+        [source("a").model_copy(update={"title": title}),
+         source("b", metadata={"doi": "10.1000/b"}).model_copy(update={"title": title})],
+        [reading("a", False, primary=True), reading("b", False, primary=True)],
+    )  # fmt: skip
+    assert upload.secondary and not paper.secondary
+
 
 def test_second_hand_and_partial_sources_are_named_in_the_report() -> None:
     report = ResearchReport(

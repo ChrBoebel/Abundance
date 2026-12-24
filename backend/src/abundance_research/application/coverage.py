@@ -11,6 +11,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import zip_longest
 
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.application.quantities import states_value, unit_issue
@@ -130,7 +131,17 @@ def open_points(
     own = [f for f in findings if f.evidence_id == record.id and is_first_hand(f, record)]
     if not own:
         return []
-    points = [
+    expected = next((f for f in own if f.kind is FindingKind.EXPECTATION), None)
+    points = []
+    if expected and not any(_answers(f, record) for f in own):
+        points.append(
+            OpenPoint(
+                "The outcome that the study measured for the whole sample, with the value of every "
+                f"group and its unit. Only this expectation is known so far: {expected.statement}",
+                (expected.quote,),
+            )
+        )
+    points += [
         OpenPoint(
             "The value of every group with its unit, or the exact cut-off with its own figures, "
             f"for this statement: {finding.statement}",
@@ -139,7 +150,8 @@ def open_points(
         )
         for finding in own
         if finding.kind is FindingKind.RESULT and not _is_exact(finding, record.excerpt)
-    ][: _MAX_POINTS - 2]
+    ]
+    points = points[: _MAX_POINTS - 2]
     limits = [f for f in own if f.kind is FindingKind.LIMIT]
     limited = {finding.question for finding in limits}
     missing = set(unanswered(findings, evidence, facets)) - limited
@@ -169,15 +181,29 @@ def work_to_reread(
     facets: Sequence[ResearchFacet],
     queries: Mapping[str, Sequence[str]],
 ) -> tuple[EvidenceRecord, list[OpenPoint]] | None:
-    """Choose the original behind most answers, if parts of it are still unread."""
+    """Choose the original with a question that only it can answer, else the central one.
+
+    A study of which only forecasts or metadata are known would otherwise lose its
+    side of a comparison to the study that is already well covered.
+    """
     asked = {f.question for f in facets if f.relation is not EvidenceRelation.CHALLENGES}
 
-    def weight(record: EvidenceRecord) -> tuple[int, int]:
+    missing = set(unanswered(findings, evidence, facets)) & asked
+    missing -= {f.question for f in findings if f.kind is FindingKind.LIMIT}
+
+    def weight(record: EvidenceRecord) -> tuple[int, int, int]:
         own = [f for f in findings if f.evidence_id == record.id and is_first_hand(f, record)]
         answers = [f for f in own if f.question in asked]
-        return sum(f.kind is FindingKind.RESULT for f in answers), len(answers)
+        unmeasured = any(f.kind is FindingKind.EXPECTATION for f in own) and not any(
+            _answers(f, record) for f in own
+        )
+        return (
+            len({f.question for f in answers} & missing) + unmeasured,
+            sum(f.kind is FindingKind.RESULT for f in answers),
+            len(answers),
+        )
 
-    candidates = [record for record in evidence if record.id in texts and weight(record)[1]]
+    candidates = [record for record in evidence if record.id in texts and weight(record)[2]]
     if not candidates:
         return None
     central = max(candidates, key=weight)
@@ -368,6 +394,10 @@ def complete_claims(
         # Without an objection, the report should at least say how far it reaches.
         groups.append(limits)
     central = {ref for claim in main for ref in claim.evidence_ids}
+    for ref in dict.fromkeys(ref for claim in kept for ref in claim.evidence_ids):
+        # Forecasts or metadata of a study are no answer without what it measured.
+        if all(_tells_no_result(claim, findings) for claim in kept if ref in claim.evidence_ids):
+            groups.append([f for f in findings if f.evidence_id == ref and _answers(f, records[ref])])
 
     def covered(group: Iterable[Finding], among: Sequence[Claim]) -> bool:
         return any(_states(claim, finding) for finding in group for claim in among)
@@ -377,7 +407,9 @@ def complete_claims(
         if not group or covered(group, kept) or added == _MAX_ADDED:
             continue
         if len(kept) >= max_claims:
-            spare = _spare(kept, [g for g in groups if covered(g, kept)], records, covered)
+            spare = _spare(
+                kept, [g for g in groups if covered(g, kept)], records, covered, findings
+            )
             if spare is None:
                 continue
             kept.remove(spare)
@@ -400,11 +432,18 @@ def complete_claims(
     return kept
 
 
+def _tells_no_result(claim: Claim, findings: Sequence[Finding]) -> bool:
+    """Tell whether a claim only holds forecasts, methods or bibliographic facts."""
+    kinds = {f.kind for f in findings if claim.quotes.get(f.evidence_id) == f.quote}
+    return bool(kinds) and not kinds & {FindingKind.RESULT, FindingKind.LIMIT}
+
+
 def _spare(
     claims: Sequence[Claim],
     groups: Sequence[Sequence[Finding]],
     records: Mapping[str, EvidenceRecord],
     covered: Callable[[Iterable[Finding], Sequence[Claim]], bool],
+    findings: Sequence[Finding],
 ) -> Claim | None:
     """Find a claim whose removal leaves every answered question answered."""
     spare = [
@@ -413,6 +452,51 @@ def _spare(
         if not claim.counter_evidence
         and all(covered(group, [c for c in claims if c is not claim]) for group in groups)
     ]
-    # Prefer to give up a claim that only rests on reports about others.
+    # Prefer to give up a claim that only rests on reports about others, then one that
+    # tells no result at all.
     second_hand = [c for c in spare if all(records[ref].secondary for ref in c.evidence_ids)]
-    return next(iter([*second_hand, *spare]), None)
+    aside = [claim for claim in spare if _tells_no_result(claim, findings)]
+    return next(iter([*second_hand, *aside, *spare]), None)
+
+
+def claims_from_findings(
+    findings: Sequence[Finding],
+    evidence: Sequence[EvidenceRecord],
+    facets: Sequence[ResearchFacet],
+    max_claims: int,
+) -> list[Claim]:
+    """Publish the reader's own sentences if the editing step gave no usable answer.
+
+    Every question gets the measured results of the originals first, one per study in
+    turn, then a limit. The sentences pass the same checks as any other claim.
+    """
+    records = {record.id: record for record in evidence}
+
+    def usable(kind: FindingKind, question: str) -> list[Finding]:
+        own = [
+            f
+            for f in findings
+            if f.question == question and f.kind is kind and is_first_hand(f, records[f.evidence_id])
+        ]
+        own.sort(key=lambda f: (f.subgroup, not _is_exact(f, records[f.evidence_id].excerpt)))
+        first = {f.evidence_id: f for f in reversed(own)}
+        return [f for f in own if first[f.evidence_id] is f]
+
+    ordered = sorted(facets, key=lambda facet: facet.relation is EvidenceRelation.CHALLENGES)
+    results = [usable(FindingKind.RESULT, facet.question) for facet in ordered]
+    limits = [usable(FindingKind.LIMIT, facet.question)[:1] for facet in ordered]
+    turns = [f for turn in zip_longest(*results) for f in turn if f]
+    chosen: list[Claim] = []
+    # One place stays free for a limit, if there is one.
+    room = max(1, max_claims - any(limits))
+    for group, size in ((turns, room), ([f for g in limits for f in g], max_claims)):
+        for finding in group:
+            if len(chosen) < size and not any(_states(claim, finding) for claim in chosen):
+                chosen.append(
+                    Claim(
+                        statement=finding.statement,
+                        evidence_ids=[finding.evidence_id],
+                        quotes={finding.evidence_id: finding.quote},
+                    )
+                )
+    return chosen

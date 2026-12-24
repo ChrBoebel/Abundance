@@ -345,6 +345,8 @@ class FindingKind(str, Enum):
     """What a finding tells about a study."""
 
     RESULT = "result"
+    # A forecast or an estimate of an effect. It never stands for the measured one.
+    EXPECTATION = "expectation"
     DESIGN = "design"
     LIMIT = "limit"
     IDENTITY = "identity"

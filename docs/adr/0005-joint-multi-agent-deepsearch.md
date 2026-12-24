@@ -279,6 +279,31 @@ manifest names the digest of the register. A missing file leaves search
 available with an explicit warning. This keeps old reports and data indexes
 readable across releases.
 
+### Completing the answer in graph v17
+
+The [first paired run](../paired-eval.md#first-paired-results) exposed four
+different failures after retrieval. The workflow retains its existing call
+budget and handles them at the following boundaries.
+
+- Set the language of the inquiry once and pass it to the model roles.
+  The language check recognizes German and English. Unclear inputs leave
+  the choice with the model.
+- The reader labels expectations separately from measurements. Predictions
+  cannot satisfy a request for measured outcomes or act as counterevidence.
+  A missing observed result can trigger the second reading.
+- Compose in one request. For DeepSeek V4 the composer requests no
+  reasoning and caps the response at 5,000 tokens. If structured output
+  is invalid, retain already bound reader findings, flag the failure in
+  open questions and send the resulting claims through the usual checks.
+  Provider failures still fail the run.
+- Compare group rates with reported absolute and relative changes. Reuse
+  the single correction step for unit or language problems. If a number
+  coincides with a difference by chance, this heuristic can reject a valid
+  formulation. Predictions also depend on how the reader labels them.
+
+The [verification gate](../verification.md) tests claim judgments.
+It does not measure whether the composer covered the entire question.
+
 ### Claim verification
 
 - One pair per call. A failed pair never stops another.

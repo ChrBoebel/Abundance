@@ -3,7 +3,11 @@
 import pytest
 
 from abundance_research.application.wording import (
+    cites_a_work,
+    is_other_language,
+    language_of,
     null_effect_note,
+    without_labels,
     without_unstated_scope,
 )
 
@@ -65,3 +69,50 @@ def test_an_equivalence_test_is_no_proof_of_zero_effect() -> None:
     within = "Es gab keinen Effekt oberhalb der Grenze von 0,1 Punkten."
     assert null_effect_note(within, [quote], german=True) is None
     assert null_effect_note("Grades rose by 3 percent.", [quote], german=False) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [
+        ("Die Kräne bewegten bei dichtem Nebel weniger Container als an klaren Tagen.", "de"),
+        ("In dense fog, the cranes moved fewer containers than on clear days.", "en"),
+        # A quoted title keeps its own language.
+        ("Die Studie „Crane crews and the handling of containers in fog“ wurde im Hafen durchgeführt.", "de"),
+        ("Crane Fog 2024", None),
+        ("", None),
+    ],
+)
+def test_the_language_of_a_sentence_is_told_only_if_clear(text, language) -> None:
+    assert language_of(text) == language
+    assert is_other_language(text, "de-DE") is (language == "en")
+    assert not is_other_language(text, "fr") and not is_other_language(text, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "source", "expected"),
+    [
+        ("C2: Crews moved fewer containers.", "", "Crews moved fewer containers."),
+        ("Crews moved fewer containers (F3, F4).", "", "Crews moved fewer containers."),
+        ("As C2 shows, crews moved less.", "", None),
+        # The same characters can belong to the subject.
+        ("Vitamin C2 helped (C2).", "Vitamin C2 was given.", "Vitamin C2 helped (C2)."),
+        ("The F1 score rose.", "An F1 score of 0.8", "The F1 score rose."),
+        ("Crane AC2 and C2-level staff moved less.", "", "Crane AC2 and C2-level staff moved less."),
+    ],
+)
+def test_labels_of_a_prompt_never_stay_in_the_prose(text, source, expected) -> None:
+    assert without_labels(text, source) == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "cites"),
+    [
+        ("Modified Title: Example (1999) on crane crews", True),
+        ("Summary of Example and Sample (2004a)", True),
+        ("Example et al. (2011): crews in fog", True),
+        ("Crane crews in dense fog (2024)", False),
+        ("Crane crews in dense fog", False),
+    ],
+)
+def test_a_title_can_name_the_work_that_a_page_is_about(title, cites) -> None:
+    assert cites_a_work(title) is cites

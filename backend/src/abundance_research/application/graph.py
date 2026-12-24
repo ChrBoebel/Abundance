@@ -7,7 +7,7 @@ import operator
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Annotated, Any, TypedDict, TypeVar
 
@@ -33,6 +33,7 @@ from abundance_research.application.contracts import (
 )
 from abundance_research.application.coverage import (
     OpenPoint,
+    claims_from_findings,
     complete_claims,
     count_dropped,
     describe_coverage,
@@ -71,9 +72,15 @@ from abundance_research.application.settlement import (
     mark_secondary,
     order_evidence,
     summarize_tracks,
+    unedited_question,
     unread_question,
 )
-from abundance_research.application.wording import without_unstated_scope
+from abundance_research.application.wording import (
+    is_other_language,
+    language_name,
+    language_of,
+    without_unstated_scope,
+)
 from abundance_research.application.works import exact_titles
 from abundance_research.domain import (
     AssessedEvidenceRelation,
@@ -105,7 +112,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v16"
+RESEARCH_GRAPH_VERSION = "research-graph-v17"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 
@@ -129,6 +136,8 @@ class ResearchGraphState(TypedDict, total=False):
     evidence_assessments: list[dict[str, Any]]
     evidence_assessment_summary: dict[str, Any]
     second_reading: dict[str, int]
+    # True if the editing step failed and the claims are the reader's sentences.
+    unedited: bool
     claims: list[dict[str, Any]]
     claim_verifications: list[dict[str, Any]]
     claim_verification_summary: dict[str, Any]
@@ -151,6 +160,7 @@ _CLEAN_STATE: dict[str, Any] = {
     "evidence_assessments": [],
     "evidence_assessment_summary": {},
     "second_reading": {},
+    "unedited": False,
     "claims": [],
     "claim_verifications": [],
     "claim_verification_summary": {},
@@ -405,7 +415,10 @@ class AbundanceResearchGraph:
         )
         # A caller can reuse a checkpoint thread. Clear downstream results
         # before any fallible work so a failed run cannot inherit a report.
-        return dict(_CLEAN_STATE)
+        # One language for all steps. Sources in another one would otherwise decide.
+        language = command.inquiry.language or language_of(command.inquiry.question)
+        inquiry = command.inquiry.model_copy(update={"language": language})
+        return {**_CLEAN_STATE, "command": replace(command, inquiry=inquiry).to_payload()}
 
     async def _create_plan(
         self, state: ResearchGraphState, writer: StreamWriter
@@ -1155,16 +1168,24 @@ class AbundanceResearchGraph:
             )
             return bind_claims(_validated(claims, Claim), evidence)
 
-        claims = await self._observe_operation(
-            writer,
-            kind=OperationKind.MODEL,
-            operation="claims.compose",
-            stage=ResearchStage.SYNTHESIS,
-            component=_component_name(self._model, "research-model"),
-            model=command.model,
-            invoke=compose,
-            count_results=len,
-        )
+        unedited = False
+        try:
+            claims = await self._observe_operation(
+                writer,
+                kind=OperationKind.MODEL,
+                operation="claims.compose",
+                stage=ResearchStage.SYNTHESIS,
+                component=_component_name(self._model, "research-model"),
+                model=command.model,
+                invoke=compose,
+                count_results=len,
+            )
+        except ResearchFailure as exc:
+            if exc.code is not FailureCode.MODEL_OUTPUT_INVALID:
+                raise
+            # The findings are read and bound. An unusable answer must not discard them.
+            unedited = True
+            claims = claims_from_findings(findings, evidence, facets, policy.limits.max_claims)
         titles = original_titles(evidence)
         claims = policy.bound_claims(
             [
@@ -1174,9 +1195,12 @@ class AbundanceResearchGraph:
                 )
             ]
         )
-        claims = await self._settle_units(command, writer, claims, evidence)
+        claims = await self._settle_wording(command, writer, claims, evidence, findings)
         # Last, because an objection may repeat the final wording of a claim.
-        return {"claims": _dump(place_objections(claims, findings, facets))}
+        return {
+            "claims": _dump(place_objections(claims, findings, facets)),
+            "unedited": unedited,
+        }
 
     @staticmethod
     def _plain_wording(
@@ -1190,19 +1214,21 @@ class AbundanceResearchGraph:
         )
         return claim.model_copy(update={"statement": without_unstated_scope(statement, source)})
 
-    async def _settle_units(
+    async def _settle_wording(
         self,
         command: ResearchCommand,
         writer: StreamWriter,
         claims: list[Claim],
         evidence: Sequence[EvidenceRecord],
+        findings: Sequence[Finding],
     ) -> list[Claim]:
-        """Ask once for a wording without wrong units and without details from elsewhere.
+        """Ask once for a wording in the right language, with right units and no extra details.
 
         A claim that keeps a wrong unit is published with a note and never verified,
         because the source can contain the same mistake and would seem to confirm it.
         A claim that keeps its extra details is verified as it is.
         """
+        language = command.inquiry.language
         remarks: dict[str, str] = {}
         bare: dict[str, MissingUnit] = {}
         overloaded: dict[str, str] = {}
@@ -1226,8 +1252,36 @@ class AbundanceResearchGraph:
                         f"The passage does not state {', '.join(extra)}. Leave out these details "
                         "and keep the result with all its other figures."
                     )
+        foreign = {c.id for c in claims if is_other_language(c.statement, language)}
+        for claim in claims:
+            if claim.id in foreign:
+                overloaded.setdefault(claim.id, " ".join(claim.quotes.values()))
+                remarks[claim.id] = " ".join(
+                    [
+                        remarks.get(claim.id, ""),
+                        f"The sentence has the wrong language. Write it in {language_name(language)}.",
+                    ]
+                ).strip()
+
+        def in_language(settled: list[Claim]) -> list[Claim]:
+            # The reader may have worded the same finding in the right language.
+            own = {
+                (f.evidence_id, f.quote): f.statement
+                for f in findings
+                if not is_other_language(f.statement, language)
+            }
+            return [
+                claim.model_copy(update={"statement": known})
+                if claim.id in foreign
+                and is_other_language(claim.statement, language)
+                and len(claim.quotes) == 1
+                and (known := own.get(next(iter(claim.quotes.items()))))
+                else claim
+                for claim in settled
+            ]
+
         if not remarks or not self._within_soft_limits(command):
-            return claims
+            return in_language(claims)
 
         async def reword() -> dict[str, str]:
             proposed = await self._model.repair_claims(
@@ -1250,6 +1304,7 @@ class AbundanceResearchGraph:
                 for ref, statement in worded.items()
                 if not claim_unit_issue(statement, asked[ref].evidence_ids, evidence)
                 and (ref not in bare or bare[ref].settled_by(statement))
+                and not is_other_language(statement, language)
                 and (
                     ref not in overloaded
                     or keeps_core(statement, asked[ref].statement, overloaded[ref])
@@ -1268,11 +1323,13 @@ class AbundanceResearchGraph:
                 count_results=len,
             )
         except Exception:
-            return claims
-        return [
-            claim.model_copy(update={"statement": statements.get(claim.id, claim.statement)})
-            for claim in claims
-        ]
+            return in_language(claims)
+        return in_language(
+            [
+                claim.model_copy(update={"statement": statements.get(claim.id, claim.statement)})
+                for claim in claims
+            ]
+        )
 
     async def _verify_claims(
         self, state: ResearchGraphState, writer: StreamWriter
@@ -1432,6 +1489,7 @@ class AbundanceResearchGraph:
                 if claim.evidence_ids
                 and statements.get(claim.id)
                 and statements[claim.id] != claim.statement
+                and not is_other_language(statements[claim.id], command.inquiry.language)
                 and not claim_unit_issue(
                     statements[claim.id], claim.evidence_ids[:1], draft.evidence
                 )
@@ -1514,6 +1572,7 @@ class AbundanceResearchGraph:
                 # The checked claims are paid for and complete without prose.
                 pass
         evidence = order_evidence(_validated(state["evidence"], EvidenceRecord), claims)
+        german = (command.inquiry.language or "de")[:2] == "de"
         report = finalize_report(
             ResearchReport(
                 inquiry_id=command.inquiry.id,
@@ -1524,8 +1583,9 @@ class AbundanceResearchGraph:
                 claims=[*confirmed, *unconfirmed],
                 evidence=evidence,
                 open_questions=[
+                    *([unedited_question(german)] if state["unedited"] else []),
                     *text.open_questions,
-                    *unread_question(evidence, german=(command.inquiry.language or "de")[:2] == "de"),
+                    *unread_question(evidence, german=german),
                 ],
                 tracks=summarize_tracks(
                     list(self._agents),

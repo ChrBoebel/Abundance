@@ -15,6 +15,8 @@ from abundance_research.application.quantities import (
     UnitConflict,
     unit_issue,
 )
+from abundance_research.application.wording import cites_a_work
+from abundance_research.application.works import page_dois, publication_id
 from abundance_research.domain import (
     Claim,
     ClaimEvidenceVerification,
@@ -57,6 +59,22 @@ def claim_unit_issue(
     )
 
 
+def _is_about_a_work(record: EvidenceRecord | None) -> bool:
+    """Recognize summaries and uploads whose own title cites the work they are about.
+
+    Such a page can repeat a study so closely that a reader takes it for the study. A
+    scholarly host or an identifier of its own speaks for a work, such as a replication.
+    """
+    return (
+        record is not None
+        and record.assessment.source_kind not in {SourceKind.ACADEMIC, SourceKind.PRIMARY}
+        and publication_id(record.url) is None
+        and not page_dois(record.url)
+        and not record.metadata.get("doi")
+        and cites_a_work(record.title)
+    )
+
+
 def mark_secondary(
     evidence: Sequence[EvidenceRecord], readings: Sequence[WorkReading]
 ) -> list[EvidenceRecord]:
@@ -64,8 +82,10 @@ def mark_secondary(
 
     Our own notes are excluded. They link to the original and carry `text_basis`.
     """
+    records = {record.id: record for record in evidence}
     judged = {
-        reading.assessment.evidence_id: not reading.assessment.is_primary
+        reading.assessment.evidence_id: _is_about_a_work(records.get(reading.assessment.evidence_id))
+        or not reading.assessment.is_primary
         and (
             reading.secondary is True
             or reading.assessment.source_kind in {SourceKind.NEWS, SourceKind.SECONDARY}
@@ -286,6 +306,22 @@ def order_evidence(
     order = dict.fromkeys([*used_evidence_ids(claims), *cited_evidence_ids(claims)])
     rank = {ref: index for index, ref in enumerate(order)}
     return sorted(evidence, key=lambda record: rank.get(record.id, len(rank)))
+
+
+def unedited_question(german: bool) -> OpenQuestion:
+    """Say in the report that the editing step failed and what that means."""
+    return OpenQuestion(
+        question=(
+            "Wie hängen die Einzelbefunde zusammen?" if german else "How do the single findings relate?"
+        ),
+        why_it_matters=(
+            "Der Schritt, der die Befunde zusammenführt, ist ausgefallen. Die Aussagen sind einzelne "
+            "Befunde aus den Quellen. Ein Abgleich mit Gegenbelegen fehlt."
+            if german
+            else "The step that brings the findings together failed. The claims are single "
+            "findings of the sources. They were not compared with counterevidence."
+        ),
+    )
 
 
 def unread_question(evidence: Sequence[EvidenceRecord], *, german: bool) -> list[OpenQuestion]:

@@ -463,7 +463,8 @@ def _marked(url: str, title: str, *, linked: bool = False) -> PublicationNotice 
 
 def _site_title(value: Any, text: str) -> str | None:
     """Use the reported title only if the page supports it, else its first heading."""
-    title = " ".join(value.split())[:500] if isinstance(value, str) else ""
+    # Some sites leave Markdown emphasis in their titles.
+    title = " ".join(value.replace("**", " ").split())[:500] if isinstance(value, str) else ""
     if title and not _GENERIC_TITLE.fullmatch(title) and not _BLOCKED.search(title):
         content = f" {_words(text)} "
         parts = [part for part in _words(title).split() if len(part) > 3]

@@ -77,6 +77,78 @@ def without_unstated_scope(statement: str, source: str) -> str:
     return text
 
 
+_FUNCTION_WORDS = {
+    "de": frozenset(
+        "der die das den dem des ein eine einen einem einer und oder nicht mit bei von vom zum zur auf"
+        " für ist sind war waren wurde wurden im sich als nach durch dass wie werden wird hat haben"
+        " keine kein über unter zwischen welche welcher gegenüber auch aus eines ohne".split()
+    ),
+    "en": frozenset(
+        "the of and or not with by from to for is are was were has have had that this these than"
+        " on at as it its be been which who their when while did does do how what no an into"
+        " between after before".split()
+    ),
+}
+_LANGUAGE_NAMES = {"de": "German", "en": "English"}
+_QUOTATION = re.compile(r"[„“”\"«»][^„“”\"«»]{3,300}[“”\"«»]")
+
+
+def language_of(text: str) -> str | None:
+    """Tell German from English by function words, or None if that is not clear.
+
+    Titles in quotation marks keep the language of the source and do not count.
+    """
+    words = re.findall(r"[^\W\d_]+", _QUOTATION.sub(" ", text).casefold())
+    counts = {code: sum(word in known for word in words) for code, known in _FUNCTION_WORDS.items()}
+    [(best, most), (_, other)] = sorted(counts.items(), key=lambda item: -item[1])
+    return best if most >= 2 and most >= 2 * other + 1 else None
+
+
+def is_other_language(text: str, language: str | None) -> bool:
+    """Tell whether a text is clearly in the other language than the requested one."""
+    wanted = (language or "").casefold().split("-")[0]
+    found = language_of(text)
+    return wanted in _FUNCTION_WORDS and found is not None and found != wanted
+
+
+def language_name(language: str | None) -> str | None:
+    """Name a language for a prompt. A bare code is easy to overlook."""
+    return _LANGUAGE_NAMES.get((language or "").casefold().split("-")[0], language)
+
+
+_LABEL = r"[CFQP]\d{1,2}"
+_LEADING_LABEL = re.compile(rf"^\s*[(\[]?(?P<label>{_LABEL})[)\]]?\s*[:.–—-]\s+")
+_BRACKETED_LABELS = re.compile(rf"\s*[(\[](?P<labels>{_LABEL}(?:\s*[,;]\s*{_LABEL})*)[)\]]")
+_ANY_LABEL = re.compile(rf"(?<![\w-]){_LABEL}(?![\w-])")
+
+
+def without_labels(text: str, source: str) -> str | None:
+    """Remove labels of a prompt, such as `C2:`, that no source text contains.
+
+    Return None if one remains inside the sentence, where removal would break it.
+    """
+    known = set(_ANY_LABEL.findall(source))
+    match = _LEADING_LABEL.match(text)
+    if match and match["label"] not in known:
+        text = text[match.end() :]
+    text = _BRACKETED_LABELS.sub(
+        lambda found: found[0] if known & set(_ANY_LABEL.findall(found["labels"])) else "", text
+    )
+    return None if set(_ANY_LABEL.findall(text)) - known else text.strip()
+
+
+# A title that cites an author with a year belongs to a page about that work.
+_CITED_IN_TITLE = re.compile(
+    r"\b[A-ZÀ-Þ][\w'’-]+(?:\s+et\s+al\.?|(?:,\s*[A-ZÀ-Þ][\w'’-]+)*,?\s+(?:and|und|&)\s+[A-ZÀ-Þ][\w'’-]+)?"
+    r",?\s*\((?:19|20)\d\d[a-z]?\)"
+)
+
+
+def cites_a_work(title: str) -> bool:
+    """Tell whether a title names another work as in `Smith and Jones (2004)`."""
+    return bool(_CITED_IN_TITLE.search(title))
+
+
 # A sentence that denies an effect without naming how that was established.
 _NO_EFFECT = re.compile(
     r"\bkein(?:e[nr]?)?\s+(?:\w+\s+)?(?:effekt|einfluss|auswirkung|wirkung|unterschied)\w*"

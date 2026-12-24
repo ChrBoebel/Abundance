@@ -127,6 +127,11 @@ _NO_LEVEL_AFTER = re.compile(
     r"|\s*[€$£]",
     re.IGNORECASE,
 )
+# `the reduction was 2.4%` names a change without `by` or `of`. The arithmetic decides.
+_NAMED_CHANGE = re.compile(
+    rf"\b\w*{_CHANGE_NOUN}\w{{0,3}}\b(?!\s+(?:from|von|between|zwischen)\b)[^\d.;:!?]{{1,40}}$",
+    re.IGNORECASE,
+)
 _RANGE = re.compile(r"\s*(?:[-–—]|bis(?:\s+zu)?)\s*", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"(?<!\bvs)[.!?]\s+(?=[A-ZÄÖÜ])|\n\s*\n")
 _MAX_PAIR_DISTANCE = 120
@@ -226,8 +231,28 @@ def _is_relative(change: _Quantity, first: _Quantity, second: _Quantity) -> bool
     return False
 
 
+def _named_changes(text: str, levels: Sequence[_Quantity]) -> list[_Quantity]:
+    """Return percentages that a noun such as `reduction` introduces as a change."""
+    return [
+        item
+        for item in levels
+        if re.search(r"%|percent|per\s+cent|prozent", text[item.start : item.end], re.IGNORECASE)
+        and _NAMED_CHANGE.search(text[max(0, item.start - 60) : item.start])
+    ]
+
+
 def _conflicts(text: str) -> list[UnitConflict]:
     changes, levels = _quantities(text)
+    for named in _named_changes(text, levels):
+        others = [item for item in levels if item is not named]
+        # Three shares can add up by chance. So the noun and the difference are both needed.
+        for pair in pairwise(others):
+            if (
+                pair[0].value != pair[1].value
+                and _is_difference(named, *pair)
+                and not _is_relative(named, *pair)
+            ):
+                return [UnitConflict(named.text, False, (pair[0].text, pair[1].text))]
     pairs = [
         (first, second)
         for first, second in pairwise(levels)
@@ -257,7 +282,10 @@ def unit_conflict(statement: str, passages: Sequence[str] = ()) -> UnitConflict 
     """
     if own := _conflicts(statement):
         return own[0]
-    claimed = {(item.value, item.points) for item in _quantities(statement)[0]}
+    changes, levels = _quantities(statement)
+    claimed = {
+        (item.value, item.points) for item in [*changes, *_named_changes(statement, levels)]
+    }
     if not claimed:
         return None
     for passage in passages:

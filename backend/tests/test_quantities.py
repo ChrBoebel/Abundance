@@ -153,3 +153,24 @@ def test_only_a_figure_apart_from_the_test_is_a_value() -> None:
     assert not states_value("The drop was significant for night shifts (t(80) = 2.1, P < 0.05).")
     assert not states_value("In the trial of 2024, failures fell by a third.")
     assert states_value("Failures fell for shifts of more than 10 hours (P = 0.02).")
+
+
+@pytest.mark.parametrize(
+    ("text", "wrong"),
+    [
+        ("Die Ausfallquote lag bei 7,2 % und 4,8 %; die Reduktion betrug 2,4 % bzw. ein Drittel (33 %).", True),
+        ("The failure rate was 7.2% and 4.8%; the difference was 2.4%.", True),
+        ("The failure rate was 7.2% and 4.8%; the difference was 2.4 percentage points.", False),
+        ("The failure rate was 7.2% and 4.8%, and the reduction was 33%.", False),
+        ("Die Reduktion von 7,2 % auf 4,8 % war signifikant.", False),
+        # Three shares can add up by chance.
+        ("In den Werken fielen 10 %, 6 % und 4 % der Teile aus.", False),
+    ],
+)
+def test_a_difference_named_by_a_noun_is_no_percent_change(text: str, wrong: bool) -> None:
+    assert (unit_conflict(text) is not None) is wrong
+
+
+def test_the_values_of_a_named_difference_can_stand_in_the_passage() -> None:
+    passage = "The failure rate was 7.2% in plant A and 4.8% in plant B, so the reduction was 2.4%."
+    assert unit_conflict("Die Reduktion der Ausfälle betrug 2,4 %.", [passage]) is not None

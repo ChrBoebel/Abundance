@@ -74,10 +74,14 @@ what the report may state.
    The report distinguishes selected sources (`opened_count`) from those with
    an assessment (`read_count`). A failed read leaves the source visible with
    `read: false`. Older reports may lack these fields. The reader tags findings
-   by subquestion, result type and scope. The [coverage checks](../backend/src/abundance_research/application/coverage.py)
+   by subquestion, result type and scope. Predictions are marked separately
+   so they cannot fill a gap in measured results. A second reading can target
+   a missing result in a public original. The [coverage checks](../backend/src/abundance_research/application/coverage.py)
    let up to two reader findings fill gaps in a nonempty draft. These findings
    face the same verification as the rest of the draft.
-6. **Bind claims.** Claims cite findings by label. Unknown labels are removed, and a
+6. **Bind claims.** If composition returns invalid structured output, the
+   graph uses bound reader statements and discloses the failure. Those
+   statements still require verification. Claims cite findings by label. Unknown labels are removed, and a
    claim without a known finding is dropped. The
    [report contract](../backend/src/abundance_research/application/report_contract.py)
    caps confidence by source quality and independence. Before verification,

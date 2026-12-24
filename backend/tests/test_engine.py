@@ -122,7 +122,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     assert data["evaluation"]["evidence_assessment"]["status"] == "complete"
 
     metrics = events[-2].data["metrics"]
-    assert metrics["manifest"]["graph_version"] == "research-graph-v16"
+    assert metrics["manifest"]["graph_version"] == "research-graph-v17"
     assert {item["operation"] for item in metrics["operations"]} == {
         "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",
@@ -1159,3 +1159,80 @@ async def test_a_unit_the_source_does_not_give_is_never_called_missing() -> None
     report = published(await collect(joint(Excusing())))["report"]
     [bare] = [claim for claim in report["claims"] if "7.20" in claim["statement"]]
     assert "without a unit" not in bare["statement"] and bare["verdict"] == "not_checked"
+
+
+class Unfinished(FakeModel):
+    """Lose the answer of the editing step, for example at its length limit."""
+
+    code = FailureCode.MODEL_OUTPUT_INVALID
+
+    async def read_work(self, inquiry, record, questions, **options):
+        reading = await super().read_work(inquiry, record, questions, **options)
+        findings = [f.model_copy(update={"question": questions[0]}) for f in reading.findings]
+        return reading.model_copy(update={"findings": findings, "secondary": False})
+
+    async def compose_claims(self, *args, model, **options):
+        self._call("compose", model)
+        raise ResearchFailure(self.code, "public")
+
+
+async def test_a_lost_edit_still_gives_a_checked_report_that_says_so() -> None:
+    model, verifier = Unfinished(), FakeVerifier()
+    events = await collect(joint(model, verifier=verifier))
+    report = published(events)["report"]
+    assert report["claims"] and len(report["claims"]) <= QUICK.max_claims
+    assert all(claim["statement"].endswith("reports a result") for claim in report["claims"])
+    assert {claim["id"] for claim in report["claims"]} == {claim for claim, _ in verifier.pairs}
+    assert "editing" not in report["summary"]
+    assert "step that brings the findings together failed" in str(report["open_questions"][0])
+    # No second attempt, and the failure is counted.
+    assert model.calls.count("compose") == 1
+    metrics = events[-2].data["metrics"]
+    [lost] = [item for item in metrics["operations"] if item["operation"] == "claims.compose"]
+    assert lost["outcome"] == "failed" and metrics["failed_operation_count"] == 1
+    assert "together failed" not in str(published(await collect(joint())))
+
+
+async def test_an_outage_of_the_editing_step_still_stops_the_run() -> None:
+    class Outage(Unfinished):
+        code = FailureCode.PROVIDER_UNAVAILABLE
+
+    events = await collect(joint(Outage()))
+    assert events[-1].type == "run.failed"
+    assert events[-1].data["code"] == "provider_unavailable"
+
+
+@pytest.mark.parametrize("helpful", [True, False])
+async def test_the_language_of_the_question_holds_for_every_claim(helpful) -> None:
+    german = "Die Unfälle sind mit den kürzeren Schichten auf {} gesunken."
+    english = "Accidents have fallen with the shorter shifts in {}."
+    seen = []
+
+    class Foreign(FakeModel):
+        async def read_work(self, inquiry, record, questions, **options):
+            seen.append(inquiry.language)
+            reading = await super().read_work(inquiry, record, questions, **options)
+            findings = [
+                f.model_copy(update={"statement": german.format("Werften")}) for f in reading.findings
+            ]
+            return reading.model_copy(update={"findings": findings})
+
+        async def compose_claims(self, *args, **options):
+            claims = await super().compose_claims(*args, **options)
+            return [c.model_copy(update={"statement": english.format("yards")}) for c in claims]
+
+        async def repair_claims(self, inquiry, claims, rows, *, model, remarks=None):
+            self._call("units", model)
+            assert all("Write it in German" in text for text in (remarks or {}).values())
+            text = german.format("Schiffen") if helpful else english.format("ships")
+            return [claim.model_copy(update={"statement": text}) for claim in claims]
+
+    request = command()
+    request.inquiry.language = None
+    request.inquiry.question = "Wie wirken sich die kürzeren Schichten auf die Unfälle aus?"
+    model = Foreign()
+    report = published(await collect(joint(model), request))["report"]
+    assert set(seen) == {"de"} and model.calls.count("units") == 1
+    # The reader worded the same passage in the right language already.
+    expected = german.format("Schiffen" if helpful else "Werften")
+    assert {claim["statement"] for claim in report["claims"]} == {expected}
