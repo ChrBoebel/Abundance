@@ -18,7 +18,7 @@ from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import BinaryIO, Protocol
 
 import numpy as np
 
@@ -62,6 +62,8 @@ REFERENCE_KEY = hashlib.sha256("\n".join(REFERENCES).encode()).hexdigest()[:8]
 # Increase the last number when the encoding or the file layout changes.
 VERSION = f"e5-{REVISION[:10]}-passage-{MAX_TOKENS}-{REFERENCE_KEY}-v1"
 _CHUNK = 256
+# Passages encoded again before finished vectors are reused.
+_SAMPLES = 64
 _PASSAGES = "SELECT passage, text FROM passages ORDER BY passage"
 
 Ranking = list[tuple[int, float]]
@@ -154,6 +156,91 @@ def _read(path: Path, size: int, space: VectorSpace) -> np.ndarray:
     return matrix
 
 
+def require_prefix(prefix: Path, corpus: Path) -> None:
+    """Require that the corpus starts with all bytes of the other file."""
+    last = b""
+    with prefix.open("rb") as old, corpus.open("rb") as new:
+        while block := old.read(1 << 20):
+            if new.read(len(block)) != block:
+                raise EmbeddingError("The corpus does not start with the given prefix")
+            last = block[-1:]
+        # An unfinished line could continue as a different document.
+        if last != b"\n":
+            raise EmbeddingError("The prefix must end with a complete line")
+        if not new.read(1):
+            raise EmbeddingError("The corpus contains nothing after the prefix")
+
+
+def _find_prefix(
+    db: sqlite3.Connection, prefix_version: str, directory: Path, space: VectorSpace
+) -> np.ndarray:
+    """Map finished vectors that belong to the first passages of this index.
+
+    The file name binds them to the prefix corpus, the index version, the model
+    and every passage text in order. The digest is computed from the new index,
+    so another splitter or order cannot match.
+    """
+    row_bytes = space.columns * 4
+    key = _key(prefix_version, space.version)
+    sizes = {path: path.stat().st_size for path in directory.glob(f"{key}-*.f32")}
+    if not sizes:
+        raise EmbeddingError("The prefix has no finished vectors for this model and index")
+    names = {path.name: path for path in sizes}
+    counts = {size // row_bytes for size in sizes.values()}
+    digest = hashlib.sha256()
+    for count, (_, text) in enumerate(db.execute(_PASSAGES), start=1):
+        digest.update(hashlib.sha256(text.encode()).digest())
+        if count not in counts:
+            continue
+        if path := names.get(f"{key}-{digest.hexdigest()[:24]}.f32"):
+            try:
+                return _read(path, count, space)
+            except ValueError as exc:
+                raise EmbeddingError("The vectors of the prefix are damaged") from exc
+    raise EmbeddingError("The vectors of the prefix do not match its passages")
+
+
+def _check_prefix(
+    db: sqlite3.Connection,
+    matrix: np.ndarray,
+    average: np.ndarray,
+    encoder: TextEncoder,
+) -> None:
+    """Compare every stored average and a sample of newly encoded passages."""
+    for start in range(0, len(matrix), 8192):
+        block = matrix[start : start + 8192]
+        if not (np.abs(block[:, :-1] @ average + block[:, -1]) < 1e-5).all():
+            raise EmbeddingError("The vectors of the prefix are damaged")
+    rows = np.unique(np.linspace(0, len(matrix) - 1, _SAMPLES, dtype=int))
+    for row in rows:
+        (text,) = db.execute(
+            "SELECT text FROM passages WHERE passage=?", (int(row) + 1,)
+        ).fetchone()
+        # A different runtime or processor may round differently. Then a new
+        # build would not reproduce these vectors either.
+        if not np.array_equal(encoder.encode([text])[0], matrix[row, :-1]):
+            raise EmbeddingError("The local model does not reproduce the prefix vectors")
+
+
+def _copy_prefix(
+    stream: BinaryIO, partial: Path, done: int, matrix: np.ndarray, space: VectorSpace
+) -> int:
+    """Continue an unfinished file with stored vectors and return its rows."""
+    if done:
+        started = np.memmap(partial, np.float32, "r", shape=(done, space.columns))
+        for start in range(0, min(done, len(matrix)), 8192):
+            ours = started[start : start + 8192]
+            stored = matrix[start : start + len(ours)]
+            if not np.array_equal(ours[: len(stored), :-1], stored[:, :-1]):
+                raise EmbeddingError(
+                    "An unfinished build contains other vectors. Nothing was changed"
+                )
+    for start in range(done, len(matrix), 8192):
+        stream.write(matrix[start : start + 8192].tobytes())
+    stream.flush()
+    return max(done, len(matrix))
+
+
 def build_vectors(
     db: sqlite3.Connection,
     corpus_version: str,
@@ -162,13 +249,20 @@ def build_vectors(
     encoder: TextEncoder | None = None,
     space: VectorSpace | None = None,
     workers: int = 4,
+    prefix_version: str | None = None,
 ) -> Path:
-    """Encode all passages, resume after an interruption and publish atomically."""
+    """Encode all passages, resume after an interruption and publish atomically.
+
+    With `prefix_version`, the finished local vectors of that corpus are copied
+    if they belong to the first passages. Any doubt raises an error.
+    """
     import fcntl  # Unix only. Searching must also work on Windows.
 
     directory = directory or vector_directory()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     space = space or _local_space()
+    if prefix_version is not None and space != _local_space():
+        raise EmbeddingError("Only local vectors can be reused")
     row_bytes = space.columns * 4
     target, size = _location(db, corpus_version, directory, space)
     if target.is_file():
@@ -179,6 +273,9 @@ def build_vectors(
             logger.warning("Rebuilding invalid passage vectors")
     if size == 0:
         raise ValueError("The corpus has no passages")
+    reused = None
+    if prefix_version is not None:
+        reused = _find_prefix(db, prefix_version, directory, space)
     encoder = encoder or _encoder()
     # Quantized E5 scores shift slightly with the batch. Single texts keep every
     # local vector independent of its neighbors, and threads recover the speed.
@@ -190,6 +287,11 @@ def build_vectors(
         ]
     )
     average = references.mean(axis=0)
+    if reused is not None:
+        _check_prefix(db, reused, average, encoder)
+        # The last chunk was shorter than it is now, and the rounding of the
+        # stored average depends on that. Encode those few passages again.
+        reused = reused[: len(reused) // _CHUNK * _CHUNK]
     partial = target.with_suffix(".partial")
     with partial.open("ab") as stream, ThreadPoolExecutor(workers) as pool:
         try:
@@ -198,6 +300,10 @@ def build_vectors(
             raise ValueError("Another process is building these vectors") from exc
         done = min(stream.tell() // row_bytes, size)
         stream.truncate(done * row_bytes)
+        if reused is not None:
+            before = done
+            done = _copy_prefix(stream, partial, done, reused, space)
+            logger.info("Reused %d of %d passages", done - before, size)
         rows = db.execute(_PASSAGES + " LIMIT -1 OFFSET ?", (done,))
         while chunk := rows.fetchmany(_CHUNK):
             texts = [text for _, text in chunk]
@@ -328,10 +434,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--max-cost-usd", type=float, help="Required limit for the openrouter provider"
     )
+    parser.add_argument(
+        "--reuse-prefix",
+        type=Path,
+        metavar="CORPUS",
+        help="Copy finished local vectors of a corpus with which this one starts",
+    )
     args = parser.parse_args(argv)
     remote = args.provider == "openrouter"
     if remote != (args.max_cost_usd is not None):
         parser.error("--provider openrouter and --max-cost-usd belong together")
+    if remote and args.reuse_prefix:
+        parser.error("--reuse-prefix works only with local vectors")
     from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource
     from abundance_research.application.errors import ResearchFailure
 
@@ -339,12 +453,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         source = LocalCorpusEvidenceSource(args.corpus)
         version = source.observability_artifacts("")[0].version
+        prefix_version = None
+        if args.reuse_prefix:
+            require_prefix(args.reuse_prefix, args.corpus)
+            prefix = LocalCorpusEvidenceSource(args.reuse_prefix)
+            prefix_version = prefix.observability_artifacts("")[0].version
         with source._lock:
             db = source._index()
             if remote:
                 path = _build_remote(db, version, args.max_cost_usd)
             else:
-                path = build_vectors(db, version, workers=args.workers)
+                path = build_vectors(
+                    db, version, workers=args.workers, prefix_version=prefix_version
+                )
     except ImportError:
         parser.error(
             'Install the optional packages with pip install -e ".[multilingual]"'

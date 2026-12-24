@@ -30,6 +30,45 @@ Without a matching file, the search stays lexical. It starts no download and
 encodes no passages. The same applies if the packages or the model are missing
 or a vector file is damaged.
 
+### Extend a finished corpus
+
+When new documents are appended to a corpus, the finished vectors of the first
+part can be reused. The longer file must start with all bytes of the shorter
+one.
+
+```bash
+python -m abundance_research.adapters.passage_vectors data/rag/atlas-en-de.jsonl \
+  --reuse-prefix data/rag/atlas.jsonl --workers 4
+```
+
+The command copies vectors only after these checks succeed.
+
+- The shorter corpus is an exact prefix that ends with a complete line.
+- Its vector file belongs to the same model configuration, index version and
+  passage length. The digest in its name must match the first passages of the
+  new index in text and order.
+- All rows are finite unit vectors, and each stored average fits its vector.
+- The local model reproduces 64 evenly spaced passages bit for bit.
+
+Any mismatch ends the command with an error. It neither falls back to a full
+build nor changes the existing files. The old vectors are opened for reading
+only and remain usable. The new file needs its full size on disk.
+
+The builder computes averages in chunks of 256 passages. It copies complete
+chunks and encodes the shorter last one again. Tests with a deterministic
+encoder show that the result then equals a complete new build byte for byte.
+The same check passed with the local multilingual E5 model on 826 German
+abstracts. A separate build started from the first 320 documents and
+copied 256 complete passage vectors. The finished file matched the
+independently built file for all 1,144 passages byte for byte.
+
+Repeat the same command after an interruption. It checks the copied part
+again and continues with the next passage. Reuse is not available for vectors
+from OpenRouter.
+
+The vector files carry no checksum of their own. The sample would not reveal
+two exchanged rows elsewhere in an altered file.
+
 ## Minimum similarity
 
 E5 gives almost every pair of texts a high cosine similarity. The

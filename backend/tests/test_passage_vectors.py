@@ -1,5 +1,7 @@
 """Test optional passage vectors with a tiny deterministic encoder."""
 
+import hashlib
+import json
 import logging
 import sqlite3
 import subprocess
@@ -180,3 +182,253 @@ def test_import_works_without_unix_file_locks():
         "import abundance_research.adapters.passage_vectors"
     )
     subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
+
+
+class HashEncoder:
+    """Give every text its own dense vector, as a real model does."""
+
+    def __init__(self, fail_after=None):
+        self.passages = []
+        self.fail_after = fail_after
+
+    def encode(self, texts, *, query=False):
+        if not query:
+            if self.fail_after is not None and len(self.passages) >= self.fail_after:
+                raise RuntimeError("stopped")
+            self.passages += texts
+        seeds = [int.from_bytes(hashlib.sha256(t.encode()).digest()[:8]) for t in texts]
+        rows = [np.random.default_rng(seed).normal(size=pv.DIMENSIONS) for seed in seeds]
+        return np.array([row / np.linalg.norm(row) for row in rows], np.float32)
+
+
+ENGLISH = [f"English passage {i}" for i in range(700)]
+GERMAN = [f"Deutsche Passage {i}" for i in range(300)]
+
+
+@pytest.fixture
+def finished(tmp_path):
+    """Build the vectors of the prefix corpus."""
+    return build(tmp_path, database(ENGLISH), "english", HashEncoder())
+
+
+def extend(directory, encoder=None, texts=None, prefix="english", version="both"):
+    return pv.build_vectors(
+        database(texts or ENGLISH + GERMAN),
+        version,
+        directory=directory,
+        encoder=encoder or HashEncoder(),
+        workers=2,
+        prefix_version=prefix,
+    )
+
+
+def snapshot(directory):
+    return {path.name: path.read_bytes() for path in directory.iterdir()}
+
+
+def test_reused_prefix_equals_a_complete_new_build(tmp_path, finished):
+    before = finished.read_bytes()
+    # Another splitter once produced as many passages for the same corpus.
+    build(tmp_path, database(ENGLISH[::-1]), "english", HashEncoder())
+    encoder = HashEncoder()
+    path = extend(tmp_path, encoder)
+    fresh = build(tmp_path / "fresh", database(ENGLISH + GERMAN), "both", HashEncoder())
+    assert path.name == fresh.name and path.read_bytes() == fresh.read_bytes()
+    # 64 samples, then everything after the last full chunk of the prefix.
+    assert len(encoder.passages) == 64 + 1000 - 512
+    assert sorted(encoder.passages[64:]) == sorted((ENGLISH + GERMAN)[512:])
+    assert finished.read_bytes() == before and path != finished
+    unused = HashEncoder()
+    assert extend(tmp_path, unused) == path and unused.passages == []
+
+
+@pytest.mark.parametrize("copied", [0, 1, 300, 512, 600])
+def test_interrupted_reuse_continues_to_the_same_result(tmp_path, finished, copied):
+    fresh = build(tmp_path / "fresh", database(ENGLISH + GERMAN), "both", HashEncoder())
+    target, _ = pv._location(database(ENGLISH + GERMAN), "both", tmp_path)
+    row = 4 * (pv.DIMENSIONS + 1)
+    partial = target.with_suffix(".partial")
+    partial.write_bytes(fresh.read_bytes()[: copied * row] + b"torn row")
+    path = extend(tmp_path)
+    ours, expected = (np.fromfile(p, np.float32).reshape(-1, 385) for p in (path, fresh))
+    assert np.array_equal(ours[:, :-1], expected[:, :-1])
+    assert np.allclose(ours[:, -1], expected[:, -1], atol=1e-6)
+    assert not partial.exists()
+
+
+def test_failure_after_copying_keeps_the_copy(tmp_path, finished):
+    with pytest.raises(RuntimeError, match="stopped"):
+        extend(tmp_path, HashEncoder(fail_after=64))
+    (partial,) = tmp_path.glob("*.partial")
+    assert partial.stat().st_size == 512 * 4 * (pv.DIMENSIONS + 1)
+    # The copy can also be continued by a normal build.
+    encoder = HashEncoder()
+    path = build(tmp_path, database(ENGLISH + GERMAN), "both", encoder)
+    fresh = build(tmp_path / "fresh", database(ENGLISH + GERMAN), "both", HashEncoder())
+    assert len(encoder.passages) == 488 and path.read_bytes() == fresh.read_bytes()
+
+
+def test_unfinished_build_with_other_vectors_is_not_touched(tmp_path, finished):
+    target, _ = pv._location(database(ENGLISH + GERMAN), "both", tmp_path)
+    partial = target.with_suffix(".partial")
+    partial.write_bytes(np.ones((300, pv.DIMENSIONS + 1), np.float32).tobytes())
+    before = snapshot(tmp_path)
+    with pytest.raises(pv.EmbeddingError, match="other vectors"):
+        extend(tmp_path)
+    assert snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize(
+    ("texts", "prefix"),
+    [
+        ([ENGLISH[1], ENGLISH[0], *ENGLISH[2:], *GERMAN], "english"),
+        ([*ENGLISH[:350], "resplit", *ENGLISH[351:], *GERMAN], "english"),
+        ([*GERMAN, *ENGLISH], "english"),
+        (ENGLISH[:600], "english"),
+        (ENGLISH + GERMAN, "another corpus or index version"),
+    ],
+    ids=["order", "splitter", "position", "shorter", "version"],
+)
+def test_vectors_of_other_passages_are_refused(tmp_path, finished, texts, prefix):
+    before, encoder = snapshot(tmp_path), HashEncoder()
+    with pytest.raises(pv.EmbeddingError, match="prefix"):
+        extend(tmp_path, encoder, texts, prefix)
+    assert encoder.passages == [] and snapshot(tmp_path) == before
+
+
+def test_vectors_of_another_model_or_only_unfinished_ones_are_refused(
+    tmp_path, finished, monkeypatch
+):
+    with monkeypatch.context() as patch:
+        patch.setattr(pv, "VERSION", "another-model")
+        with pytest.raises(pv.EmbeddingError, match="no finished vectors"):
+            extend(tmp_path)
+    finished.rename(finished.with_suffix(".partial"))
+    with pytest.raises(pv.EmbeddingError, match="no finished vectors"):
+        extend(tmp_path)
+
+
+@pytest.mark.parametrize("damage", ["short", "nan", "value", "average", "swapped"])
+def test_damaged_prefix_vectors_are_refused_and_kept(tmp_path, finished, damage):
+    data = np.fromfile(finished, np.float32).reshape(700, -1)
+    if damage == "short":
+        data = data[:-1]
+    elif damage == "nan":
+        data[400, 3] = np.nan
+    elif damage == "value":
+        # The norm stays valid, but the stored average reveals the change.
+        data[401, :-1] = np.roll(data[401, :-1], 1)
+    elif damage == "average":
+        data[401, -1] += 1e-3
+    else:
+        data = data[::-1]
+    data.tofile(finished)
+    before = snapshot(tmp_path)
+    with pytest.raises(pv.EmbeddingError):
+        extend(tmp_path)
+    assert snapshot(tmp_path) == before
+
+
+def test_other_runtime_and_remote_vectors_are_refused(tmp_path, finished):
+    class Rounded(HashEncoder):
+        def encode(self, texts, *, query=False):
+            vectors = super().encode(texts, query=query)
+            return vectors if query else np.nextafter(vectors, np.float32(2))
+
+    before = snapshot(tmp_path)
+    with pytest.raises(pv.EmbeddingError, match="does not reproduce"):
+        extend(tmp_path, Rounded())
+    with pytest.raises(pv.EmbeddingError, match="Only local"):
+        pv.build_vectors(
+            database(),
+            "both",
+            directory=tmp_path,
+            encoder=HashEncoder(),
+            space=pv.VectorSpace("remote", 1024, 0.1, 8),
+            prefix_version="english",
+        )
+    assert snapshot(tmp_path) == before
+
+
+def line(number, text):
+    row = {
+        "id": f"W{number}",
+        "title": f"Title {number}",
+        "url": f"https://doi.org/10.1234/{number}",
+        "year": 2020,
+        "authors": ["Ada Example"],
+        "field": "Medicine",
+        "license": "cc-by",
+        "text": text,
+    }
+    return json.dumps(row).encode() + b"\n"
+
+
+@pytest.fixture
+def corpora(tmp_path, monkeypatch):
+    """Write a small corpus and a longer one that starts with the same bytes."""
+    monkeypatch.setenv("RAG_VECTOR_DIR", str(tmp_path / "vectors"))
+    monkeypatch.delenv("RAG_INDEX_DIR", raising=False)
+    monkeypatch.setattr(pv, "_CHUNK", 4)
+    long = " ".join(f"Sentence {i} describes a careful measurement." for i in range(90))
+    old = b"".join(line(i, f"{long} Study {i}.") for i in range(5))
+    small, large = tmp_path / "atlas.jsonl", tmp_path / "atlas-en-de.jsonl"
+    small.write_bytes(old)
+    large.write_bytes(old + line(6, "Schlaf verbessert das Lernen.") + line(7, long))
+    return small, large
+
+
+def test_command_reuses_the_prefix_of_a_real_corpus_index(corpora, tmp_path, monkeypatch, capsys):
+    small, large = corpora
+    monkeypatch.setattr(pv, "_encoder", HashEncoder)
+    assert pv.main([str(small)]) == 0
+    first = capsys.readouterr().out.strip()
+    content = pv.Path(first).read_bytes()
+    encoder = HashEncoder()
+    monkeypatch.setattr(pv, "_encoder", lambda: encoder)
+    assert pv.main([str(large), "--reuse-prefix", str(small), "--workers", "2"]) == 0
+    path = pv.Path(capsys.readouterr().out.strip())
+    assert pv.Path(first).read_bytes() == content
+    monkeypatch.setenv("RAG_VECTOR_DIR", str(tmp_path / "fresh"))
+    monkeypatch.setattr(pv, "_encoder", HashEncoder)
+    assert pv.main([str(large)]) == 0
+    fresh = pv.Path(capsys.readouterr().out.strip())
+    assert path.name == fresh.name and path.read_bytes() == fresh.read_bytes()
+    rows = len(content) // (4 * (pv.DIMENSIONS + 1))
+    assert rows > 8 and "Schlaf verbessert das Lernen." in encoder.passages
+
+
+@pytest.mark.parametrize("change", ["byte", "order", "same", "longer", "open line", "missing", "empty"])
+def test_command_requires_an_exact_prefix(corpora, monkeypatch, capsys, change):
+    small, large = corpora
+    monkeypatch.setattr(pv, "_encoder", HashEncoder)
+    assert pv.main([str(small)]) == 0
+    monkeypatch.setattr(pv, "_encoder", lambda: pytest.fail("model was loaded"))
+    lines = small.read_bytes().splitlines(keepends=True)
+    if change == "byte":
+        large.write_bytes(large.read_bytes().replace(b"Study 3", b"Study 8"))
+    elif change == "order":
+        large.write_bytes(b"".join([lines[1], lines[0], *lines[2:], line(9, "New text.")]))
+    elif change == "same":
+        large.write_bytes(small.read_bytes())
+    elif change == "longer":
+        small.write_bytes(large.read_bytes() + line(9, "New text."))
+    elif change == "open line":
+        small.write_bytes(small.read_bytes()[:-1])
+    elif change == "missing":
+        small.unlink()
+    else:
+        small.write_bytes(b"")
+    directory = pv.vector_directory()
+    before = snapshot(directory)
+    with pytest.raises(SystemExit) as caught:
+        pv.main([str(large), "--reuse-prefix", str(small)])
+    assert caught.value.code == 2 and snapshot(directory) == before
+
+
+def test_command_never_reuses_remote_vectors(corpora, capsys):
+    small, large = corpora
+    options = ["--provider", "openrouter", "--max-cost-usd", "1"]
+    with pytest.raises(SystemExit):
+        pv.main([str(large), *options, "--reuse-prefix", str(small)])
+    assert "only with local vectors" in capsys.readouterr().err
