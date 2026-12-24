@@ -8,6 +8,10 @@ The [source audit in German](live-audit.md) compares four statements from
 two live reports with the original papers, including an outcome that changed
 between a working paper and the final publication.
 
+The [verification experiment](verification.md) uses 26 fixed claim–source
+pairs, including two claims from the hybrid work run. Neither v5 setting
+met the release criteria. The saved observations support offline scoring.
+
 ## Run locally
 
 Install the [backend development dependencies](../backend/README.md#run) and
