@@ -2,25 +2,41 @@
 
 from __future__ import annotations
 
+import asyncio
+import ipaddress
 import re
-from collections.abc import Mapping, Sequence
+import unicodedata
+from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from datetime import datetime
 from hashlib import sha256
 from typing import Any, Protocol
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from tavily import AsyncTavilyClient  # type: ignore[import-untyped]
+from tavily.errors import (  # type: ignore[import-untyped]
+    BadRequestError,
+    ForbiddenError,
+    InvalidAPIKeyError,
+    UsageLimitExceededError,
+)
 
+from abundance_research.application.claim_verification import sentence_spans
 from abundance_research.application.errors import FailureCode, ResearchFailure
+from abundance_research.application.focus import GAP, Focus, focus, screen
 from abundance_research.application.policy import ResearchCapabilityPolicy
+from abundance_research.application.works import normalize_doi, publication_id, work_key
 from abundance_research.domain import (
     Confidence,
     EvidenceRecord,
     EvidenceRelation,
+    Lead,
+    Origin,
     ResearchUnit,
     SourceAssessment,
     SourceKind,
+    TrackResult,
 )
+from abundance_research.observability import WebUsage
 
 _ACADEMIC_HOSTS = (
     "arxiv.org",
@@ -219,3 +235,483 @@ class TavilyEvidenceSource:
             return datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
             return None
+
+
+# Profiles expose people rather than findings. The other sites distribute
+# copies without permission. Neither is a citable source.
+_EXCLUDED_HOSTS = (
+    "facebook.com", "instagram.com", "linkedin.com", "tiktok.com", "x.com", "twitter.com",
+    "pinterest.com", "threads.net", "pastebin.com", "whitepages.com", "spokeo.com",
+    "annas-archive.org", "libgen.is", "libgen.rs", "sci-hub.se", "sci-hub.st", "sci-hub.ru",
+    "z-lib.org",
+)  # fmt: skip
+# A metadata record is not the original it describes.
+_METADATA_HOSTS = ("openalex.org", "api.crossref.org", "api.openalex.org")
+_PRIVATE_SUFFIXES = (
+    "corp", "home", "internal", "intranet", "invalid", "lan", "local", "localhost", "onion", "private",
+)  # fmt: skip
+# Such parameters turn a link into a personal or temporary permission.
+_SECRET_PARAMETERS = {
+    "access_token", "apikey", "api_key", "auth", "authkey", "jsessionid", "password", "phpsessid",
+    "resourcekey", "sessionid", "sharetoken", "sig", "signature", "token", "x-amz-signature",
+    "x-goog-signature",
+}  # fmt: skip
+_BLOCKED = re.compile(
+    r"verify (?:that )?you are (?:a )?human|are you a robot|enable (?:javascript|cookies)|unusual traffic"
+    r"|access (?:to this page has been )?denied|403 forbidden|404 not found|page not found"
+    r"|just a moment|checking your browser|(?:complete|solve) the captcha|request blocked|zugriff verweigert"
+    r"|seite nicht gefunden|javascript aktivieren|(?:sign|log) in to (?:continue|read|view)"
+    r"|subscribe to (?:continue|read)|anmelden, um",
+    re.IGNORECASE,
+)
+_CONFIDENTIAL = re.compile(
+    r"^\W*(?:strictly |streng )?(?:confidential|vertraulich)\b[^\n]{0,80}$"
+    r"|\b(?:for )?internal use only\b|\bnot for (?:public )?(?:distribution|release)\b"
+    r"|\bnur für den (?:internen|dienstlichen) gebrauch\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+_GENERIC_TITLE = re.compile(
+    r"(?:untitled|home|homepage|index|pdf|document|download|full text|abstract|article|login"
+    r"|microsoft word\b.*|.*\.(?:pdf|docx?|html?)|https?://.*)",
+    re.IGNORECASE,
+)
+_NOTICE = re.compile(
+    r"(?:correction|corrigendum|erratum|addendum)(?: to)?\b"
+    r"|(?:reply|response) to\b|(?:comments?|commentary) on\b|(?:review|summary) of\b"
+)
+_RETRACTED = re.compile(r"\b(?:retracted|withdrawn|retraction)\b")
+_MAX_QUERY_CHARS = 400
+_MAX_URLS = 20
+_EXTRACT_ROUNDS = 2
+_FALLBACK_RESULTS = 3
+_OPENING_CHARS = 6000
+_MAX_ACCOUNTS = 1024
+
+
+class TavilyWebClient(TavilyClient, Protocol):
+    """Client surface used to search the web and open known public links."""
+
+    async def extract(self, urls: list[str], **kwargs: Any) -> Mapping[str, Any]:
+        """Return one Tavily extraction response."""
+
+
+def _failure(exc: Exception) -> ResearchFailure:
+    """Hide provider details and tell a temporary problem from a permanent one."""
+    status = getattr(exc, "status_code", None) or getattr(
+        getattr(exc, "response", None), "status_code", None
+    )
+    limited = status == 429 or isinstance(exc, UsageLimitExceededError)
+    refused = isinstance(exc, (BadRequestError, ForbiddenError, InvalidAPIKeyError)) or (
+        isinstance(status, int) and 400 <= status < 500
+    )
+    return ResearchFailure(
+        FailureCode.RATE_LIMITED if limited else FailureCode.PROVIDER_UNAVAILABLE,
+        "Die Websuche ist vorübergehend nicht verfügbar.",
+        retryable=limited or not refused,
+        cause=exc,
+    )
+
+
+def _public_url(value: Any) -> str | None:
+    """Accept only links that anyone can open without a personal permission."""
+    if not isinstance(value, str) or not value.isprintable() or len(value) > 4000:
+        return None
+    url = ResearchCapabilityPolicy.normalize_source_url(value)
+    if not url or len(url) > 4000 or not _valid_host(url):
+        return None
+    parts = urlsplit(url)
+    host = (parts.hostname or "").rstrip(".")
+    try:
+        if not ipaddress.ip_address(host).is_global:
+            return None
+    except ValueError:
+        # Short, reserved and numeric names can point into a private network.
+        suffix = host.rpartition(".")[2]
+        if "." not in host or suffix in _PRIVATE_SUFFIXES or not suffix.replace("-", "").isalnum():
+            return None
+        if suffix.isdigit() or suffix.startswith("0x"):
+            return None
+    names = {name.casefold() for name, _ in parse_qsl(parts.query, keep_blank_values=True)}
+    if names & _SECRET_PARAMETERS or ";jsessionid=" in parts.path.casefold():
+        return None
+    return None if _under_domain(host, _EXCLUDED_HOSTS) else url
+
+
+def _words(text: str) -> str:
+    """Compare wording without case, accents, punctuation or line-break hyphens."""
+    joined = re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "", text)
+    folded = unicodedata.normalize("NFKD", joined.casefold())
+    return " ".join(re.findall(r"\w+", "".join(c for c in folded if not unicodedata.combining(c))))
+
+
+def _readable(text: str) -> bool:
+    """Reject refusals, login pages and documents marked as confidential."""
+    if _CONFIDENTIAL.search(text[:2000]):
+        return False
+    return not (_BLOCKED.search(text[:1500]) and len(text.split()) < 150)
+
+
+def _prose(selection: Focus, title: str) -> int:
+    """Count full sentences. A title, a menu or a metadata table has none."""
+    name = _words(title)
+    count = 0
+    for passage in selection.passages:
+        for start, end in sentence_spans(passage.text):
+            sentence = passage.text[start:end].strip()
+            words = _words(sentence)
+            count += (
+                len(words.split()) >= 8
+                and sentence.rstrip("\"'”’»)]")[-1:] in {".", "!", "?", "。"}
+                and words != name
+            )
+    return count
+
+
+def _same_work(lead: Lead, url: str, title: str, text: str) -> bool:
+    """Require the title of the work in its text and no sign of another work."""
+    wanted = _words(lead.title)
+    known = {lead.key, *([f"doi:{lead.doi.casefold()}"] if lead.doi else [])}
+    stated = publication_id(url)
+    if stated and stated not in known:
+        scheme = stated.partition(":")[0] + ":"
+        if any(key.startswith(scheme) for key in known):
+            return False
+    # The result title may add a site name, but must not announce a reply.
+    if not _NOTICE.match(wanted) and _NOTICE.match(_words(title)):
+        return False
+    opening = text[:_OPENING_CHARS]
+    words = f" {_words(opening)} "
+    doi = normalize_doi(lead.doi)
+    identified = stated in known or bool(doi and doi in unquote(opening).casefold())
+    before, found, _ = words.partition(f" {wanted} ")
+    if not found:
+        # Titles differ in markup or subtitles. Only an exact identifier allows that.
+        parts = wanted.split()
+        return identified and sum(f" {p} " in words for p in parts) >= 0.8 * len(parts)
+    # "Reply to: ..." and "Correction to: ..." repeat the title of another work.
+    tail = " ".join(before.split()[-3:])
+    notice = [match for match in _NOTICE.finditer(tail) if match.end() == len(tail)]
+    if notice and not _NOTICE.match(wanted):
+        return False
+    if len(wanted.split()) >= 6:
+        return True
+    # A short title needs a second agreement.
+    surnames = [_words(name).split()[-1] for name in lead.authors if _words(name)]
+    return identified or any(f" {name} " in words for name in surnames)
+
+
+def _site_title(value: Any, text: str) -> str | None:
+    """Use the reported title only if the page supports it, else its first heading."""
+    title = " ".join(value.split())[:500] if isinstance(value, str) else ""
+    if title and not _GENERIC_TITLE.fullmatch(title) and not _BLOCKED.search(title):
+        content = f" {_words(text)} "
+        parts = [part for part in _words(title).split() if len(part) > 3]
+        if not parts or any(f" {part} " in content for part in parts):
+            return title
+    for line in text[:_OPENING_CHARS].splitlines():
+        heading = " ".join(line.strip(" #*\t").split())
+        if 4 <= len(heading.split()) <= 40 and len(heading) <= 300 and not _BLOCKED.search(heading):
+            return heading
+    return None
+
+
+def _clip_query(text: str) -> str:
+    """Respect the provider limit without cutting a word."""
+    query = " ".join(text.split())
+    if len(query) <= _MAX_QUERY_CHARS:
+        return query
+    return query[: _MAX_QUERY_CHARS + 1].rpartition(" ")[0] or query[:_MAX_QUERY_CHARS]
+
+
+def _candidate_urls(lead: Lead) -> list[str]:
+    """List public full-text links in order of preference, the DOI last."""
+    urls: list[str] = []
+    for value in (*lead.urls, *([f"https://doi.org/{lead.doi}"] if lead.doi else [])):
+        url = _public_url(value)
+        if url is None or _under_domain(urlsplit(url).hostname or "", _METADATA_HOSTS):
+            continue
+        parts = urlsplit(url)
+        if parts.hostname == "arxiv.org" and parts.path.startswith("/abs/"):
+            # The abstract page omits the results. The PDF names the same work.
+            urls.append(url.replace("/abs/", "/pdf/", 1))
+        urls.append(url)
+    return list(dict.fromkeys(urls))
+
+
+def _link_key(url: str) -> tuple[str, str, str]:
+    parts = urlsplit(url)
+    return (parts.netloc.removeprefix("www."), parts.path.rstrip("/"), parts.query)
+
+
+class TavilyWebAgent:
+    """Search public pages and open originals of works found by the local tracks.
+
+    Page content is untrusted. Records contain only verbatim passages without
+    contact details or text addressed to a model.
+    """
+
+    name = "tavily-web"
+    origin = Origin.WEB
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        client: TavilyWebClient | None = None,
+        timeout_seconds: float = 45.0,
+        max_excerpt_chars: int = 12_000,
+    ) -> None:
+        """Initialize a read-only client or accept a test double."""
+        if client is None and not api_key:
+            raise ResearchFailure(FailureCode.CONFIGURATION, "Die Websuche ist nicht konfiguriert.")
+        self._client: TavilyWebClient = client or AsyncTavilyClient(api_key=api_key)
+        self._timeout_seconds = timeout_seconds
+        self._max_excerpt_chars = max_excerpt_chars
+        self._usage: dict[str, WebUsage] = {}
+
+    def drain_web_usage(self, unit_id: str) -> WebUsage:
+        """Return and clear the account of one unit, also after a failure."""
+        return self._usage.pop(unit_id, WebUsage())
+
+    def _account(self, unit_id: str) -> WebUsage:
+        account = self._usage.setdefault(unit_id, WebUsage())
+        while len(self._usage) > _MAX_ACCOUNTS:
+            self._usage.pop(next(iter(self._usage)))
+        return account
+
+    async def _call(
+        self,
+        account: WebUsage,
+        send: Callable[..., Awaitable[Mapping[str, Any]]],
+        subject: str | list[str],
+        **options: Any,
+    ) -> list[Mapping[str, Any]]:
+        """Send one request. A cancelled or failed one stays visible as unreported."""
+        account.unreported_calls += 1
+        try:
+            response = await send(
+                subject, include_usage=True, include_images=False, timeout=self._timeout_seconds, **options
+            )
+            usage = response.get("usage")
+            credits = usage.get("credits") if isinstance(usage, Mapping) else None
+            if isinstance(credits, (int, float)) and not isinstance(credits, bool) and credits >= 0:
+                account.credits += credits
+                account.unreported_calls -= 1
+            results = response["results"]
+            if not isinstance(results, list):
+                raise TypeError("results")
+        except Exception as exc:
+            account.failed_calls += 1
+            raise _failure(exc) from exc
+        return [item for item in results if isinstance(item, Mapping)]
+
+    async def _find(
+        self, account: WebUsage, query: str, max_results: int, **options: Any
+    ) -> list[Mapping[str, Any]]:
+        account.search_calls += 1
+        results = await self._call(
+            account,
+            self._client.search,
+            _clip_query(query),
+            max_results=max_results,
+            include_answer=False,
+            include_raw_content="text",
+            exclude_domains=list(_EXCLUDED_HOSTS),
+            **options,
+        )
+        return results[:max_results]
+
+    async def search(self, unit: ResearchUnit, *, max_results: int) -> TrackResult:
+        """Run one approved query and keep pages with readable, matching text."""
+        preference: dict[str, Any] = {}
+        # Prefer repositories, except when the query looks for counterevidence.
+        if unit.relation is EvidenceRelation.CONTEXT:
+            preference = {"include_domains": list(_ACADEMIC_HOSTS), "include_domains_mode": "prefer"}
+        items = await self._find(
+            self._account(unit.id), unit.question, max_results, search_depth="advanced", **preference
+        )
+        records: dict[str, EvidenceRecord] = {}
+        for item in items:
+            # Long pages take noticeable time and must not stall other searches.
+            record = await asyncio.to_thread(self._search_record, item, unit)
+            if record is not None:
+                records.setdefault(record.url, record)
+        return TrackResult(evidence=list(records.values()))
+
+    def _search_record(self, item: Mapping[str, Any], unit: ResearchUnit) -> EvidenceRecord | None:
+        url = _public_url(item.get("url"))
+        if url is None:
+            return None
+        questions = [unit.question, unit.intent]
+        for name, limitation in (
+            ("raw_content", None),
+            ("content", "Only a search excerpt was available, not the page."),
+        ):
+            text = item.get(name)
+            if not isinstance(text, str) or not text.strip():
+                continue
+            text = screen(text)
+            title = _site_title(item.get("title"), text)
+            if title is None or not _readable(text):
+                continue
+            selection = focus(text, questions, max_chars=self._max_excerpt_chars)
+            if _prose(selection, title) < 1:
+                continue
+            return self._record(
+                url,
+                title,
+                selection,
+                [limitation] if limitation else [],
+                published_at=TavilyEvidenceSource._parse_timestamp(item.get("published_date")),
+                relation=unit.relation,
+                research_unit_id=unit.id,
+                origins=[Origin.WEB],
+                work_key=work_key(url=url, title=title),
+                metadata={"provider": self.name, "query": unit.question, "score": item.get("score")},
+            )
+        return None
+
+    async def open(
+        self, leads: Sequence[Lead], *, max_fallbacks: int = 0
+    ) -> dict[str, EvidenceRecord]:
+        """Open known works by link, then search for at most `max_fallbacks` titles.
+
+        The account of the first lead's unit receives the usage of the whole call.
+        """
+        pending = {lead.key: lead for lead in leads[:_MAX_URLS]}
+        opened: dict[str, EvidenceRecord] = {}
+        if not pending:
+            return opened
+        account = self._account(leads[0].unit_id)
+        failure: ResearchFailure | None = None
+        answered = False
+        queues = {key: iter(_candidate_urls(lead)) for key, lead in pending.items()}
+        for _ in range(_EXTRACT_ROUNDS):
+            batch = self._next_links(pending, queues, opened)
+            if not batch:
+                break
+            urls = [url for url, _ in batch.values()]
+            account.extract_calls += 1
+            account.urls_requested += len(urls)
+            try:
+                items = await self._call(
+                    account, self._client.extract, urls, extract_depth="basic", format="text"
+                )
+            except ResearchFailure as exc:
+                failure = exc
+                if exc.code is FailureCode.RATE_LIMITED or not exc.retryable:
+                    break
+                continue
+            answered = True
+            for item in items:
+                url = _public_url(item.get("url"))
+                # A page that was not requested cannot be tied to a work.
+                link, candidates = batch.get(_link_key(url), ("", [])) if url else ("", [])
+                account.urls_extracted += bool(link)
+                for lead in candidates:
+                    record = await asyncio.to_thread(self._opened_record, lead, link, item, "link")
+                    if record is not None:
+                        opened.setdefault(lead.key, record)
+        stopped = failure is not None and (
+            failure.code is FailureCode.RATE_LIMITED or not failure.retryable
+        )
+        remaining = [lead for key, lead in pending.items() if key not in opened]
+        for lead in remaining[: 0 if stopped else max(0, max_fallbacks)]:
+            account.fallback_searches += 1
+            author = lead.authors[0] if lead.authors else ""
+            try:
+                items = await self._find(
+                    account, f"{lead.title} {author}", _FALLBACK_RESULTS, search_depth="basic"
+                )
+            except ResearchFailure as exc:
+                failure = exc
+                break
+            answered = True
+            for item in items:
+                record = await asyncio.to_thread(self._fallback_record, lead, item)
+                if record is not None:
+                    opened[lead.key] = record
+                    break
+        if failure is not None and not answered:
+            raise failure
+        return opened
+
+    @staticmethod
+    def _next_links(
+        pending: Mapping[str, Lead],
+        queues: Mapping[str, Iterator[str]],
+        opened: Mapping[str, EvidenceRecord],
+    ) -> dict[tuple[str, str, str], tuple[str, list[Lead]]]:
+        """Take the next untried link of every work that is still closed."""
+        batch: dict[tuple[str, str, str], tuple[str, list[Lead]]] = {}
+        for key, lead in pending.items():
+            url = next(queues[key], None) if key not in opened else None
+            if url is not None:
+                batch.setdefault(_link_key(url), (url, []))[1].append(lead)
+        return batch
+
+    def _fallback_record(self, lead: Lead, item: Mapping[str, Any]) -> EvidenceRecord | None:
+        """Accept a found page only as the work itself, not as a report about it."""
+        url = _public_url(item.get("url"))
+        if url is None or _under_domain(urlsplit(url).hostname or "", _METADATA_HOSTS):
+            return None
+        title = item.get("title")
+        found = f"{_words(title)} " if isinstance(title, str) else ""
+        if publication_id(url) != lead.key and not found.startswith(_words(lead.title) + " "):
+            return None
+        return self._opened_record(lead, url, item, "title_search")
+
+    def _opened_record(
+        self, lead: Lead, url: str, item: Mapping[str, Any], via: str
+    ) -> EvidenceRecord | None:
+        raw = item.get("raw_content")
+        if not isinstance(raw, str) or not raw.strip():
+            return None
+        text = screen(raw)
+        title = item.get("title")
+        title = title if isinstance(title, str) else ""
+        if not _readable(text) or not _same_work(lead, url, title, text):
+            return None
+        selection = focus(text, [lead.question, lead.title], max_chars=self._max_excerpt_chars)
+        if _prose(selection, lead.title) < 2:
+            return None
+        limitations = []
+        if len(text) < 4000:
+            limitations.append("Only an abstract or a short page was available.")
+        position = _words(text[:_OPENING_CHARS]).find(_words(lead.title))
+        notice = _words(title) + " " + _words(text[:_OPENING_CHARS])[max(0, position - 60) : max(0, position)]
+        retracted = bool(_RETRACTED.search(notice)) and not _RETRACTED.search(_words(lead.title))
+        if retracted:
+            limitations.append("The page marks this work as retracted or withdrawn.")
+        record = self._record(
+            url,
+            lead.title,
+            selection,
+            limitations,
+            research_unit_id=lead.unit_id,
+            origins=list(lead.origins),
+            work_key=lead.key,
+            metadata={"provider": self.name, "opened_via": via},
+        )
+        if retracted:
+            record.assessment.credibility = Confidence.LOW
+        return record
+
+    @staticmethod
+    def _record(
+        url: str, title: str, selection: Focus, limitations: list[str], **fields: Any
+    ) -> EvidenceRecord:
+        assessment = TavilyEvidenceSource._assess_source(url)
+        if GAP in selection.text:
+            limitations.append("Selected passages, not the full document.")
+        if selection.removed_instructions:
+            limitations.append("Text addressed to AI systems was removed.")
+        assessment.limitations += limitations
+        return EvidenceRecord(
+            id=f"ev-{sha256(url.encode('utf-8')).hexdigest()[:20]}",
+            title=title,
+            url=url,
+            excerpt=selection.text,
+            assessment=assessment,
+            **fields,
+        )

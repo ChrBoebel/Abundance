@@ -138,6 +138,26 @@ class ModelUsage(BaseModel):
         )
 
 
+class WebUsage(BaseModel):
+    """Paid web requests of one run. Credits only sum what the provider reported."""
+
+    search_calls: int = Field(default=0, ge=0)
+    extract_calls: int = Field(default=0, ge=0)
+    fallback_searches: int = Field(default=0, ge=0)
+    failed_calls: int = Field(default=0, ge=0)
+    urls_requested: int = Field(default=0, ge=0)
+    urls_extracted: int = Field(default=0, ge=0)
+    credits: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    # More than zero means that the credit sum is incomplete.
+    unreported_calls: int = Field(default=0, ge=0)
+
+    def add(self, other: WebUsage) -> WebUsage:
+        """Return the sum of both parts."""
+        return WebUsage(
+            **{name: getattr(self, name) + getattr(other, name) for name in type(self).model_fields}
+        )
+
+
 class RunMetrics(BaseModel):
     """Operational metrics emitted once per completed or failed run."""
 
@@ -152,6 +172,8 @@ class RunMetrics(BaseModel):
     usage: ModelUsage = Field(default_factory=ModelUsage)
     # The part of usage that paid search embeddings caused, never an extra cost.
     embedding_usage: ModelUsage = Field(default_factory=ModelUsage)
+    # Absent if no agent accounts for web requests. Never part of the model cost.
+    web_usage: WebUsage | None = None
     operation_count: int = Field(default=0, ge=0)
     failed_operation_count: int = Field(default=0, ge=0)
     operations: list[OperationSpan] = Field(default_factory=list, max_length=200)
@@ -227,6 +249,7 @@ class RunTelemetry:
         *,
         usage: ModelUsage | None = None,
         embedding_usage: ModelUsage | None = None,
+        web_usage: WebUsage | None = None,
         failure_code: str | None = None,
         artifacts: Sequence[ArtifactRevision] = (),
     ) -> RunMetrics:
@@ -263,6 +286,7 @@ class RunTelemetry:
             mode=self._mode,
             usage=usage or ModelUsage(),
             embedding_usage=embedding_usage or ModelUsage(),
+            web_usage=web_usage,
             operation_count=len(self._operations),
             failed_operation_count=sum(
                 span.outcome is OperationOutcome.FAILED for span in self._operations
