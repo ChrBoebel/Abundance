@@ -33,8 +33,7 @@ export default function Alerts({
         <Scene name="path" />
         <h1>Noch keine Suchaufträge</h1>
         <p>
-          Lege in der Trefferliste einen Suchauftrag an. Beim nächsten Besuch siehst du hier, was neu dazugekommen
-          ist.
+          Lege einen in der Trefferliste an. Hier siehst du dann, was neu ist.
         </p>
         <div className="actions">
           <button className="btn primary" onClick={() => open(initial)}>
@@ -49,8 +48,7 @@ export default function Alerts({
       <header className="pageHead">
         <h1>Suchaufträge</h1>
         <p>
-          Beim Öffnen vergleichen wir die ersten zwölf Treffer mit dem letzten gespeicherten Stand. Änderungen
-          hängen von Aktualisierungen des lokalen Index ab.
+          Verglichen werden die ersten zwölf Treffer mit deinem letzten Besuch.
         </p>
       </header>
       {alerts.map((a) => {

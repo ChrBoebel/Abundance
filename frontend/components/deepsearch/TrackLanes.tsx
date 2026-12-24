@@ -16,23 +16,22 @@ export const originList = (origins: Origin[]) =>
 export const foundBy = (origins?: Origin[]) => (origins?.length ? 'über ' + originList(origins) : '')
 
 export type Knot = { state: 'open' | 'found' | 'none' | 'failed'; round?: number }
-export type Lane = { origin: Origin; text: string; note?: string; knots: Knot[]; lost?: boolean }
+export type Lane = { origin: Origin; text: string; knots: Knot[]; lost?: boolean }
 
 const count = (n: number, one: string, many: string) =>
   n.toLocaleString('de-DE') + ' ' + (n === 1 ? one : many)
 
-export function trackText(track: ReportTrack) {
-  if (track.status === 'unavailable') return 'Nicht erreichbar, fehlt in diesem Bericht'
-  if (track.status === 'empty') return count(track.query_count, 'Suche', 'Suchen') + ', kein Treffer'
-  return count(track.hit_count, 'Treffer', 'Treffer') + ', ' + track.opened_count + ' gelesen'
-}
+/** A chosen source only counts as read once its reading has finished. Older records do not tell. */
+const readText = (chosen: number, read?: number) =>
+  read === undefined ? chosen + ' ausgewählt' : (read < chosen ? `${read} von ${chosen}` : read) + ' gelesen'
 
-/** Being cited does not confirm anything, so both counts stay apart. Older records only know one of them. */
-export function trackUse({ status, used_count: used, cited_count: cited }: ReportTrack) {
-  if (status !== 'ok') return undefined
-  if (cited === undefined) return used + ' verwendet'
-  if (!cited) return 'nicht zitiert'
-  return `${cited} zitiert, ${used ? (used === cited && used > 1 ? 'alle' : used) : 'keine'} in bestätigten Aussagen`
+export function trackText(track: ReportTrack) {
+  if (track.status === 'unavailable') return 'Nicht erreichbar'
+  if (track.status === 'empty') return count(track.query_count, 'Suche', 'Suchen') + ', kein Treffer'
+  // Being cited does not confirm anything. Older records only know which sources were used.
+  const { opened_count: chosen, read_count: read, used_count: used, cited_count: cited } = track
+  const use = cited === undefined ? used + ' verwendet' : (cited || 'keine') + ' zitiert'
+  return `${count(track.hit_count, 'Treffer', 'Treffer')}, ${readText(chosen, read)}, ${use}`
 }
 
 /** A finished report only counts the searches, so every knot of a track looks the same. */
@@ -47,7 +46,6 @@ export const lanesOf = (tracks: ReportTrack[]): Lane[] =>
         origin,
         lost,
         text: trackText(track),
-        note: trackUse(track),
         knots: Array.from({ length: track.query_count }, () => ({ state })),
       },
     ]
@@ -59,12 +57,11 @@ export default function TrackLanes({ lanes, label }: { lanes: Lane[]; label: str
   return (
     <div className="lanes">
       <ul aria-label={label}>
-        {lanes.map(({ origin, text, note, knots, lost }) => (
+        {lanes.map(({ origin, text, knots, lost }) => (
           <li key={origin} data-lost={lost || undefined}>
             <span>
               <b>{originNames[origin]}</b>
               <small>{text}</small>
-              {note && <small>{note}</small>}
             </span>
             <span className="laneKnots" aria-hidden="true">
               {knots.slice(0, 16).map(({ state, round }, i) => (

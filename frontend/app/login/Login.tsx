@@ -54,7 +54,7 @@ export default function Login({ available }: { available: boolean }) {
         {available ? (
           <>
             <p>
-              Mit dem Zugangspasswort kannst du eigene DeepSearch-Läufe starten und den gemeinsamen Verlauf öffnen.
+              Für eigene DeepSearch-Läufe und den gemeinsamen Verlauf.
             </p>
             <form onSubmit={handleSubmit}>
               {error && (
@@ -91,8 +91,7 @@ export default function Login({ available }: { available: boolean }) {
         ) : (
           <>
             <p>
-              Die Literatursuche und die Bibliothek sind frei zugänglich. Für DeepSearch brauchst du einen
-              eingerichteten Arbeitsbereich mit Zugang zu den Such- und KI-Diensten.
+              DeepSearch braucht einen eigenen Arbeitsbereich mit Zugang zu Such- und KI-Diensten.
             </p>
             <a
               className="btn primary big"

@@ -62,8 +62,8 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
         <h1 id="matrix-title">Evidenzmatrix</h1>
         <p>
           {papers.length
-            ? 'Vergleiche die Studien anhand deiner eigenen Notizen. Verwende für dieselbe These und Messgröße jeweils den gleichen Wortlaut.'
-            : 'Speichere zuerst Publikationen in deiner Bibliothek. Danach kannst du ihre Befunde hier nebeneinander festhalten.'}
+            ? 'Gleiche These, gleiche Messgröße: Verwende denselben Wortlaut, dann findet die Matrix Widersprüche.'
+            : 'Speichere zuerst Publikationen in deiner Bibliothek.'}
         </p>
         <div className="actions">
           {papers.length > 0 && (
@@ -92,7 +92,7 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
             </p>
           ) : (
             <p className="mxLocal">
-              Notizen bleiben in diesem Browser, auch wenn du einen Titel aus der Bibliothek entfernst.
+              Notizen bleiben in diesem Browser.
             </p>
           )}
           <div className="mxChecks">
@@ -102,7 +102,7 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
               </h2>
               {conflicts.length ? (
                 <>
-                  <p>Prüfe, ob Stichproben und Methoden vergleichbar sind.</p>
+                  <p>Sind Stichproben und Methoden vergleichbar?</p>
                   <ul>
                     {conflicts.map((group) => (
                       <li key={JSON.stringify([group.claim, group.measure])}>
@@ -116,8 +116,7 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
                 </>
               ) : (
                 <p>
-                  Hier erscheinen gegensätzliche Einordnungen, sobald du für dieselbe These und Messgröße zwei
-                  Ergebnisse festgehalten hast.
+                  Noch keine gegensätzlichen Befunde.
                 </p>
               )}
             </section>
@@ -136,7 +135,7 @@ export default function Matrix({ papers, back }: { papers: Paper[]; back: () => 
                 </ul>
               ) : (
                 <p>
-                  Welche Frage bleibt nach der Lektüre offen? Trage sie in der Spalte „Forschungslücke“ ein.
+                  Noch nichts in der Spalte „Forschungslücke“.
                 </p>
               )}
             </section>

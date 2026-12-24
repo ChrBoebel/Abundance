@@ -225,12 +225,12 @@ export default function Results({ input, ...props }: Props) {
         <div className="hint">
           <p>
             {meaning
-              ? 'Multilingual E5 sucht nach ähnlichen Titeln in mehreren Sprachen. Die bis zu 100 Vorschläge sind nach Themenähnlichkeit ausgewählt.'
+              ? 'Bis zu 100 ähnliche Titel, auch in anderen Sprachen.'
               : !local
-                ? 'Bei dieser Suche gehen die Begriffe direkt an Crossref. Deine Bibliothek und Notizen bleiben auf dem Gerät.'
+                ? 'Deine Suchbegriffe gehen an Crossref.'
                 : query.method === 'lexical'
-                  ? 'Du suchst nur nach exakten Stichworten, ohne thematische Ähnlichkeit.'
-                  : 'Suche nach Titel, Fachbegriff, Autor oder DOI. Für eine zusammenhängende Wortfolge setze die gesamte Eingabe in Anführungszeichen, etwa „deep learning“. Englischsprachige Begriffe liefern oft mehr Treffer.'}
+                  ? 'Nur exakte Stichworte.'
+                  : 'Englische Begriffe finden oft mehr. Anführungszeichen suchen die genaue Wortfolge: „deep learning“.'}
           </p>
           {meaning && (
             <button className="textLink" onClick={props.compare}>
@@ -254,7 +254,7 @@ export default function Results({ input, ...props }: Props) {
           {confirmExternal ? (
             <>
               <h1>Suche bei Crossref</h1>
-              <p>Du hast einen Link zur externen Suche geöffnet. Erst nach deiner Zustimmung gehen die Begriffe an Crossref.</p>
+              <p>Dieser Link sucht extern. Erst nach deiner Zustimmung gehen die Begriffe an Crossref.</p>
               <div className="actions">
                 <button className="btn primary" onClick={props.allowExternal}>
                   Jetzt bei Crossref suchen
@@ -285,7 +285,7 @@ export default function Results({ input, ...props }: Props) {
             <>
               <Scene name="links" />
               <h1>Dazu ist nichts im Bestand</h1>
-              <p>Versuche andere Begriffe oder weniger Filter. Englische Fachwörter finden oft mehr.</p>
+              <p>Versuche weniger Filter oder englische Begriffe.</p>
               <div className="actions">
                 {local && !meaning && semantic && query.q && (
                   <button className="btn primary" onClick={() => navigate({ ...plain, method: 'semantic' })}>
@@ -529,11 +529,11 @@ function Hits({
           </div>
           <button className="hitsSource" onClick={about}>
             {results.method === 'sample'
-              ? 'Vorschau, Stichwortsuche in der Offline-Auswahl'
+              ? 'Vorschau'
               : query.method === 'crossref'
-                ? 'Externe Suche bei Crossref'
-                : 'OpenAlex, lokaler Index'}
-            {results.size > 0 && ` mit ${number(results.size)} Publikationen`}
+                ? 'Crossref'
+                : 'OpenAlex'}
+            {results.size > 0 && `, ${number(results.size)} Publikationen`}
           </button>
           {results.profile && total > 0 && (
             <Profile

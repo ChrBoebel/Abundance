@@ -4,9 +4,11 @@ export const operations = {
   'plan.create': { role: 'find', label: 'Suchplan' },
   'evidence.search': { role: 'find', label: 'Websuche' },
   'evidence.open': { role: 'find', label: 'Original öffnen' },
+  'works.screen': { role: 'find', label: 'Titel auswählen' },
   'evidence.read': { role: 'check', label: 'Quelle lesen' },
   'evidence.gaps': { role: 'check', label: 'Lückenprüfung' },
   'claims.compose': { role: 'write', label: 'Aussagen formulieren' },
+  'claims.units': { role: 'write', label: 'Einheiten korrigieren' },
   'claims.repair': { role: 'write', label: 'Aussagen nachbessern' },
   'report.write': { role: 'write', label: 'Bericht schreiben' },
   'evidence.assess': { role: 'check', label: 'Quellenprüfung' },
@@ -17,9 +19,11 @@ export const operations = {
 // Runs before the joint search asked the web in every search step.
 const joint: ReadonlySet<OperationName> = new Set<OperationName>([
   'evidence.open',
+  'works.screen',
   'evidence.read',
   'evidence.gaps',
   'claims.compose',
+  'claims.units',
   'claims.repair',
   'report.write',
 ])

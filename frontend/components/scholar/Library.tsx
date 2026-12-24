@@ -24,7 +24,7 @@ export default function Library({ papers, open, remove, read, matrix, search }: 
       <div className="blank">
         <Scene name="shelf" />
         <h1>Hier beginnt dein Faden</h1>
-        <p>Speichere eine Publikation, dann findest du sie hier wieder.</p>
+        <p>Gespeicherte Publikationen findest du hier wieder.</p>
         <div className="actions">
           <button className="btn primary" onClick={search}>
             Literatur entdecken

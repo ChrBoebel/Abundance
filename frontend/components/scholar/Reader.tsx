@@ -173,11 +173,11 @@ export default function Reader({ title, close }: { title?: string; close: () => 
               }}
             >
               <Icon name="pdf" />
-              <p>Ziehe eine PDF hierher oder öffne sie auf deinem Gerät.</p>
+              <p>PDF hierher ziehen</p>
               <button type="button" className="btn primary" onClick={() => picker.current?.click()}>
                 PDF auswählen
               </button>
-              <small>Bis 20 MB und 300 Seiten, mit auswählbarem Text</small>
+              <small>Bis 20 MB und 300 Seiten</small>
             </div>
             {error && <p role="alert">{error}</p>}
           </>
@@ -195,7 +195,7 @@ export default function Reader({ title, close }: { title?: string; close: () => 
             </div>
             {!messages.length && (
               <div className="sReadExamples">
-                <p>Stelle eine Frage oder wähle ein Beispiel.</p>
+                <p>Zum Beispiel</p>
                 {suggestions.map((text) => (
                   <button key={text} className="btn small wrap" onClick={() => ask(text)}>
                     {text}
@@ -269,8 +269,7 @@ export default function Reader({ title, close }: { title?: string; close: () => 
         <p className="sReadNote">
           <Icon name="lock" />
           <span>
-            Die Suche zeigt passende Originalstellen mit Seitenzahl. PDF und Fragen bleiben im Browser und
-            werden beim Schließen verworfen.
+            PDF und Fragen bleiben im Browser und werden beim Schließen verworfen.
           </span>
         </p>
       </div>

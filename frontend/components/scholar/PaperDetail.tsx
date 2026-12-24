@@ -152,12 +152,9 @@ export default function PaperDetail({ paper, workspace, marked, trail = [], cite
       )}
       {question && (
         <p className="detailDraft">
-          <a className="textLink" href={'/workspace#' + encodeURIComponent(question)} aria-describedby="paperDraft">
+          <a className="textLink" href={'/workspace#' + encodeURIComponent(question)}>
             <Icon name="workspace" /> DeepSearch zur Publikation vorbereiten
           </a>
-          <small id="paperDraft">
-            Im Arbeitsbereich kannst du die Frage prüfen und ändern, bevor du den Lauf startest.
-          </small>
         </p>
       )}
       {paper.keywords?.length > 0 && <p className="keywords">{paper.keywords.join(', ')}</p>}
@@ -304,7 +301,7 @@ function Network({ paper, detail, open }: { paper: Paper; detail: Detail; open: 
           : refs > 0
             ? `${number(refs)} Referenzen im lokalen Index.`
             : 'Keine Referenzen erfasst.'}
-        {Math.max(refs, incoming) > 40 && ' Geladen werden je Seite die 40 meistzitierten.'}
+        {Math.max(refs, incoming) > 40 && ' Je Seite die 40 meistzitierten.'}
       </p>
       {related.length > 0 && (
         <div className="related">

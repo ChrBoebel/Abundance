@@ -72,17 +72,16 @@ function retrievalNotice(
   if (health?.retrieval_mode === 'local' && corpus)
     origin = `Abundance sucht Belege lokal in ${corpus} (RAG). Die Websuche ist aus.`
   if (health?.retrieval_mode === 'hybrid' && corpus)
-    origin = `DeepSearch durchsucht den Katalog, sucht Textstellen in ${corpus} (RAG) und öffnet mit Tavily Quellen im Web.`
+    origin = `Durchsucht den Katalog, Textstellen in ${corpus} und das Web über Tavily.`
   // This describes the setup. A finished run records which search was actually used.
   if (origin && health?.retrieval_mode !== 'web') {
     if (health?.rag_embeddings === 'openrouter')
       origin +=
-        ' Für die Vektorsuche in den Studiennotizen ist OpenRouter eingerichtet. Suchanfragen können dort weitere Kosten verursachen.'
-    if (health?.rag_embeddings === 'local')
-      origin += ' Die Belegsuche nutzt lokale Vektoren, falls vorhanden, sonst die Wortsuche.'
+        ' Suchfragen können für die Vektorsuche zusätzlich an OpenRouter gehen und kosten.'
+    if (health?.rag_embeddings === 'local') origin += ' Fehlt der lokale Vektorindex, gilt die Wortsuche.'
   }
   return origin
-    ? `${origin} Beim Start gehen deine Frage und Quellenauszüge an kostenpflichtige KI-Modelle über OpenRouter.`
+    ? `${origin} Frage und Quellenauszüge gehen an kostenpflichtige KI-Modelle über OpenRouter.`
     : 'Ein DeepSearch-Lauf kann Kosten bei externen Diensten verursachen.'
 }
 
@@ -289,7 +288,8 @@ export default function ResearchWorkspace() {
     } else if (data.type === 'evidence.opening.completed') {
       note({ leads: data.data?.lead_count, opened: data.data?.opened_count })
     } else if (data.type === 'review.completed') {
-      note({ gaps: data.data?.gap_count, followUps: data.data?.follow_up_count })
+      const { gap_count: gaps, gap_review_failed: gapReviewFailed, follow_up_count: followUps } = data.data ?? {}
+      note({ gaps, gapReviewFailed, followUps })
     } else if (data.type === 'evidence.search.failed') {
       setSearches((prev) => prev.map((item) => (item.id === id ? { ...item, state: 'failed' } : item)))
     } else if (data.type === 'evidence.discovered') {

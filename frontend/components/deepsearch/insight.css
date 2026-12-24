@@ -1,8 +1,8 @@
 .insight {
   padding: 92px 0 0;
 }
-.insightLead {
-  margin-bottom: 30px;
+.insight > .headline + .insightRun {
+  margin-top: 26px;
 }
 .insightRun {
   padding: 34px 40px 14px;
@@ -147,6 +147,25 @@
   width: 2px;
   background: var(--thread);
 }
+.jointQuestion {
+  margin: -8px 0 20px;
+  max-width: 48em;
+  color: var(--soft);
+}
+.jointQuestion summary,
+.olderRuns > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.jointQuestion p {
+  padding: 6px 0 4px;
+}
+.olderRuns {
+  padding-top: 26px;
+}
+.olderRuns .insight {
+  padding-top: 20px;
+}
 .jointPart {
   padding: 24px 0 6px;
   border-top: 1px solid var(--line);
@@ -189,7 +208,7 @@
   font: 600 13px/24px var(--ui);
   text-align: center;
 }
-.jointRest .jointSources {
+.jointRest {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 4px 48px;

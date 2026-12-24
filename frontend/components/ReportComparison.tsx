@@ -163,8 +163,7 @@ export default function ReportComparison({
         )}
         {differentQuestions && (
           <p role="note" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-            Die Forschungsfragen unterscheiden sich. Kennzahlen sind deshalb nur eingeschränkt direkt
-            vergleichbar.
+            Verschiedene Fragen: Die Kennzahlen sind nur eingeschränkt vergleichbar.
           </p>
         )}
         {left && right && (

@@ -113,26 +113,23 @@ export default function Catalog({ stats, initialTab, close, explore }: Props) {
             <h3>Welche Literatur ist enthalten?</h3>
             <p>
               {stats?.preview ? 'Du siehst die kleine Offline-Auswahl. ' : ''}
-              Der Katalog umfasst bibliografische Daten von{' '}
+              Bibliografische Daten von{' '}
               <a href="https://openalex.org" target="_blank" rel="noreferrer">
                 OpenAlex
               </a>
-              . Stark zitierte Arbeiten sind überrepräsentiert. Zitationszahlen messen Aufmerksamkeit und sind
-              kein Qualitätsurteil. Das Zitationsnetz zeigt nur Verweise innerhalb des lokalen Bestands.
+              . Viel zitierte Arbeiten sind überrepräsentiert. Das Zitationsnetz zeigt nur Verweise innerhalb des Bestands.
             </p>
             <h3>Was findet die Suche?</h3>
             <p>
               {stats?.preview
-                ? 'In der Vorschau müssen alle Stichwörter in den bibliografischen Angaben vorkommen.'
-                : 'Die hybride Suche kombiniert Stichwörter mit thematischer Ähnlichkeit. Titel, Fachbegriffe und Autoren helfen beim Eingrenzen.'}
+                ? 'In der Vorschau müssen alle Stichwörter vorkommen.'
+                : 'Die Literatursuche verbindet Stichwörter mit thematischer Ähnlichkeit.'}
               {stats?.semanticAvailable &&
-                ' Die KI-Suche vergleicht deine Frage mit Titeln in mehreren Sprachen. Sie zeigt bis zu 100 Vorschläge. Prüfe die Ergebnisse in der Originalarbeit.'}
+                ' Die KI-Suche findet bis zu 100 ähnliche Titel, auch in anderen Sprachen.'}
             </p>
             <h3>Wo bleiben meine Daten?</h3>
             <p>
-              Die lokale Suche bleibt auf diesem Server. Nur wenn du „Crossref · extern“ auswählst, gehen
-              Suchbegriffe an Crossref. Bibliothek, Notizen und Suchaufträge bleiben in diesem Browser. PDFs
-              werden direkt auf deinem Gerät gelesen.
+              Bibliothek, Notizen, Suchaufträge und PDFs bleiben in deinem Browser. Die Suche läuft auf diesem Server. Nur bei „Crossref“ gehen Suchbegriffe nach außen.
             </p>
             <a
               className="textLink"

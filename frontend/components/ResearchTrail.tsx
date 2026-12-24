@@ -37,7 +37,14 @@ export type LiveSearch = {
   leads?: number
 }
 /** What happened between the searches, one entry per round. */
-export type LiveRound = { round: number; leads?: number; opened?: number; gaps?: number; followUps?: number }
+export type LiveRound = {
+  round: number
+  leads?: number
+  opened?: number
+  gaps?: number
+  gapReviewFailed?: boolean
+  followUps?: number
+}
 
 const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
 
@@ -69,17 +76,20 @@ function laneOf(origin: Origin, searches: LiveSearch[]): Lane {
   }
 }
 
-function roundText({ round, leads, opened, gaps, followUps }: LiveRound) {
+function roundText({ round, leads, opened, gaps, gapReviewFailed, followUps }: LiveRound) {
   const parts = [
     leads === undefined
       ? ''
       : leads === 0
         ? 'keine Hinweise auf weitere Originale'
         : `${opened ?? 0} von ${plural(leads, 'Original', 'Originalen')} geöffnet`,
-    gaps === undefined
-      ? ''
-      : gaps === 0
-        ? 'keine Lücke gefunden'
+    gapReviewFailed
+      ? 'Lückenprüfung fehlgeschlagen'
+      : !gaps
+        ? // Only the first round looks for gaps. A zero from any other round says nothing.
+          gapReviewFailed === false && round === 1
+          ? 'keine Lücke gefunden'
+          : ''
         : plural(gaps, 'Lücke', 'Lücken') + ' gefunden' + (followUps ? ', dazu wird nachgesucht' : ''),
   ].filter(Boolean)
   return parts.length ? `Runde ${round}: ${parts.join(', ')}` : ''

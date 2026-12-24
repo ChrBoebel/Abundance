@@ -56,6 +56,16 @@ describe('parseResearchEvent', () => {
       expect(parse({ type, stage, data: { round: 2 } })).toEqual({ type, stage, data: { round: 2 } })
   })
 
+  it('never presents a failed or unreadable gap review as a result', () => {
+    const review = (data: object) => parse({ type: 'review.completed', data })?.data
+    for (const gap_review_failed of [true, false])
+      expect(review({ gap_count: 0, gap_review_failed })).toEqual({ gap_count: 0, gap_review_failed })
+    // Older servers do not send the field.
+    expect(review({ round: 1, gap_count: 0 })).toEqual({ round: 1, gap_count: 0 })
+    for (const gap_review_failed of [null, 0, 'PRIVATE'])
+      expect(review({ round: 1, gap_count: 0, gap_review_failed })).toEqual({ round: 1 })
+  })
+
   it('skips unknown events and keeps a known event with an unknown stage', () => {
     expect(parse({ type: 'future.event', stage: 'review' })).toBeNull()
     expect(parse({ type: 'constructor' })).toBeNull()

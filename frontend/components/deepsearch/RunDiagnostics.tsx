@@ -57,7 +57,7 @@ function ClaimReview({ review }: { review: ClaimVerification }) {
         )}
       </p>
       {unchecked && (
-        <p className="runNote">Zitiert heißt nicht bestätigt. Prüfe die Aussagen in den Quellen.</p>
+        <p className="runNote">Zitiert heißt nicht bestätigt.</p>
       )}
       {measured && groups.length > 0 && (
         <>
@@ -72,10 +72,9 @@ function ClaimReview({ review }: { review: ClaimVerification }) {
           )}
           <p className="runOutcome">{groups.map((g) => g.value + ' ' + g.label).join(' · ')}</p>
           <p className="runNote">
-            Ein KI-Modell vergleicht die Aussagen mit den gelesenen Texten. Seine Urteile können falsch sein,
-            ebenso die Quellen.{' '}
+            KI-Urteile können falsch sein, Quellen auch.{' '}
             {silent === undefined
-              ? 'Diese Prüfung ändert den Bericht nicht.'
+              ? 'Die Prüfung ändert den Bericht nicht.'
               : 'Nur gestützte Aussagen tragen das Kurzfazit.'}
           </p>
         </>
@@ -314,16 +313,12 @@ export function RecordedRun({
             ? 'Aufzeichnung vom 24. Dezember 2026 · Was ergaben zwei Tage Homeoffice bei Trip.com für Kündigungen und Leistungsbewertungen?'
             : 'Aufzeichnung vom 23. Dezember 2026 · Wie verändern KI-Assistenten die Bearbeitungszeit in der Softwareentwicklung?'}
         </p>
-        <p>
-          Dieser Lauf ist von der redaktionellen Beispielanalyse getrennt. Es startet keine neue Recherche.
-        </p>
         <RunDiagnostics metrics={measured} evaluation={verdicts} />
         <div className="runGate">
           <h3>{share < minimum ? 'Qualitätsgrenze verfehlt' : 'Mindestanteil zitierter Quellen erreicht'}</h3>
           <p>
-            Der Bericht zitierte {used} von {verdicts.total_sources} Quellen ({percentage(share)}). Der Test
-            verlangt mindestens {percentage(minimum)}. Die Zahl der Zitate allein sagt wenig über die
-            Richtigkeit einer Aussage aus.
+            {used} von {verdicts.total_sources} Quellen zitiert ({percentage(share)}), verlangt sind{' '}
+            {percentage(minimum)}.
           </p>
         </div>
         <a

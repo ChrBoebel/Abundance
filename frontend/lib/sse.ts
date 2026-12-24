@@ -31,6 +31,13 @@ export function parseResearchEvent(data: string): ResearchEvent | null {
   if (typeof event !== 'object' || event === null || !('type' in event)) return null
   const { type, stage, ...rest } = event as ResearchEvent
   if (!Object.hasOwn(EVENT_TYPES, type)) return null
+  const failed: unknown = rest.data?.gap_review_failed
+  if (rest.data && failed !== undefined && typeof failed !== 'boolean') {
+    // Without a readable outcome, a count of zero must not pass for "no gaps".
+    rest.data = { ...rest.data }
+    delete rest.data.gap_review_failed
+    delete rest.data.gap_count
+  }
   return { ...rest, type, ...(stage && RESEARCH_STAGES.includes(stage) ? { stage } : {}) }
 }
 

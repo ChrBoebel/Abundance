@@ -10,7 +10,7 @@ export function ClaimChecks({ report, checks }: { report: PublicResearchReport; 
   return (
     <section className="no-print pairChecks" aria-label="Prüfung je Quelle">
       <h3>Prüfung je Quelle</h3>
-      <p>{verdictNote} Diese Urteile bleiben im Arbeitsbereich.</p>
+      <p>{verdictNote}</p>
       <ol>
         {claims.map((claim) => {
           const ids = [...new Set(claim.evidence_ids)]

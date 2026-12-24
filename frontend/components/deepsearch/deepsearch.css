@@ -156,45 +156,6 @@
     stroke-dashoffset: 0.42;
   }
 }
-.deepWhich {
-  margin-top: 40px;
-}
-.deepWhich .ways {
-  margin-top: 28px;
-  padding: 0;
-}
-.deepWhich .deepPair {
-  grid-template-columns: 1fr 1fr;
-}
-.deepPair li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 10px;
-  min-height: 44px;
-  border-top: 1px solid var(--line);
-  color: var(--soft);
-}
-.deepPair [data-here] li {
-  border-color: var(--tintline);
-  color: var(--ink);
-}
-.deepWhich .ways > * {
-  display: flex;
-}
-.deepWhich .ways > * > .ic:first-child {
-  width: 54px;
-  height: 54px;
-  margin-bottom: 16px;
-  stroke-width: 2.8;
-}
-.deepWhich [data-here] {
-  border-color: var(--tintline);
-  background: var(--tint);
-}
-.deepWhich [data-here] p {
-  color: var(--ink);
-}
 
 /* The reading path */
 .deepResult {
@@ -442,13 +403,6 @@
     gap: 6px;
     padding: 0 6px;
     font-size: 14.5px;
-  }
-  .deepWhich .deepPair {
-    grid-template-columns: 1fr;
-  }
-  .deepPair li {
-    align-content: center;
-    padding: 8px 0;
   }
   .deepResult {
     width: calc(100% - 40px);

@@ -36,8 +36,7 @@ export default function RecordedAnswers() {
         Antwort mit Belegen
       </h2>
       <p className="answersIntro">
-        Ein kleines lokales Sprachmodell antwortet, der Faden führt zu den Textstellen, auf die es sich beruft. Das ist
-        eine Aufzeichnung vom {day}, hier läuft kein Modell.
+        Der Faden führt zu den Textstellen. Aufzeichnung vom {day}, hier läuft kein Modell.
       </p>
       <div className="answersPick" role="group" aria-label="Aufgezeichnete Frage wählen">
         {cases.map(({ question }, i) => (
@@ -139,11 +138,11 @@ function Answer({ entry: { sentences, passages, note } }: { entry: Case }) {
                 <blockquote
                   key={passage.id}
                   data-passage={passage.id}
+                  title={passage.label}
                   onMouseEnter={() => setActive(passage.id)}
                   onMouseLeave={() => setActive(undefined)}
                 >
                   <p>„{passage.text}“</p>
-                  <small>{passage.label}</small>
                 </blockquote>
               ))}
               {group[0].url ? (

@@ -34,6 +34,8 @@ export interface ReportTrack {
   query_count: number
   hit_count: number
   opened_count: number
+  /** The part of the opened works that a model evaluated. Missing means unknown. */
+  read_count?: number
   /** Works that any published claim or objection cites. Missing means unknown. */
   cited_count?: number
   /** The part of them that a confirmed claim or objection relies on. */
@@ -75,6 +77,8 @@ export interface Source {
   used?: boolean
   /** It reports on the work of others. Missing means unknown. */
   secondary?: boolean
+  /** False if the source was found but never evaluated. Missing means unknown. */
+  read?: boolean
 }
 
 export interface DiscoveredEvidence {
@@ -93,6 +97,8 @@ export interface DiscoveredEvidence {
   used?: boolean
   /** It reports on the work of others. Missing means unknown. */
   secondary?: boolean
+  /** False if the source was found but never evaluated. Missing means unknown. */
+  read?: boolean
 }
 
 export interface ResearchEventData {
@@ -106,6 +112,8 @@ export interface ResearchEventData {
   lead_count?: number
   opened_count?: number
   gap_count?: number
+  /** If true, a gap_count of zero does not mean that nothing is missing. */
+  gap_review_failed?: boolean
   follow_up_count?: number
   evidence?: DiscoveredEvidence
   content?: string
@@ -258,9 +266,11 @@ export type OperationName =
   | 'plan.create'
   | 'evidence.search'
   | 'evidence.open'
+  | 'works.screen'
   | 'evidence.read'
   | 'evidence.gaps'
   | 'claims.compose'
+  | 'claims.units'
   | 'claim.verify'
   | 'claims.repair'
   | 'report.write'
@@ -343,7 +353,15 @@ export interface RecordedRunTrace {
     leads: number
     failed: boolean
   }[]
-  rounds: { round: number; leads: number; opened: number; gaps: number; followUps: number }[]
+  rounds: {
+    round: number
+    leads: number
+    opened: number
+    gaps: number
+    followUps: number
+    /** Missing if no gap review ran in this round. Then `gaps` proves nothing. */
+    gapReviewFailed?: boolean
+  }[]
   sources: {
     id: string
     title: string
@@ -352,6 +370,7 @@ export interface RecordedRunTrace {
     cited?: boolean
     used: boolean
     secondary?: boolean
+    read?: boolean
     passage?: EvidencePassage
   }[]
   claims: {

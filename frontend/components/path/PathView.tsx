@@ -238,8 +238,7 @@ export default function PathView({
             <div className="ask">
               <h1 className="display">Wo fängst du an zu lesen?</h1>
               <p className="deepLead">
-                Der Lesepfad sucht auf mehreren Wegen, folgt Zitationen und ordnet bis zu sechs Arbeiten zu einem
-                Einstieg.
+                Bis zu sechs Arbeiten in sinnvoller Reihenfolge. Kostenlos.
               </p>
               <nav className="seg" aria-label="Suchverfahren">
                 <Link href={length ? '/?' + params({ ...initial, q: question.trim() }) : '/'} prefetch={false}>
@@ -274,7 +273,7 @@ export default function PathView({
                     <span id="deep-count" data-long={long || undefined}>
                       {long
                         ? `${number(length - pathLimit)} Zeichen zu lang`
-                        : `${number(length)} von ${number(pathLimit)} Zeichen`}
+                        : length > pathLimit * 0.8 && `Noch ${number(pathLimit - length)} Zeichen`}
                     </span>
                     {/* Separate keys: a reused element would turn into the submit button during the click. */}
                     {running ? (
@@ -315,7 +314,7 @@ export default function PathView({
                 </ol>
               ) : (
                 <div className="askSamples deepSamples">
-                  <p>Kostenlos und ohne generierte Antwort. Zum Ausprobieren:</p>
+                  <p>Zum Beispiel</p>
                   <div>
                     {samples.map((sample) => (
                       <button
@@ -342,7 +341,7 @@ export default function PathView({
       )}
       <div className="wide">
         <footer className="siteFooter">
-          <span>Der Lesepfad schreibt keine Antworten, er findet Literatur.</span>
+          <span>Daten aus OpenAlex (CC0)</span>
           <Link href="/">Literatursuche</Link>
           <Link href="/deepsearch">DeepSearch</Link>
           <Link href="/analyse">Beispielanalysen</Link>

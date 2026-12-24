@@ -43,6 +43,14 @@ describe('structured reports', () => {
     expect(asMarkdown(exampleReport)).not.toContain('Zeichenpositionen')
   })
 
+  it('marks a source in Markdown only if it was certainly not evaluated', () => {
+    const [first, ...rest] = exampleReport.evidence
+    const markdown = (read?: boolean) => asMarkdown({ ...exampleReport, evidence: [{ ...first, read }, ...rest] })
+    expect(markdown(false)).toContain(new URL(first.url).href + '> · nicht ausgewertet')
+    expect(markdown(true)).toBe(asMarkdown(exampleReport))
+    expect(markdown()).not.toContain('nicht ausgewertet')
+  })
+
   it('distinguishes real citation roles from search intent and counts each source once', () => {
     const groups = groupEvidence(exampleReport)
     expect(groups.both.map((source) => source.id)).toEqual(['metr'])

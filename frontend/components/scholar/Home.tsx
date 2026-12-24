@@ -1,4 +1,4 @@
-import { useRef, type FormEvent, type MouseEvent, type RefObject } from 'react'
+import { useRef, useState, type FormEvent, type MouseEvent, type RefObject } from 'react'
 import Link from 'next/link'
 import { fieldLabel, initial, names, number, params, type CatalogStats, type Query } from '@/lib/scholar'
 import Icon, { type ThreadIcon } from '../Icon'
@@ -29,19 +29,19 @@ const modes: Record<Mode, { name: string; icon: ThreadIcon; hint: string; sample
   literature: {
     name: 'Literatursuche',
     icon: 'search',
-    hint: 'Findet deine Wörter in Titel, Autor, Thema und DOI',
+    hint: 'Zum Beispiel',
     samples: ['Deep Learning', 'Climate Change', 'Neuroplasticity'],
   },
   meaning: {
     name: 'KI-Suche',
     icon: 'meaning',
-    hint: 'Findet Werke mit ähnlicher Bedeutung, auch in anderen Sprachen',
+    hint: 'Findet Verwandtes, auch in anderen Sprachen',
     samples: ['Klimawandel', 'Maschinelles Lernen', 'Solarenergie'],
   },
   path: {
     name: 'Lesepfad',
     icon: 'path',
-    hint: 'Sucht mehrfach, folgt Zitationen und ordnet bis zu sechs Werke zum Einstieg',
+    hint: 'Ordnet bis zu sechs Werke zum Einstieg',
     samples: ['Wie lernen neuronale Netze?', 'Was bewirkt der Klimawandel?'],
   },
 }
@@ -85,6 +85,7 @@ export default function Home({
   const live = useLive()
   const box = useRef<HTMLDivElement>(null)
   const floor = useRef<HTMLDivElement>(null)
+  const [allFields, setAllFields] = useState(false)
   const counts = stats?.fields
   const fields = Object.keys(counts ?? names).sort((a, b) =>
     counts ? counts[b] - counts[a] : fieldLabel(a).localeCompare(fieldLabel(b), 'de'),
@@ -96,12 +97,12 @@ export default function Home({
   }
   const question = mode !== 'literature'
   const tools: { icon: ThreadIcon; name: string; text: string; run?: () => void; href?: string }[] = [
-    { icon: 'pdf', name: 'PDF befragen', text: 'Fundstellen mit Seitenzahl, direkt im Browser', run: () => open('reader') },
-    { icon: 'matrix', name: 'Evidenzmatrix', text: 'Befunde nebeneinander prüfen', run: () => open('matrix') },
-    { icon: 'watch', name: 'Suchaufträge', text: 'Sehen, was seit dem letzten Mal neu ist', run: () => open('alerts') },
+    { icon: 'pdf', name: 'PDF befragen', text: 'Fundstellen mit Seitenzahl', run: () => open('reader') },
+    { icon: 'matrix', name: 'Evidenzmatrix', text: 'Befunde vergleichen', run: () => open('matrix') },
+    { icon: 'watch', name: 'Suchaufträge', text: 'Neues zu deinem Thema', run: () => open('alerts') },
     workspace
-      ? { icon: 'workspace', name: 'Arbeitsbereich', text: 'Deine DeepSearch-Berichte und neue Läufe', href: '/workspace' }
-      : { icon: 'report', name: 'Beispielanalysen', text: 'So liest sich ein Bericht mit Quellen und Einwänden', href: '/analyse' },
+      ? { icon: 'workspace', name: 'Arbeitsbereich', text: 'Deine Berichte', href: '/workspace' }
+      : { icon: 'report', name: 'Beispielanalysen', text: 'Fertige Berichte lesen', href: '/analyse' },
   ]
   return (
     <main>
@@ -187,7 +188,7 @@ export default function Home({
         <a href={'/?view=results&' + params(example)} onClick={follow(() => search(example))}>
           <Scene name="links" />
           <b>Zusammenhänge sehen</b>
-          <p>Linien zeigen, welche Treffer einander zitieren. So findest du die Arbeit, auf die sich viele beziehen.</p>
+          <p>Linien zeigen, wer wen zitiert.</p>
           <span>
             Beispielsuche öffnen
             <Icon name="arrow" />
@@ -196,7 +197,7 @@ export default function Home({
         <Link href="/lesepfad">
           <Scene name="path" />
           <b>Einer Frage nachgehen</b>
-          <p>Der Lesepfad sucht auf mehreren Wegen, folgt Zitationen und zeigt dir, womit du anfängst.</p>
+          <p>Bis zu sechs Arbeiten in sinnvoller Reihenfolge.</p>
           <span>
             Lesepfad öffnen
             <Icon name="arrow" />
@@ -205,7 +206,7 @@ export default function Home({
         <Link href="/?view=library" onClick={follow(() => open('library'))}>
           <Scene name="shelf" />
           <b>Beisammenhalten</b>
-          <p>Speichere, was du brauchst, und nimm es als BibTeX oder RIS mit in deine Literaturverwaltung.</p>
+          <p>Speichern und als BibTeX oder RIS mitnehmen.</p>
           <span>
             Bibliothek öffnen
             <Icon name="arrow" />
@@ -238,7 +239,7 @@ export default function Home({
       <section className="wide">
         <h2 className="headline">In einem Fach stöbern</h2>
         <div className="fields">
-          {fields.map((field) => (
+          {(allFields ? fields : fields.slice(0, 8)).map((field) => (
             <button
               key={field}
               className="btn"
@@ -248,6 +249,12 @@ export default function Home({
               {counts && <span>{number(counts[field])}</span>}
             </button>
           ))}
+          {!allFields && fields.length > 8 && (
+            <button className="btn more" onClick={() => setAllFields(true)}>
+              Alle {fields.length} Fächer
+              <Icon name="down" />
+            </button>
+          )}
         </div>
       </section>
     </main>

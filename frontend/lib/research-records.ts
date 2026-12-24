@@ -92,10 +92,11 @@ function tracksFromUnknown(value: unknown): ReportTrack[] {
   for (const row of value) {
     if (!isRecord(row)) continue
     const [origin] = originsFromUnknown([row.origin])
-    const { status, query_count, hit_count, opened_count, cited_count, used_count } = row
+    const { status, query_count, hit_count, opened_count, read_count, cited_count, used_count } = row
     if (!origin || rows.has(origin) || !TRACK_STATUSES.includes(status) || !isCount(query_count) ||
       !isCount(hit_count) || !isCount(opened_count) || !isCount(used_count)) continue
     rows.set(origin, { origin, status: status as ReportTrack['status'], query_count, hit_count, opened_count,
+      ...(isCount(read_count) && read_count <= opened_count ? { read_count } : {}),
       ...(isCount(cited_count) && cited_count >= used_count ? { cited_count } : {}), used_count })
   }
   return [...rows.values()]
@@ -156,6 +157,7 @@ export function sourceFromUnknown(value: unknown): Source | null {
     ...(typeof value.cited === 'boolean' ? { cited: value.cited } : {}),
     ...(typeof value.used === 'boolean' ? { used: value.used } : {}),
     ...(typeof value.secondary === 'boolean' ? { secondary: value.secondary } : {}),
+    ...(typeof value.read === 'boolean' ? { read: value.read } : {}),
   }
 }
 
@@ -229,6 +231,7 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
       ...(source.cited === undefined ? {} : { cited: source.cited }),
       ...(source.used === undefined ? {} : { used: source.used }),
       ...(source.secondary === undefined ? {} : { secondary: source.secondary }),
+      ...(source.read === undefined ? {} : { read: source.read }),
     }]
   })
 
@@ -341,9 +344,11 @@ const OPERATIONS: Record<OperationName, true> = {
   'plan.create': true,
   'evidence.search': true,
   'evidence.open': true,
+  'works.screen': true,
   'evidence.read': true,
   'evidence.gaps': true,
   'claims.compose': true,
+  'claims.units': true,
   'claim.verify': true,
   'claims.repair': true,
   'report.write': true,
@@ -517,15 +522,22 @@ export function recordedRunFromUnknown(value: unknown): RecordedRunTrace | undef
     return { origin, relation: row.relation as NonNullable<Source['relation']>,
       failed: row.failed, ...counts }
   })
-  const rounds = allRows(value.rounds, row =>
-    countsFromUnknown(row, ['round', 'leads', 'opened', 'gaps', 'followUps']))
+  const rounds = allRows(value.rounds, row => {
+    const counts = countsFromUnknown(row, ['round', 'leads', 'opened', 'gaps', 'followUps'])
+    const { gapReviewFailed } = row
+    if (!counts || gapReviewFailed === undefined) return counts
+    // A failed review cannot have found a gap.
+    if (typeof gapReviewFailed !== 'boolean' || (gapReviewFailed && counts.gaps)) return undefined
+    return { ...counts, gapReviewFailed }
+  })
   const sources = allRows(value.sources, row => {
     const source = sourceFromUnknown(row)
     if (!source?.id || !source.origins || source.used === undefined || (source.used && source.cited === false) ||
       (row.passage !== undefined && !source.passage)) return undefined
-    const { id, title, url, origins, cited, used, secondary, passage } = source
+    const { id, title, url, origins, cited, used, secondary, read, passage } = source
     return { id, title, url, origins, used, ...(cited === undefined ? {} : { cited }),
-      ...(secondary === undefined ? {} : { secondary }), ...(passage ? { passage } : {}) }
+      ...(secondary === undefined ? {} : { secondary }), ...(read === undefined ? {} : { read }),
+      ...(passage ? { passage } : {}) }
   })
   const known = new Set(sources?.map(source => source.id))
   const claims = allRows(value.claims, row => {

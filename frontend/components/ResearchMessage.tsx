@@ -147,8 +147,7 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
             {message.metrics && <RunDiagnostics metrics={message.metrics} evaluation={message.evaluation} />}
             {message.report && !message.report.tracks && (
               <p className="olderRun">
-                Dieser Lauf stammt aus der Zeit vor der gemeinsamen Suche. Welcher Suchweg eine Quelle gefunden hat und
-                wie jede Aussage geprüft wurde, steht deshalb nicht im Bericht.
+                Lauf vor der gemeinsamen Suche, daher ohne Suchwege und Einzelurteile.
               </p>
             )}
             {message.report && message.claimChecks && (
@@ -169,9 +168,6 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
             style={{ borderColor: 'hsl(var(--border))' }}
           >
             <summary className="cursor-pointer font-semibold">Aussagen bewerten</summary>
-            <p className="mt-2 text-sm" style={{ color: 'hsl(var(--foreground) / 0.65)' }}>
-              Dein Feedback hilft, die Qualität einzelner Schlussfolgerungen zu prüfen.
-            </p>
             <div className="mt-4 space-y-4">
               {message.report.claims.map((claim, index) => (
                 <div

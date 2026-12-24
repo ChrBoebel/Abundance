@@ -100,11 +100,13 @@ describe('measured DeepSearch trace', () => {
       'evidence.search',
       'evidence.search',
       'evidence.open',
+      'works.screen',
       'evidence.read',
       'evidence.read',
       'future.step',
       'evidence.gaps',
       'claims.compose',
+      'claims.units',
       'claim.verify',
       'claims.repair',
       'report.write',
@@ -115,7 +117,8 @@ describe('measured DeepSearch trace', () => {
       duration_ms: 100,
       outcome: 'succeeded',
     }))
-    const clean = metricsFromUnknown({ ...metrics, duration_ms: 1200, operations: steps })!
+    const duration_ms = names.length * 100
+    const clean = metricsFromUnknown({ ...metrics, duration_ms, operations: steps })!
     expect(clean.operations).toHaveLength(names.length - 1)
     expect(metricsFromUnknown(clean)).toEqual(clean)
     const trace = timeline(clean)!
@@ -124,18 +127,20 @@ describe('measured DeepSearch trace', () => {
       'Suche 1',
       'Suche 2',
       'Original öffnen',
+      'Titel auswählen',
       'Quelle lesen 1',
       'Quelle lesen 2',
       'Lückenprüfung',
       'Aussagen formulieren',
+      'Einheiten korrigieren',
       'Aussagenprüfung',
       'Aussagen nachbessern',
       'Bericht schreiben',
     ])
-    expect(trace.shares.map((s) => Math.round(s.share))).toEqual([33, 33, 25])
+    expect(trace.shares.map((s) => Math.round(s.share))).toEqual([36, 29, 29])
     // A damaged known step would leave a silent hole, so the timeline is omitted.
     const damaged = [...steps, { ...steps[0], duration_ms: -1 }]
-    expect(metricsFromUnknown({ ...metrics, duration_ms: 1200, operations: damaged })?.operations).toBeUndefined()
+    expect(metricsFromUnknown({ ...metrics, duration_ms, operations: damaged })?.operations).toBeUndefined()
   })
   it('distinguishes partial verification, failed checks and disabled reviews', () => {
     const partial = {

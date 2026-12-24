@@ -23,7 +23,8 @@ const evidence = [
   { id: 'aside', title: 'Unzitierte Randnotiz', url: 'https://example.test/aside',
     origins: ['web'], used: false, relation: 'context', is_primary: false },
 ].map((source) => ({
-  secondary: false, ...source, cited: source.id !== 'aside', source_kind: 'academic', published_at: null, excerpt: 'PRIVATE excerpt',
+  secondary: false, ...source, cited: source.id !== 'aside', read: source.id !== 'aside',
+  source_kind: 'academic', published_at: null, excerpt: 'PRIVATE excerpt',
 }))
 
 const claims = [
@@ -39,14 +40,14 @@ const claims = [
   ].slice(i, i + 1).map((counter) => ({ ...counter, impact: 'medium', quotes })),
 }))
 
-const track = (origin, status, query_count, hit_count, opened_count, cited_count, used_count) =>
-  ({ origin, status, query_count, hit_count, opened_count, cited_count, used_count })
+const track = (origin, status, query_count, hit_count, opened_count, cited_count, used_count, read_count) =>
+  ({ origin, status, query_count, hit_count, opened_count, cited_count, used_count, read_count })
 
 const report = {
   inquiry_id: 'joint', title: 'Hybrides Arbeiten bei Trip.com', summary: 'Die Kündigungen gingen zurück.',
   markdown: '# Hybrides Arbeiten bei Trip.com', confidence: 'medium', completed_at: at(60),
   claims, evidence, open_questions: [],
-  tracks: [track('catalog', 'ok', 2, 3, 1, 1, 1), track('passages', 'ok', 2, 2, 1, 1, 1), track('web', 'ok', 3, 5, 4, 3, 2)],
+  tracks: [track('catalog', 'ok', 2, 3, 1, 1, 1, 1), track('passages', 'ok', 2, 2, 1, 1, 1, 1), track('web', 'ok', 3, 5, 4, 3, 2, 3)],
 }
 const claim_checks = [
   ['claim-0', 'original', 'supports', true],
@@ -62,7 +63,7 @@ const verification = {
 const evaluation = {
   total_claims: 4, total_sources: 5, claim_evidence_coverage: 1, challenged_claim_ratio: 0.25,
   primary_source_ratio: 0.4, broken_evidence_links: 0, open_question_count: 0,
-  evidence_assessment: { status: 'complete', evidence_count: 5, assessed_count: 5 },
+  evidence_assessment: { status: 'partial', evidence_count: 5, assessed_count: 4 },
   claim_verification: verification,
 }
 
@@ -86,9 +87,10 @@ const metrics = {
   operations: [
     step('plan.create', 0, 5),
     ...Array.from({ length: 6 }, (_, i) => step('evidence.search', 5, 4, i === 5 ? 'failed' : 'succeeded')),
-    step('evidence.open', 10, 4), step('evidence.read', 15, 5), step('evidence.read', 15, 6),
+    step('evidence.open', 10, 4), step('works.screen', 14, 1),
+    ...Array.from({ length: 5 }, (_, i) => step('evidence.read', 15, i === 4 ? 6 : 5, i === 4 ? 'failed' : 'succeeded')),
     step('evidence.gaps', 22, 3), step('evidence.search', 26, 3), step('claims.compose', 30, 8),
-    step('claim.verify', 40, 6), step('claims.repair', 47, 3), step('future.step', 50, 1),
+    step('claims.units', 38, 2), step('claim.verify', 40, 6), step('claims.repair', 47, 3), step('future.step', 50, 1),
     step('report.write', 52, 6),
   ],
 }
@@ -245,7 +247,7 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   send('evidence.opening.completed', { round: 2, lead_count: 0, opened_count: 0 }, 'evidence')
   send('review.completed', { round: 2, gap_count: 0, follow_up_count: 0 }, 'review')
   await expect(rounds).toHaveCount(2)
-  await expect(rounds.last()).toHaveText('Runde 2: keine Hinweise auf weitere Originale, keine Lücke gefunden')
+  await expect(rounds.last()).toHaveText('Runde 2: keine Hinweise auf weitere Originale')
   await fits()
   send('synthesis.started', {}, 'synthesis')
   await expect(heading('Aussagen bilden')).toBeVisible()
@@ -262,9 +264,9 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
     /Beleg reicht nicht aus/, /Ohne Prüfergebnis/, /Quelle widerspricht/,
   ])
   await expect(lanes).toHaveText([
-    /3 Treffer, 1 gelesen.*1 zitiert, 1 in bestätigten Aussagen/,
-    /2 Treffer, 1 gelesen.*1 zitiert, 1 in bestätigten Aussagen/,
-    /5 Treffer, 4 gelesen.*3 zitiert, 2 in bestätigten Aussagen/,
+    /3 Treffer, 1 gelesen, 1 zitiert/,
+    /2 Treffer, 1 gelesen, 1 zitiert/,
+    /5 Treffer, 3 von 4 gelesen, 3 zitiert/,
   ])
   const objections = page.locator('.findingBody .challenge h3')
   await section('Durch Quellen gestützt').locator('summary').click()
@@ -275,8 +277,9 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   await expect(page.locator('.runLegend')).toHaveText(/Finden.*Prüfen.*Schreiben/)
   const rows = page.getByRole('list', { name: 'Zeitlicher Ablauf' }).getByRole('listitem')
   await expect(rows).toHaveText([
-    /^Suchplan/, /^Suche · 7 · 1 fehlgeschlagen/, /^Original öffnen/, /^Quelle lesen · 2/, /^Lückenprüfung/,
-    /^Aussagen formulieren/, /^Aussagenprüfung/, /^Aussagen nachbessern/, /^Bericht schreiben/,
+    /^Suchplan/, /^Suche · 7 · 1 fehlgeschlagen/, /^Original öffnen/, /^Titel auswählen/,
+    /^Quelle lesen · 5 · 1 fehlgeschlagen/, /^Lückenprüfung/, /^Aussagen formulieren/, /^Einheiten korrigieren/,
+    /^Aussagenprüfung/, /^Aussagen nachbessern/, /^Bericht schreiben/,
   ])
   await expect(page.locator('.runOutcome')).toHaveText(
     '1 gestützt · 1 unzureichend belegt · 1 widersprochen · 1 ohne Prüfergebnis',
@@ -297,15 +300,18 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   // The browser keeps the public report. Quotes, pair checks and queries stay out.
   const archive = await stored()
   assert.match(archive, /"tracks"/)
+  assert.match(archive, /"read_count":3/)
+  assert.match(archive, /"read":false/)
   assert.doesNotMatch(archive, leaked)
   assert.doesNotMatch(archive, /Suchtext/)
   assert.doesNotMatch(await page.content(), /PRIVATE/)
   await evidenceCounts(2, 1, 1, 1)
   const markdown = await exported()
-  assert.match(markdown, /## Durch Quellen gestützt\s+„Gestützt“ ist die Einschätzung eines KI-Modells[^#]+### Die Kündigungen gingen zurück[^#]+## Nicht bestätigt/)
+  assert.match(markdown, /## Durch Quellen gestützt\s+„Gestützt“ ist ein KI-Urteil, keine Prüfung durch Menschen[^#]+### Die Kündigungen gingen zurück[^#]+## Nicht bestätigt/)
   assert.match(markdown, /\*\*Einwand:\*\* Die Replikation[\s\S]+\*\*Einwand, nicht geprüft:\*\* Die Übersicht/)
   assert.match(markdown, /### Der Effekt hält zehn Jahre\.[^#]+Ohne Prüfergebnis/)
   assert.match(markdown, /Hybrides Arbeiten bei Trip\.com/)
+  assert.match(markdown, /<https:\/\/example\.test\/aside> · nicht ausgewertet/)
   assert.doesNotMatch(markdown, leaked)
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.printVersion')).toContainText('Ohne Prüfergebnis')
@@ -316,6 +322,8 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   search('a', 'web', 1, 'Suchtext')
   lost('a', 'web', 1)
   await expect(lanes.nth(2)).toHaveText(/Web.*Nicht erreichbar/)
+  send('review.completed', { round: 1, gap_count: 0, gap_review_failed: true, follow_up_count: 0 }, 'review')
+  await expect(rounds.first()).toHaveText('Runde 1: Lückenprüfung fehlgeschlagen')
   // Without verification the service goes straight to the report. The skipped step stays open.
   send('report.writing.started', {}, 'report')
   await expect(heading('Bericht schreiben')).toBeVisible()
@@ -326,7 +334,7 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   await expect(section('Durch Quellen gestützt')).toHaveCount(0)
   await expect(section('Aussagen ohne Prüfergebnis')).toContainText('Keine Aussage gilt als bestätigt.')
   await expect(section('Aussagen ohne Prüfergebnis').locator('summary')).toHaveText(Array(4).fill(/Ohne Prüfergebnis/))
-  await expect(lanes).toHaveText([/1 zitiert, keine in bestätigten Aussagen/, /1 Suche, kein Treffer/, /Nicht erreichbar, fehlt in diesem Bericht/])
+  await expect(lanes).toHaveText([/1 ausgewählt, 1 zitiert$/, /1 Suche, kein Treffer/, /Nicht erreichbar$/])
   await section('Aussagen ohne Prüfergebnis').locator('summary').first().click()
   await expect(objections).toHaveText(['Einwand, nicht geprüft', 'Einwand, nicht geprüft'])
   await expect(protocol).toContainText('Aussagenprüfung deaktiviert')

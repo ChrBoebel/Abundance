@@ -12,7 +12,7 @@ export const verdictNames: Record<ClaimVerdict, string> = {
 
 /** What a verdict and a matched quote mean. Nobody has checked them by hand. */
 export const verdictNote =
-  '„Gestützt“ ist die Einschätzung eines KI-Modells nach dem gelesenen Textausschnitt, keine Prüfung durch Menschen. Ein gefundenes Zitat zeigt nur, dass die Stelle im Text steht. Sie kann auch nur einen Teil der Aussage betreffen.'
+  '„Gestützt“ ist ein KI-Urteil, keine Prüfung durch Menschen. Der Beleg kann auch nur einen Teil der Aussage betreffen.'
 
 // Reports from before the joint search and the examples carry no verdict at all.
 const isJudged = (report: PublicResearchReport) => report.claims.some((claim) => claim.verdict)
@@ -144,7 +144,8 @@ export function asMarkdown(report: PublicResearchReport, demo = false) {
         ' — <' +
         new URL(e.url).href +
         '>' +
-        (passage && ' · ' + prose(passage))
+        (passage && ' · ' + prose(passage)) +
+        (e.read === false && !demo ? ' · nicht ausgewertet' : '')
       )
     }),
     ...(report.evidence.some((e) => e.passage)

@@ -175,11 +175,11 @@ async function checkWorkspace(browser, baseURL, width) {
   const start = page.locator('.startResearch')
   await expect(start).toContainText(mobile
     ? 'in einer kuratierten Auswahl von Studiennotizen (RAG). Die Websuche ist aus.'
-    : 'durchsucht den Katalog, sucht Textstellen in einem eigenen Belegbestand (RAG) und öffnet mit Tavily Quellen im Web.')
+    : 'Durchsucht den Katalog, Textstellen in einem eigenen Belegbestand und das Web über Tavily.')
   await expect(start).toContainText(mobile
-    ? 'nutzt lokale Vektoren, falls vorhanden, sonst die Wortsuche.'
-    : 'Für die Vektorsuche in den Studiennotizen ist OpenRouter eingerichtet.')
-  await expect(start).toContainText('kostenpflichtige KI-Modelle über OpenRouter')
+    ? 'Fehlt der lokale Vektorindex, gilt die Wortsuche.'
+    : 'Suchfragen können für die Vektorsuche zusätzlich an OpenRouter gehen und kosten.')
+  await expect(start).toContainText('Frage und Quellenauszüge gehen an kostenpflichtige KI-Modelle über OpenRouter')
   assert.doesNotMatch(await (await page.request.get('/api/health')).text(), /corpus_path|private/)
   assert.equal(submissions, 0)
 

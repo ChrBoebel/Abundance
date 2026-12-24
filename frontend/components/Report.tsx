@@ -77,59 +77,49 @@ function ReportTools({ example, children }: { example?: Example; children: React
         <h2 id="methodTitle">Wie Abundance arbeitet</h2>
         {example && (
           <p>
-            Dieses Beispiel ist redaktionell zusammengestellt. Die Grafik ordnet die Quellen zur These „
-            {example.thesis}“ ein. Es läuft kein Modell.
+            Dieses Beispiel ist redaktionell zusammengestellt, es läuft kein Modell. These: „{example.thesis}“
           </p>
         )}
         <h3>1 · Planung und Suche</h3>
         <p>
-          Abundance formuliert Teilfragen und bevorzugt bei der Suche Fachzeitschriften und wissenschaftliche
-          Archive. Für die Suche nach Gegenbelegen entfällt diese Gewichtung. Der gewählte Modus begrenzt
-          die Zahl der Suchanfragen und Quellen.
+          Abundance bildet Teilfragen und bevorzugt Fachzeitschriften und wissenschaftliche Archive. Gegenbelege
+          sucht es ohne diese Gewichtung.
         </p>
         <h3>2 · Quellen und Gegenargumente</h3>
         <p>
-          Abundance entfernt doppelte URLs und ordnet Aussagen nur aufgenommene Quellen zu. Die Zuordnung
-          stammt aus der Synthese. Eine zusätzliche KI-Prüfung wird separat ausgewertet und ändert den Bericht
-          nicht.
+          Jede Aussage verweist auf gelesene Quellen. Danach vergleicht eine KI beide miteinander.
         </p>
         <h3>3 · Unsicherheit</h3>
         <p>
-          Die Konfidenz ist eine qualitative Einschätzung. Fehlende Quellen und gewichtige Einwände begrenzen
-          sie bei einer DeepSearch. Auch mehrere Websites können dieselbe Studie zitieren. Öffne eine
-          Kernaussage, um die Belege selbst zu prüfen.
+          Die Konfidenz ist eine Einschätzung, kein Messwert. Mehrere Quellen können dieselbe Studie zitieren.
         </p>
         {example?.key === 'entwicklung' && (
           <details className="runReview">
             <summary>Wie zuverlässig war die KI im Live-Test?</summary>
             <p>
-              Am 23. Dezember 2026 haben wir dieselbe Frage separat mit DeepSeek V4.1 Flash und Tavily
-              untersucht. Hier siehst du vier Läufe mit unterschiedlichen Anweisungen und Quellen.
+              Vier Läufe zur selben Frage, 23. Dezember 2026, DeepSeek V4.1 Flash und Tavily.
             </p>
             <h4>Falsche Einheit · 88 Sekunden</h4>
             <p>
-              Das Prüfmodell konnte alle fünf Aussagen mit den zitierten Texten abgleichen. Eine
-              Sekundärquelle nannte 7 % mehr erfolgreiche Abschlüsse. Die Originalstudie nennt 7
-              Prozentpunkte. Der Unterschied war statistisch nicht signifikant.
+              Eine Sekundärquelle nannte 7 % mehr erfolgreiche Abschlüsse, die Originalstudie 7 Prozentpunkte.
+              Der Unterschied war statistisch nicht signifikant.
             </p>
             <a href="https://arxiv.org/pdf/2302.06590#page=5" target="_blank" rel="noreferrer">
               Originalstudie, S. 5–6 <Icon name="out" />
             </a>
             <h4>Wenige Belege · 76 Sekunden</h4>
             <p>
-              Trotz präziserer Vorgaben wurden nur zwei von neun Quellen zitiert. Die automatische
-              Qualitätsprüfung scheiterte an der geringen Quellennutzung. Nur zwei von fünf Aussagen
-              ließen sich automatisch prüfen.
+              Zwei von neun Quellen zitiert. Die Qualitätsprüfung scheiterte an der geringen Quellennutzung, nur
+              zwei von fünf Aussagen ließen sich prüfen.
             </p>
             <h4>Verwechselte Stichprobe · 98 Sekunden</h4>
             <p>
-              Die KI setzte die 95 Teilnehmenden mit den Personen gleich, die die Aufgabe abschlossen.
-              Die Studie berechnete die Bearbeitungszeit nur für die erfolgreichen Abschlüsse.
+              Die KI bezog die Bearbeitungszeit auf alle 95 Teilnehmenden. Die Studie maß sie nur bei
+              erfolgreichem Abschluss.
             </p>
             <h4>Suche nach Originalarbeiten · 75 Sekunden</h4>
             <p>
-              Die Suche fand die METR-Originalarbeit. Der Bericht zitierte zwei von neun Quellen.
-              Das Prüfmodell konnte alle vier Aussagen mit den Texten abgleichen. Nur eine stufte es
+              Die METR-Originalarbeit wurde gefunden. Das Prüfmodell glich alle vier Aussagen ab. Nur eine stufte es
               als ausreichend belegt ein.
             </p>
             <a href={project + '/blob/main/docs/live.md'} target="_blank" rel="noreferrer">
@@ -293,6 +283,7 @@ function Sources({ items }: { items: DiscoveredEvidence[] }) {
             {Boolean(source.passage) && ' · ' + passageLabel(source)}
             {source.origins?.length ? ' · ' + foundBy(source.origins) : ''}
             {source.secondary && ' · Sekundärbericht'}
+            {source.read === false && ' · nicht ausgewertet'}
           </small>
         </a>
       ))}
@@ -393,12 +384,12 @@ function Findings({ report, target }: { report: PublicResearchReport; target: nu
         {
           title: 'Durch Quellen gestützt',
           note: verdictNote,
-          empty: 'Keine Aussage dieses Berichts wurde durch ihre Quellen bestätigt.',
+          empty: 'Keine Aussage wurde bestätigt.',
           rows: rows.filter(({ claim }) => claim.verdict === 'supports'),
         },
         {
           title: 'Nicht bestätigt',
-          note: 'Das Kurzfazit stützt sich nicht auf diese Aussagen.',
+          note: 'Nicht im Kurzfazit.',
           empty: '',
           rows: rows.filter(({ claim }) => claim.verdict !== 'supports'),
         },
@@ -464,7 +455,7 @@ function Questions({ report }: { report: PublicResearchReport }) {
   )
 }
 
-const uncheckedNote = 'Für diesen Bericht liegt kein Prüfergebnis vor. Keine Aussage gilt als bestätigt.'
+const uncheckedNote = 'Nicht geprüft. Keine Aussage gilt als bestätigt.'
 
 type Groups = ReturnType<typeof groupEvidence>
 
@@ -617,10 +608,10 @@ export function ReportBody({
               <h2>Quellen</h2>
               <p>
                 {demo
-                  ? 'Redaktionelle Einordnung zur These „' + thesis + '“.'
+                  ? 'Zur These „' + thesis + '“'
                   : groups.unconfirmed
-                    ? 'Zitiert heißt noch nicht bestätigt. „Bestätigt“ sind hier Aussagen, die das Prüfmodell durch ihre Quellen gestützt sieht.'
-                    : 'Gruppiert nach der Verwendung im Bericht. Eine Quelle kann sowohl Aussagen als auch Einwände belegen.'}
+                    ? '„Bestätigt“ ist ein Urteil des Prüfmodells, nicht von Menschen.'
+                    : 'Nach Verwendung im Bericht.'}
               </p>
               <div className="filters" role="group" aria-label="Quellen filtern">
                 {Object.entries({ all: 'Alle', ...labels }).map(([key, name]) => (

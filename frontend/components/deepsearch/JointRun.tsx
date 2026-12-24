@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import type { CounterVerdict, RecordedRunTrace } from '@/lib/types'
 import { RunDiagnostics } from './RunDiagnostics'
-import TrackLanes, { foundBy, originKeys, trackText, trackUse, type Lane } from './TrackLanes'
-import Verdict, { verdictNote } from './Verdict'
+import TrackLanes, { foundBy, originKeys, trackText, type Lane } from './TrackLanes'
+import Verdict, { verdictNames, verdictNote } from './Verdict'
 
 const amount = (n: number) => n.toLocaleString('de-DE')
 const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
@@ -16,7 +16,6 @@ function lanes({ tracks, searches }: RecordedRunTrace): Lane[] {
         origin,
         lost: track.status === 'unavailable',
         text: trackText(track),
-        note: trackUse(track),
         knots: searches
           .filter((s) => s.origin === origin)
           .sort((a, b) => a.round - b.round)
@@ -38,7 +37,7 @@ function lanes({ tracks, searches }: RecordedRunTrace): Lane[] {
  */
 const missing: Record<string, string> = {
   '2026-12-24T03:33:35.914071Z':
-    'In diesen Aussagen fehlen die gefragten Kündigungsquoten beider Gruppen. Genannt ist nur der Rückgang um ein Drittel.',
+    'Es fehlen die gefragten Kündigungsquoten beider Gruppen. Genannt ist nur der Rückgang um ein Drittel.',
 }
 
 /** One measured run of the joint search. Texts of sources and searches are not part of the recording. */
@@ -50,13 +49,17 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
   const cited = sources.every((s) => s.cited !== undefined)
     ? sources.filter((s) => s.cited).length
     : undefined
+  const read = sources.every((s) => s.read !== undefined) ? sources.filter((s) => s.read).length : undefined
   const { used } = run.sourceUse
   const objection = (verdict?: CounterVerdict) =>
     verdict === 'supports'
-      ? 'als Einwand zitiert, laut Prüfmodell gestützt'
+      ? 'Einwand, laut Prüfmodell gestützt'
       : verdict === 'not_checked'
-        ? 'als Einwand zitiert, nicht geprüft'
-        : 'als Einwand verwendet'
+        ? 'Einwand, nicht geprüft'
+        : 'Einwand'
+  // Long research questions carry instructions after the question itself.
+  const first = run.question.match(/^[^?]{20,}\?(?=\s)/)?.[0] ?? run.question
+  const more = first !== run.question
   const day = new Date(run.recordedAt).toLocaleDateString('de-DE', {
     day: 'numeric',
     month: 'long',
@@ -88,8 +91,10 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
           {[
             note,
             new URL(item.url).hostname.replace(/^www\./, ''),
+            item.read === false && 'nicht ausgewertet',
             item.secondary && 'Sekundärbericht',
-            foundBy(item.origins),
+            // The other sources have nothing else to tell. For the cited ones the lanes show the tracks.
+            !linked.has(id) && foundBy(item.origins),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -99,28 +104,26 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
   }
   return (
     <div className="insightRun jointRun">
-      <h3>{run.question}</h3>
+      <h3>{first}</h3>
+      {more && (
+        <details className="jointQuestion">
+          <summary>Ganze Frage</summary>
+          <p>{run.question}</p>
+        </details>
+      )}
       <TrackLanes label="Suchwege in diesem Lauf" lanes={lanes(run)} />
-      <ol className="trailRounds" aria-label="Runden">
-        {rounds.map((r) => (
-          <li key={r.round}>
-            Runde {r.round}: {r.opened} von {plural(r.leads, 'gefundenen Original', 'gefundenen Originalen')}{' '}
-            geöffnet, {r.gaps ? plural(r.gaps, 'Lücke', 'Lücken') + ' gefunden' : 'keine Lücke gemeldet'}
-            {r.followUps > 0 && `, dazu ${plural(r.followUps, 'Nachfrage', 'Nachfragen')}`}
-          </li>
-        ))}
-      </ol>
       <div className="jointSum">
         <section>
           <h4>Was der Lauf zeigt</h4>
           <p>
-            {plural(sources.length, 'Quelle', 'Quellen')} gelesen,{' '}
+            {read !== undefined && read < sources.length && read + ' von '}
+            {plural(sources.length, 'Quelle', 'Quellen')} {read === undefined ? 'ausgewählt' : 'gelesen'},{' '}
             {cited === undefined
               ? `${used} davon verwendet`
-              : `${cited} zitiert, ${used || 'keine'} in bestätigten Aussagen`}
+              : `${cited} zitiert, ${used || 'keine'} davon in bestätigten Aussagen`}
             .{' '}
             {supported
-              ? `Das Prüfmodell sieht ${supported} von ${plural(claims.length, 'Aussage', 'Aussagen')} durch Quellen gestützt.`
+              ? `Laut Prüfmodell ${supported === 1 ? 'ist' : 'sind'} ${supported} von ${plural(claims.length, 'Aussage', 'Aussagen')} gestützt.`
               : claims.length > 0 && 'Keine Aussage gilt als bestätigt.'}
           </p>
           {claims.some((c) => c.verdict !== 'not_checked') && <small>{verdictNote}</small>}
@@ -128,30 +131,23 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
         <section>
           <h4>Was offen bleibt</h4>
           <ul>
-            {claims.some((c) => c.verdict !== 'not_checked') && (
-              <li>
-                Geprüft wurde jede Aussage für sich, nicht ob alle zusammen die Frage beantworten.{' '}
-                {missing[run.recordedAt]}
-              </li>
-            )}
+            <li>
+              {missing[run.recordedAt] ??
+                (claims.some((c) => c.verdict !== 'not_checked')
+                  ? 'Geprüft wurde jede Aussage einzeln, nicht ob alle zusammen die Frage beantworten.'
+                  : 'Keine Aussage wurde geprüft.')}
+            </li>
             {sources.length > 1 && (
               <li>
-                {sources.length} Quellen sind nicht {sources.length} Studien.{' '}
-                {secondary > 0 &&
-                  `${secondary} ${secondary === 1 ? 'ist' : 'sind'} als Sekundärbericht markiert. `}
-                Mehrere Quellen können dasselbe Werk behandeln.
+                {sources.length} Quellen sind nicht {sources.length} Studien
+                {secondary > 0 && `, ${secondary} ${secondary === 1 ? 'ist ein Sekundärbericht' : 'sind Sekundärberichte'}`}.
               </li>
             )}
+            {rounds.some((r) => r.gapReviewFailed) && <li>Die Lückenprüfung ist fehlgeschlagen.</li>}
             {unchecked > 0 && (
-              <li>{unchecked === 1 ? 'Ein Einwand wurde' : `${unchecked} Einwände wurden`} nicht geprüft.</li>
+              <li>{unchecked === 1 ? 'Ein Einwand ist' : `${unchecked} Einwände sind`} nicht geprüft.</li>
             )}
-            {questions > 0 && (
-              <li>
-                Der Bericht nennt {plural(questions, 'offene Frage', 'offene Fragen')}. Der Wortlaut ist hier nicht
-                aufgezeichnet.
-              </li>
-            )}
-            <li>Das ist ein einzelner Lauf. Ein neuer kann andere Quellen und Aussagen liefern.</li>
+            {questions > 0 && <li>Der Bericht nennt {plural(questions, 'offene Frage', 'offene Fragen')}.</li>}
           </ul>
         </section>
       </div>
@@ -162,7 +158,12 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
             {claims.map((claim, i) => (
               <li key={claim.id}>
                 <div>
-                  <Verdict verdict={claim.verdict} />
+                  {/* The summary already counts the supported ones. Only what differs needs a label. */}
+                  {claim.verdict === 'supports' ? (
+                    <span className="sr-only">{verdictNames.supports}</span>
+                  ) : (
+                    <Verdict verdict={claim.verdict} />
+                  )}
                   <b>{claim.statement ?? `Aussage ${i + 1}, Wortlaut nicht veröffentlicht`}</b>
                 </div>
                 <ul className="jointSources">
@@ -170,7 +171,7 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
                     entry(
                       pair.source,
                       pair.source,
-                      pair.bound && 'Zitat im Text gefunden',
+                      !pair.bound && 'ohne wörtliche Fundstelle',
                       // With a single source its verdict is the one already shown for the claim.
                       (claim.pairs.length > 1 || pair.verdict !== claim.verdict) && (
                         <Verdict verdict={pair.verdict} />
@@ -185,15 +186,30 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
         </section>
       )}
       {rest.length > 0 && (
-        <section className="jointPart jointRest">
-          <h4>Auch gelesen, aber in keiner Aussage zitiert</h4>
-          <ul className="jointSources" aria-label="Übrige Quellen">
+        <details className="jointLog">
+          <summary>{plural(rest.length, 'weitere Quelle', 'weitere Quellen')}, nicht zitiert</summary>
+          <ul className="jointSources jointRest" aria-label="Übrige Quellen">
             {rest.map(({ id }) => entry(id, id))}
           </ul>
-        </section>
+        </details>
       )}
       <details className="jointLog">
         <summary>Laufzeit und Kosten</summary>
+        <ol className="trailRounds" aria-label="Runden">
+          {rounds.map((r) => (
+            <li key={r.round}>
+              Runde {r.round}: {r.opened} von {plural(r.leads, 'gefundenen Original', 'gefundenen Originalen')}{' '}
+              geöffnet
+              {r.gapReviewFailed
+                ? ', Lückenprüfung fehlgeschlagen'
+                : r.gaps > 0
+                  ? `, ${plural(r.gaps, 'Lücke', 'Lücken')} gefunden`
+                  : // Without this value nobody knows whether the check ran at all.
+                    r.gapReviewFailed === false && ', keine Lücke gefunden'}
+              {r.followUps > 0 && `, dazu ${plural(r.followUps, 'Nachfrage', 'Nachfragen')}`}
+            </li>
+          ))}
+        </ol>
         <RunDiagnostics metrics={metrics} evaluation={evaluation} />
       </details>
       <footer>
@@ -203,6 +219,7 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
           <li>{amount(run.scope.abstracts)} Abstracts</li>
           <li>{amount(run.scope.notes)} Studiennotizen</li>
           <li>{run.models.map((m) => m.name).join(', ')}</li>
+          <li>Suchanfragen bleiben privat</li>
         </ul>
       </footer>
     </div>

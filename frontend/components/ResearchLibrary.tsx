@@ -211,8 +211,7 @@ export default function ResearchLibrary({
             </button>
             <h2 id="model-title">KI-Modell wählen</h2>
             <p>
-              Für Planung und Bericht. Suche und separate Quellenprüfung können auch bei einem kostenlosen
-              Modell Kosten verursachen.
+              Für Planung und Bericht. Suche und Prüfung können extra kosten, auch bei einem kostenlosen Modell.
             </p>
             {MODEL_OPTIONS.map((m) => (
               <button

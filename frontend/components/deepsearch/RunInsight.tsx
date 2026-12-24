@@ -85,18 +85,17 @@ export default function RunInsight() {
         <h2 className="headline" id="insight-title">
           Ein echter Lauf im Detail
         </h2>
-        <p className="answersIntro insightLead">
-          Katalog, Textstellen und Web haben gemeinsam gesucht. Du siehst alle gelesenen Quellen und das Urteil
-          des Prüfmodells zu jeder Aussage. Der Wortlaut der Suchanfragen bleibt privat.
-        </p>
         <JointRun run={joint} />
       </section>
-      <WebRuns title="Frühere Läufe zum Vergleich" />
+      <details className="wide olderRuns">
+        <summary>Frühere Läufe, nur mit Websuche</summary>
+        <WebRuns />
+      </details>
     </>
   )
 }
 
-function WebRuns({ title }: { title: string }) {
+function WebRuns({ title }: { title?: string }) {
   const [index, setIndex] = useState(0)
   const { key, day, question, trace } = studies[index]
   const metrics = metricsFromUnknown(trace.metrics)
@@ -106,14 +105,8 @@ function WebRuns({ title }: { title: string }) {
   const parts = sections(metrics.operations)
   const open = check.claim_count - check.supported_claim_count
   return (
-    <section className="wide insight" aria-labelledby="web-runs-title">
-      <h2 className="headline" id="web-runs-title">
-        {title}
-      </h2>
-      <p className="answersIntro">
-        Aufgezeichnet, bevor Katalog, Textstellen und Web zusammengelegt wurden. Diese Läufe suchten nur im
-        Web.
-      </p>
+    <section className={title ? 'wide insight' : 'insight'} aria-label={title ?? 'Frühere Läufe'}>
+      {title && <h2 className="headline">{title}</h2>}
       <div className="answersPick" role="group" aria-label="Aufgezeichneten Lauf wählen">
         {studies.map((study, i) => (
           <button

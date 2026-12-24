@@ -59,8 +59,7 @@ export default function DeepSearchView({ question, onQuestion, onPrepare, onPath
           <div className="ask">
             <h1 className="display">Welcher Frage gehst du nach?</h1>
             <p className="deepLead">
-              DeepSearch durchsucht Katalog, Textstellen und Web in einem Lauf, schreibt einen Bericht mit Belegen und
-              sucht gezielt nach Einwänden.
+              Durchsucht Katalog, Textstellen und Web. Schreibt einen Bericht mit Belegen und Einwänden.
             </p>
             <form onSubmit={submit}>
               <div className="askBox deepBox" ref={box}>
@@ -79,7 +78,7 @@ export default function DeepSearchView({ question, onQuestion, onPrepare, onPath
                   <span id="deep-count" data-long={long || undefined}>
                     {long
                       ? `${number(length - limit)} Zeichen zu lang`
-                      : `${number(length)} von ${number(limit)} Zeichen`}
+                      : length > limit * 0.8 && `Noch ${number(limit - length)} Zeichen`}
                   </span>
                   <button className="btn primary big" disabled={long || !live} data-early={!live || undefined}>
                     {access ? 'DeepSearch vorbereiten' : 'Kostenlos suchen'}
@@ -95,7 +94,7 @@ export default function DeepSearchView({ question, onQuestion, onPrepare, onPath
             )}
             {access ? (
               <div className="deepTerms" id="deep-terms">
-                <p>Ein Lauf kostet Geld. Modell und Umfang wählst du im nächsten Schritt, erst dort startest du.</p>
+                <p>Ein Lauf kostet Geld. Du startest ihn erst im nächsten Schritt.</p>
                 <button className="textLink" disabled={length > pathLimit || !live} onClick={() => go(onPath, pathLimit)}>
                   <Icon name="path" />
                   Lieber kostenlos einen Lesepfad suchen
@@ -104,9 +103,8 @@ export default function DeepSearchView({ question, onQuestion, onPrepare, onPath
             ) : (
               <div className="deepTerms" id="deep-terms">
                 <p>
-                  <b>Dies ist die öffentliche Demo.</b> DeepSearch nutzt kostenpflichtige Modelle und ist hier nicht
-                  freigeschaltet. Deine Frage führt stattdessen kostenlos zu einem Lesepfad. Was DeepSearch leistet und
-                  wo es Lücken lässt, zeigen die Aufzeichnungen weiter unten.
+                  DeepSearch kostet Geld und ist in dieser Demo nicht freigeschaltet. Deine Frage führt kostenlos zu
+                  einem Lesepfad.
                 </p>
                 <Link className="textLink" href="/workspace" prefetch={false}>
                   <Icon name="workspace" />
@@ -139,48 +137,10 @@ export default function DeepSearchView({ question, onQuestion, onPrepare, onPath
 
         <RunInsight />
         <RecordedAnswers />
-
-        <section className="wide deepWhich">
-          <h2 className="headline">Suche oder DeepSearch?</h2>
-          <div className="ways deepPair">
-            <article>
-              <Icon name="search" />
-              <h3>Suche</h3>
-              <p>Kostenlos. Findet Literatur und zeigt Zitationen, schreibt aber keine Antwort.</p>
-              <ul>
-                <li>
-                  <Link className="textLink" href="/">
-                    Literatursuche
-                  </Link>
-                  <span>für Titel, Autor, Fachbegriff oder DOI</span>
-                </li>
-                <li>
-                  <Link className="textLink" href="/lesepfad">
-                    Lesepfad
-                  </Link>
-                  <span>für den Einstieg in eine Frage</span>
-                </li>
-              </ul>
-            </article>
-            <article data-here>
-              <Icon name="deep" />
-              <h3>DeepSearch</h3>
-              <p>Jeder Lauf kostet Geld. Schreibt einen Bericht mit Quellen. Eine KI vergleicht die Aussagen mit den gelesenen Texten.</p>
-              <ul>
-                <li>
-                  <Link className="textLink" href="/analyse">
-                    Beispielanalyse
-                  </Link>
-                  <span>so ist ein Bericht aufgebaut, von der Redaktion verfasst</span>
-                </li>
-              </ul>
-            </article>
-          </div>
-        </section>
       </main>
       <div className="wide">
         <footer className="siteFooter">
-          <span>Ein Bericht ersetzt nicht den Blick in die Quellen.</span>
+          <span>Daten aus OpenAlex (CC0)</span>
           <Link href="/">Suche</Link>
           <Link href="/lesepfad">Lesepfad</Link>
           <Link href="/analyse">Beispielanalysen</Link>

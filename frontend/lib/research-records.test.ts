@@ -516,6 +516,19 @@ describe('citations and confirmation', () => {
     expect(read(null, { cited: null, secondary: 'no' }).evidence[0]).not.toHaveProperty('secondary')
   })
 
+  it('keeps found sources apart from evaluated ones and leaves unreadable values unknown', () => {
+    const parsed = read(null, { read: false }, { read_count: 1 })
+    expect(parsed.evidence[0].read).toBe(false)
+    expect(parsed.tracks![0]).toMatchObject({ opened_count: 2, read_count: 1 })
+    expect(publicReportFromUnknown(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed)
+    for (const value of [undefined, null, -1, 3, 0.5, 'PRIVATE', { text: 'PRIVATE' }]) {
+      const result = read(null, { read: value }, { read_count: value })
+      expect(result.evidence[0]).not.toHaveProperty('read')
+      expect(result.tracks![0]).not.toHaveProperty('read_count')
+      expect(result.tracks![0].opened_count).toBe(2)
+    }
+  })
+
   it('never turns an unchecked or unreadable objection into a checked one', () => {
     const verdict = (value: unknown) => read(value).claims[0].counter_evidence[0].verdict
     expect(verdict('supports')).toBe('supports')
@@ -618,8 +631,11 @@ describe('recorded run', () => {
     expect(JSON.stringify(parsed)).not.toMatch(/PRIVATE|quote/)
     const extended = {
       ...recording,
-      tracks: [{ ...recording.tracks[0], cited_count: 1 }],
-      sources: recording.sources.map(source => ({ ...source, cited: true, secondary: !source.used })),
+      tracks: [{ ...recording.tracks[0], read_count: 1, cited_count: 1 }],
+      rounds: [{ ...recording.rounds[0], gapReviewFailed: true }],
+      sources: recording.sources.map(source => ({
+        ...source, cited: true, secondary: !source.used, read: source.used,
+      })),
       claims: [{ ...claim, counterVerdicts: { S2: 'not_checked' } }],
     }
     expect(recordedRunFromUnknown(extended)).toEqual(extended)
@@ -676,6 +692,9 @@ describe('recorded run', () => {
       { models: [] },
       { tracks: [...recording.tracks, { origin: 'future' }] },
       { searches: [{ ...recording.searches[0], failed: undefined }] },
+      { rounds: [{ ...recording.rounds[0], gapReviewFailed: 'PRIVATE' }] },
+      { rounds: [{ ...recording.rounds[0], gapReviewFailed: null }] },
+      { rounds: [{ ...recording.rounds[0], gaps: 1, gapReviewFailed: true }] },
       { sources: [source, source] },
       { sources: [{ ...source, url: 'https://user:key@example.org/' }, recording.sources[1]] },
       { claims: [{ ...claim, counter: ['S9'] }] },

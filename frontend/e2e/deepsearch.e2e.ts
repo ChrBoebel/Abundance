@@ -28,7 +28,7 @@ test('give the question field its full width on a direct visit and after a clien
     .click()
   await expect(page).toHaveURL('/deepsearch')
   await expect.poll(share).toBeGreaterThan(0.8)
-  await page.getByRole('main').getByRole('link', { name: 'Lesepfad', exact: true }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Lesepfad', exact: true }).click()
   await expect(page).toHaveURL('/lesepfad')
   await expect.poll(share).toBeGreaterThan(0.8)
   await page.reload()
@@ -179,8 +179,10 @@ test('keep unconfigured DeepSearch read-only and show the recorded failure', asy
   await field(page).fill(sampleQuestion)
   await expect(start(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'DeepSearch vorbereiten' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Beispielanalyse', exact: true })).toHaveAttribute('href', '/analyse')
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Beispielanalysen' })).toHaveAttribute('href', '/analyse')
   const replay = page.getByRole('button', { name: /^Live-Test ansehen/ })
+  await expect(replay).not.toBeVisible()
+  await page.getByText('Frühere Läufe, nur mit Websuche', { exact: true }).click()
   await replay.click()
   const dialog = page.getByRole('dialog', {
     name: 'Aufgezeichneter DeepSearch-Test',
@@ -204,13 +206,20 @@ test('inspect the paid run, its sources and costs offline without submitting a q
   })
   await page.goto('/deepsearch')
   const replay = page.getByRole('region', { name: 'Ein echter Lauf im Detail' })
-  await expect(replay.getByRole('heading', { level: 3 })).toHaveText(joint.question)
+  const firstQuestion = joint.question.split('? ')[0] + '?'
+  await expect(replay.getByRole('heading', { level: 3 })).toHaveText(firstQuestion)
+  const wholeQuestion = replay.getByText(joint.question, { exact: true })
+  await expect(wholeQuestion).toBeHidden()
+  await replay.getByText('Ganze Frage', { exact: true }).click()
+  await expect(wholeQuestion).toBeVisible()
   const tracks = replay.getByRole('list', { name: 'Suchwege in diesem Lauf' })
   await expect(tracks.getByRole('listitem')).toHaveCount(3)
   for (const [origin, label] of Object.entries({ catalog: 'Katalog', passages: 'Textstellen', web: 'Web' })) {
     const track = joint.tracks.find((entry) => entry.origin === origin)!
     const row = tracks.getByRole('listitem').filter({ hasText: label })
-    await expect(row).toContainText(track.hit_count + ' Treffer, ' + track.opened_count + ' gelesen')
+    await expect(row).toContainText(
+      `${track.hit_count} Treffer, ${track.opened_count} ausgewählt, ${track.cited_count || 'keine'} zitiert`,
+    )
     await expect(row.locator('[data-state]')).toHaveCount(track.query_count)
   }
   const items = replay.getByRole('list', { name: 'Aussagen und Prüfung' }).locator(':scope > li')
@@ -219,12 +228,17 @@ test('inspect the paid run, its sources and costs offline without submitting a q
   for (const [index, claim] of joint.claims.entries()) {
     const item = items.nth(index)
     await expect(item).toContainText(claim.statement)
-    await expect(item.locator('.verdictMark').first()).toHaveAttribute('data-verdict', claim.verdict)
+    if (claim.verdict === 'supports') {
+      await expect(item.locator(':scope > div > .sr-only')).toHaveText('Durch die Quelle gestützt')
+    } else {
+      await expect(item.locator(':scope > div > .verdictMark')).toHaveAttribute('data-verdict', claim.verdict)
+    }
     for (const pair of claim.pairs) {
       const source = joint.sources.find((source) => pair.source === source.id)!
       const link = item.getByRole('link', { name: source.title, exact: true }).first()
       await expect(link).toHaveAttribute('href', source.url)
-      if (pair.bound) await expect(item).toContainText('Zitat im Text gefunden')
+      const notice = link.locator('..').getByText(/ohne wörtliche Fundstelle/)
+      await expect(notice).toHaveCount(pair.bound ? 0 : 1)
     }
   }
   const cited = new Set(joint.claims.flatMap(({ pairs, counter }) => [
@@ -233,6 +247,8 @@ test('inspect the paid run, its sources and costs offline without submitting a q
   ]))
   const remaining = joint.sources.filter(({ id }) => !cited.has(id))
   const other = replay.getByRole('list', { name: 'Übrige Quellen' })
+  await expect(other).toBeHidden()
+  await replay.getByText(`${remaining.length} weitere Quellen, nicht zitiert`, { exact: true }).click()
   await expect(other.getByRole('listitem')).toHaveCount(remaining.length)
   for (const source of joint.sources) {
     const list = cited.has(source.id) ? replay.getByRole('list', { name: 'Aussagen und Prüfung' }) : other
@@ -243,6 +259,7 @@ test('inspect the paid run, its sources and costs offline without submitting a q
   const summary = replay.getByText('Laufzeit und Kosten', { exact: true })
   await summary.focus()
   await page.keyboard.press('Enter')
+  await expect(replay.getByRole('list', { name: 'Runden' }).getByRole('listitem')).toHaveCount(joint.rounds.length)
   const log = replay.locator('.runFoot')
   await expect(log).toBeVisible()
   await expect(log).toContainText('Modellkosten ohne Tavily')
@@ -305,7 +322,8 @@ test('read every recorded answer with its passages and the unanswered question',
     const quotes = area.getByRole('blockquote')
     await expect(quotes).toHaveCount(entry.passages.length)
     for (const passage of entry.passages) {
-      const quote = quotes.filter({ hasText: passage.label })
+      const quote = quotes.filter({ hasText: passage.text })
+      await expect(quote).toHaveAttribute('title', passage.label)
       await expect(quote.getByText(`„${passage.text}“`, { exact: true })).toBeVisible()
       await expect(area.getByRole('link', { name: passage.title })).toHaveAttribute('href', passage.url)
     }

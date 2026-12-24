@@ -29,8 +29,7 @@ export default function SearchComparison() {
       <small>Test vom 23.12.2026 mit 603.095 Publikationen</small>
       <h3>Wie gut funktioniert die Suche auf Deutsch?</h3>
       <p>
-        Bei wie vielen der {rankings.length} Fragen war unter den ersten fünf Treffern mindestens ein direkt
-        passender Titel? Wähle ein Verfahren, um die gespeicherten Treffer zu prüfen.
+        Fragen mit mindestens einem direkt passenden Titel unter den ersten fünf Treffern.
       </p>
       <div className="scoreSelect">
         {summary.map((s) => (
@@ -80,9 +79,8 @@ export default function SearchComparison() {
         ))}
       </ol>
       <p>
-        Drei Durchläufe desselben Sprachmodells bewerteten den Themenbezug anhand des Titels, ohne Kenntnis
-        von Rang und Verfahren. Der mittlere der drei Werte zählt. Diese kleine Stichprobe misst weder die
-        Studienqualität noch die Vollständigkeit einer Recherche.
+        Kleine Stichprobe. Ein Sprachmodell bewertete den Themenbezug dreimal anhand des Titels, ohne Rang und
+        Verfahren zu kennen. Es zählt der mittlere Wert.
       </p>
       <a
         className="textLink"
