@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { Check, Download, Printer, Share2, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { ReportBody } from './Report'
 import { RunDiagnostics } from './deepsearch/RunDiagnostics'
+import { ClaimChecks } from './deepsearch/ClaimChecks'
 import { reviewCoverage } from '@/lib/run-diagnostics'
 import { MODEL_DISPLAY_NAMES } from '@/lib/model-catalog'
 import { asMarkdown } from '@/lib/report'
@@ -123,21 +124,30 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
             </span>
           </div>
         )}
-        {message.metrics && (
+        {(message.metrics || (message.report && message.claimChecks)) && (
           <details className="no-print runDetails">
             <summary>
-              Rechercheprotokoll ·{' '}
-              {message.metrics.mode === 'quick'
-                ? 'Schnell'
-                : message.metrics.mode === 'thorough'
-                  ? 'Gründlich'
-                  : 'Ausgewogen'}{' '}
-              · {MODEL_DISPLAY_NAMES[message.metrics.model] ?? message.metrics.model}
+              Rechercheprotokoll
+              {message.metrics && (
+                <>
+                  {' · '}
+                  {message.metrics.mode === 'quick'
+                    ? 'Schnell'
+                    : message.metrics.mode === 'thorough'
+                      ? 'Gründlich'
+                      : 'Ausgewogen'}
+                  {' · '}
+                  {MODEL_DISPLAY_NAMES[message.metrics.model] ?? message.metrics.model}
+                </>
+              )}
               {message.evaluation?.claim_verification && (
                 <> · {reviewCoverage(message.evaluation.claim_verification)}</>
               )}
             </summary>
-            <RunDiagnostics metrics={message.metrics} evaluation={message.evaluation} />
+            {message.metrics && <RunDiagnostics metrics={message.metrics} evaluation={message.evaluation} />}
+            {message.report && message.claimChecks && (
+              <ClaimChecks report={message.report} checks={message.claimChecks} />
+            )}
           </details>
         )}
         {message.report ? (

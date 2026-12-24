@@ -52,6 +52,16 @@ versioned backend files. Test the changes with `npm test` and review the diff.
 
 The three examples use fixed editorial datasets. Private research and history require a session.
 Hiding a run is reversible on this browser and leaves the server copy intact.
+This is a shared workspace. The browser also retains up to 50 completed local
+reports and questions across sign-outs. Avoid using it for sensitive material
+on shared devices.
+
+In **Rechercheprotokoll**, the reader can inspect [individual citation checks](../docs/orchestration.md#inspect-individual-citations)
+from the authenticated stream or the server history. The browser excludes
+these rows from local storage, print, Markdown and public links. To enable
+them, set `RESEARCH_BACKEND_TOKEN` to match the backend service token and
+enable shadow verification. Historical reports with only aggregate counts
+continue to display those counts.
 
 For a dedicated public catalog with no sign-in, set `ABUNDANCE_CATALOG_ONLY=1`.
 Then `/api/health` checks the real catalog size. Otherwise it checks research

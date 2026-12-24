@@ -15,7 +15,7 @@ export async function GET() {
     if (!upstream.ok) {
       return Response.json({ error: 'Research history is unavailable' }, { status: safeUpstreamStatus(upstream.status) })
     }
-    return Response.json(await upstream.json())
+    return Response.json(await upstream.json(), { headers: { 'Cache-Control': 'private, no-store' } })
   } catch {
     return Response.json({ error: 'Research history is unavailable' }, { status: 502 })
   }

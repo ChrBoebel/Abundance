@@ -1,6 +1,7 @@
 /** Runtime-safe adapters for streamed and persisted research records. */
 
 import type {
+  ClaimCheck,
   ClaimVerification,
   EvidenceAssessment,
   PublicResearchReport,
@@ -60,13 +61,13 @@ function verificationFromUnknown(value: unknown, total: number): ClaimVerificati
     supported_claim_count, contradicted_claim_count, insufficient_claim_count, unverifiable_claim_count }
 }
 
-function sourceFromUnknown(value: unknown): Source | null {
+export function sourceFromUnknown(value: unknown): Source | null {
   if (!isRecord(value) || typeof value.title !== 'string' || typeof value.url !== 'string') {
     return null
   }
   try {
     const parsed = new URL(value.url)
-    if (!['http:', 'https:'].includes(parsed.protocol)) return null
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return null
   } catch {
     return null
   }
@@ -195,6 +196,61 @@ export function evaluationFromUnknown(value: unknown): ReportEvaluation | undefi
   }
 }
 
+/** Only show pair-level verdicts if they reproduce the authenticated run's summary. */
+export function claimChecksFromUnknown(
+  value: unknown,
+  report: PublicResearchReport | null,
+  evaluation: ReportEvaluation | undefined,
+): ClaimCheck[] | undefined {
+  const check = evaluation?.claim_verification
+  if (!Array.isArray(value) || !report || !check || !evaluation ||
+    (check.status !== 'complete' && check.status !== 'partial') ||
+    check.verified_pair_count !== value.length || check.claim_count !== report.claims.length ||
+    report.evidence.length !== evaluation.total_sources ||
+    (check.status === 'complete') !== (value.length === check.pair_count)) return undefined
+
+  const sources = new Set(report.evidence.map((s) => s.id))
+  if (sources.size !== report.evidence.length) return undefined
+  const expected = new Map<string, Set<string>>()
+  let pairCount = 0
+  for (const claim of report.claims) {
+    if (!claim.id || expected.has(claim.id)) return undefined
+    const ids = new Set(claim.evidence_ids)
+    if ([...ids].some((id) => !sources.has(id))) return undefined
+    expected.set(claim.id, ids)
+    pairCount += ids.size
+  }
+  if (pairCount !== check.pair_count) return undefined
+
+  const rows: ClaimCheck[] = []
+  const byClaim = new Map<string, Set<ClaimCheck['verdict']>>()
+  for (const item of value) {
+    if (!isRecord(item) || Object.keys(item).length !== 4) return undefined
+    const { claim_id, evidence_id, verdict, has_exact_quote } = item
+    if (typeof claim_id !== 'string' || typeof evidence_id !== 'string' ||
+      typeof has_exact_quote !== 'boolean' || !expected.get(claim_id)?.delete(evidence_id) ||
+      (verdict !== 'supports' && verdict !== 'contradicts' &&
+        verdict !== 'insufficient' && verdict !== 'unverifiable') ||
+      (!has_exact_quote && (verdict === 'supports' || verdict === 'contradicts'))) return undefined
+    rows.push({ claim_id, evidence_id, verdict, has_exact_quote })
+    const verdicts = byClaim.get(claim_id) ?? new Set<ClaimCheck['verdict']>()
+    byClaim.set(claim_id, verdicts.add(verdict))
+  }
+  if (byClaim.size !== check.verified_claim_count) return undefined
+  // Match the server's claim-level precedence, while retaining every
+  // individual verdict and distinguishing a missing pair in the reader.
+  const counts = { supports: 0, contradicts: 0, insufficient: 0, unverifiable: 0 }
+  for (const claim of report.claims) {
+    const votes = byClaim.get(claim.id)
+    const top = (['contradicts', 'supports', 'insufficient'] as const).find(v => votes?.has(v))
+    counts[top ?? 'unverifiable']++
+  }
+  if (counts.supports !== check.supported_claim_count || counts.contradicts !== check.contradicted_claim_count ||
+    counts.insufficient !== check.insufficient_claim_count || counts.unverifiable !== check.unverifiable_claim_count)
+    return undefined
+  return rows
+}
+
 function startTime(value: unknown) {
   return typeof value === 'string' ? Date.parse(value) : NaN
 }
@@ -275,6 +331,7 @@ export function archiveEntryFromStoredRun(value: unknown): ResearchArchiveEntry 
   const inquiry = isRecord(value.inquiry) ? value.inquiry : null
   const report = publicReportFromUnknown(value.report)
   if (!inquiry || typeof inquiry.question !== 'string' || !report) return null
+  const evaluation = evaluationFromUnknown(value.evaluation)
   return {
     id: value.id,
     runId: value.id,
@@ -284,7 +341,8 @@ export function archiveEntryFromStoredRun(value: unknown): ResearchArchiveEntry 
     model: typeof value.model === 'string' ? value.model : 'unknown',
     createdAt: typeof value.created_at === 'string' ? value.created_at : report.completed_at,
     structuredReport: report,
-    evaluation: evaluationFromUnknown(value.evaluation),
+    evaluation,
+    claimChecks: claimChecksFromUnknown(value.claim_checks, report, evaluation),
     metrics: metricsFromUnknown(value.metrics),
   }
 }

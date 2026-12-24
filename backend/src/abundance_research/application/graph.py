@@ -59,7 +59,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v10"
+RESEARCH_GRAPH_VERSION = "research-graph-v11"
 OperationResult = TypeVar("OperationResult")
 ShadowRow = TypeVar("ShadowRow", bound=BaseModel)
 
@@ -713,18 +713,34 @@ class AbundanceResearchGraph:
                 "claim_verification": verification_summary,
             }
         )
+        data: dict[str, Any] = {
+            "run_id": command.run_id,
+            "content": report.markdown,
+            "report": public_report_payload(report),
+            "evaluation": evaluation.model_dump(mode="json"),
+        }
+        # These are the already bound pairs, never inferred from aggregate
+        # counts. Keep private details outside both shareable objects.
+        if command.include_claim_checks and verification_summary.status in {
+            VerificationStatus.COMPLETE,
+            VerificationStatus.PARTIAL,
+        }:
+            data["claim_checks"] = [
+                {
+                    "claim_id": row["claim_id"],
+                    "evidence_id": row["evidence_id"],
+                    "verdict": row["verdict"],
+                    "has_exact_quote": row["quote"] is not None,
+                }
+                for row in state["claim_verifications"]
+            ]
         _emit(
             writer,
             ResearchEvent(
                 type="report.completed",
                 stage=ResearchStage.SYNTHESIS,
                 message="Recherchebericht abgeschlossen",
-                data={
-                    "run_id": command.run_id,
-                    "content": report.markdown,
-                    "report": public_report_payload(report),
-                    "evaluation": evaluation.model_dump(mode="json"),
-                },
+                data=data,
             ),
         )
         _emit(

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { cp, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -42,12 +42,16 @@ const evaluation = {
 }
 const metrics = {
   duration_ms: 5000, stage_duration_ms: {}, mode: 'quick', model: 'deepseek', event_count: 5,
-  evidence_count: 1, claim_count: 2, usage: { input_tokens: 80, output_tokens: 20, total_tokens: 100 },
+  evidence_count: 1, claim_count: 2, usage: {
+    input_tokens: 80, output_tokens: 20, total_tokens: 100, model_calls: 3, priced_calls: 2, cost_usd: null,
+  },
   manifest: { started_at: '2025-01-01T10:00:00Z' },
   operations: [
     { operation: 'claim.verify', outcome: 'succeeded', started_at: '2025-01-01T10:00:03Z', duration_ms: 2000 },
   ],
 }
+const claim_checks = [{claim_id: 'claim-0', evidence_id: 'source', verdict: 'supports', has_exact_quote: true}]
+const token = 's'.repeat(48)
 
 function frame(type, data, stage = 'synthesis') {
   return 'data: ' + JSON.stringify({ type, stage, data }) + '\n\n'
@@ -58,6 +62,14 @@ let stream
 const backend = createServer((request, response) => {
   const path = request.url.split('?')[0]
   if (path === '/ready') return response.end(JSON.stringify({ status: 'ready' }))
+  if (path === '/api/v1/shared/' + token) {
+    // Simulate accidental fields from an upstream rollout. Only the
+    // public report, selected metrics and creation date may cross the BFF.
+    return response.end(JSON.stringify({
+      report: { ...report, claim_checks }, evaluation: { ...evaluation, claim_checks },
+      claim_checks, metrics, created_at: report.completed_at,
+    }))
+  }
   if (path === '/api/v1/research-runs') {
     const prior = {
       id: 'previous',
@@ -66,7 +78,11 @@ const backend = createServer((request, response) => {
       model: 'deepseek',
       report: { ...report, title: 'Frühere Analyse' },
     }
-    return response.end(JSON.stringify({ items: [prior] }))
+    const current = {
+      id:'current', status:'completed', inquiry: { question }, model: 'deepseek', report, metrics, evaluation,
+      claim_checks, created_at: report.completed_at,
+    }
+    return response.end(JSON.stringify({ items: stream?.writableEnded ? [current,prior] : [prior] }))
   }
   if (path === '/api/v1/research-runs/stream') {
     request.resume()
@@ -103,6 +119,7 @@ async function prepare() {
 }
 
 async function checkWorkspace(browser, baseURL, width) {
+  stream = undefined
   const mobile = width < 1024
   const context = await browser.newContext({
     baseURL, viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
@@ -137,9 +154,13 @@ async function checkWorkspace(browser, baseURL, width) {
   await openDraft(question)
   assert.equal(submissions, 0)
 
-  await button('Recherchieren').click()
+  const [submitted] = await Promise.all([
+    page.waitForResponse('**/api/research-runs/stream'),
+    button('Recherchieren').click(),
+  ])
+  assert.match(submitted.headers()['cache-control'], /private, no-store/)
   await expect(page.getByText('Quellen sammeln')).toBeVisible({ timeout: 30000 })
-  stream.end(frame('report.completed', { report, content: report.markdown, evaluation }) +
+  stream.end(frame('report.completed', { report, content: report.markdown, evaluation, claim_checks }) +
     frame('run.metrics', { metrics }) + frame('run.completed', {}))
   const heading = page.getByRole('heading', { name: report.title, exact: true })
   await expect(heading).toBeVisible()
@@ -148,6 +169,21 @@ async function checkWorkspace(browser, baseURL, width) {
   await protocol.click()
   await expect(page.getByRole('list', { name: 'Zeitlicher Ablauf' })).toContainText('Aussagenprüfung')
   await expect(page.locator('.runOutcome')).toContainText('1 ungeprüft oder nicht prüfbar')
+  await expect(page.locator('.runFoot')).toContainText('Preise für 2 von 3 Aufrufen')
+  const checks = page.getByRole('region', {name:'Prüfung je Quelle'})
+  await expect(checks).toContainText('Stützt die Aussage')
+  await expect(checks).toContainText('Ungeprüft')
+  await expect(checks.getByRole('link').first()).toHaveAttribute('href','https://example.test/parks')
+  assert.doesNotMatch(await page.evaluate(() => localStorage.getItem('abundance_history') || ''), /claimChecks|claim_checks|has_exact_quote/)
+  const downloading = page.waitForEvent('download')
+  await button('Markdown').click()
+  const file = await downloading
+  const markdown = await readFile(await file.path(), 'utf8')
+  assert.match(markdown, /Schatten im Stadtpark/)
+  assert.doesNotMatch(markdown, /Prüfung je Quelle|has_exact_quote|Stützt die Aussage|Ungeprüft/)
+  await page.emulateMedia({media:'print'})
+  await expect(checks).toBeHidden()
+  await page.emulateMedia({media:'screen'})
   await protocol.click()
   await showHistory()
   if (mobile) {
@@ -167,14 +203,25 @@ async function checkWorkspace(browser, baseURL, width) {
   await history.getByRole('button', { name: 'Neue Recherche' }).click()
   await expect(field).toHaveValue('')
 
-  await Promise.all([page.waitForResponse('**/api/research-runs'), page.reload()])
+  const [stored] = await Promise.all([page.waitForResponse('**/api/research-runs'), page.reload()])
+  assert.match(stored.headers()['cache-control'], /private, no-store/)
   await showHistory()
   await history.getByRole('button', { name: /^Wie helfen Bäume/ }).click()
   await expect(heading).toBeVisible()
   await expect(protocol).toContainText('1 von 2 Aussagen geprüft')
+  await protocol.click()
+  await expect(checks).toContainText('Ungeprüft')
+  await protocol.click()
   await button('Abmelden').click()
   await page.waitForURL(baseURL + '/')
   assert.equal((await page.request.get('/api/research-runs')).status(), 401)
+  const shared = await page.request.get('/api/shared/' + token)
+  assert.equal(shared.status(), 200)
+  assert.match(shared.headers()['cache-control'], /private, no-store/)
+  const publicBody = await shared.json()
+  assert.equal(publicBody.report.title, report.title)
+  assert.equal(publicBody.evaluation.total_claims, 2)
+  assert.doesNotMatch(JSON.stringify(publicBody), /has_exact_quote|claim_checks|model_calls|manifest/)
 
   await page.goto('/?q=10.1038%2Fnature14539')
   await button(/^Deep learning$/).click()

@@ -5,6 +5,7 @@ export interface ResearchMessageRecord {
   content: string
   runId?: string
   report?: PublicResearchReport
+  claimChecks?: ClaimCheck[]
   evaluation?: ReportEvaluation
   metrics?: RunMetrics
 }
@@ -53,6 +54,7 @@ export interface ResearchEventData {
   unit_count?: number
   plan?: unknown
   report?: unknown
+  claim_checks?: unknown
   evaluation?: unknown
   metrics?: unknown
 }
@@ -91,6 +93,7 @@ export interface ResearchArchiveEntry {
   model: string
   createdAt: string
   structuredReport?: PublicResearchReport
+  claimChecks?: ClaimCheck[]
   evaluation?: ReportEvaluation
   metrics?: RunMetrics
 }
@@ -143,6 +146,14 @@ export interface ReportEvaluation {
 }
 
 export type ReviewStatus = 'disabled' | 'unavailable' | 'partial' | 'complete'
+
+/** Private workspace only. Never copy verdicts to a share, public report, export or browser history. */
+export interface ClaimCheck {
+  claim_id: string
+  evidence_id: string
+  verdict: 'supports' | 'contradicts' | 'insufficient' | 'unverifiable'
+  has_exact_quote: boolean
+}
 
 export interface EvidenceAssessment {
   status: ReviewStatus
@@ -197,6 +208,7 @@ export interface StoredResearchRun {
   mode: string
   status: string
   report?: PublicResearchReport | null
+  claim_checks?: ClaimCheck[] | null
   evaluation?: ReportEvaluation | null
   metrics?: RunMetrics | null
   created_at: string

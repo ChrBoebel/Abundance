@@ -6,7 +6,7 @@ import hashlib
 import re
 from bisect import bisect_left
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from abundance_research.application.errors import FailureCode
 from abundance_research.application.evidence_assessment import (
@@ -153,6 +153,28 @@ def summarize_claim_verifications(
     return summary
 
 
+def aggregate_claim_verdicts(
+    claim_ids: Iterable[str],
+    pair_verdicts: Iterable[tuple[str, ClaimVerificationVerdict]],
+) -> dict[str, ClaimVerificationVerdict]:
+    """Apply claim-level precedence to bound pairs, including unreviewed claims in totals only."""
+    votes: dict[str, set[ClaimVerificationVerdict]] = {claim_id: set() for claim_id in claim_ids}
+    for claim_id, verdict in pair_verdicts:
+        votes[claim_id].add(verdict)
+    precedence = (
+        ClaimVerificationVerdict.CONTRADICTS,
+        ClaimVerificationVerdict.SUPPORTS,
+        ClaimVerificationVerdict.INSUFFICIENT,
+    )
+    return {
+        claim_id: next(
+            (verdict for verdict in precedence if verdict in verdicts),
+            ClaimVerificationVerdict.UNVERIFIABLE,
+        )
+        for claim_id, verdicts in votes.items()
+    }
+
+
 def evaluate_claim_verifications(
     report: ResearchReport,
     verifications: Sequence[ClaimEvidenceVerification],
@@ -186,23 +208,10 @@ def evaluate_claim_verifications(
             continue
         bound[pair] = verification
 
-    claim_verdicts: dict[str, ClaimVerificationVerdict] = {}
-    for claim in report.claims:
-        verdicts = [
-            verification.verdict
-            for pair, verification in bound.items()
-            if pair[0] == claim.id
-        ]
-        if ClaimVerificationVerdict.CONTRADICTS in verdicts:
-            verdict = ClaimVerificationVerdict.CONTRADICTS
-        elif ClaimVerificationVerdict.SUPPORTS in verdicts:
-            verdict = ClaimVerificationVerdict.SUPPORTS
-        elif ClaimVerificationVerdict.INSUFFICIENT in verdicts:
-            verdict = ClaimVerificationVerdict.INSUFFICIENT
-        else:
-            verdict = ClaimVerificationVerdict.UNVERIFIABLE
-        claim_verdicts[claim.id] = verdict
-
+    claim_verdicts = aggregate_claim_verdicts(
+        claims, ((row.claim_id, row.verdict) for row in bound.values())
+    )
+    counts = Counter(claim_verdicts.values())
     cited_claim_ids = {claim_id for claim_id, _ in expected_pairs}
     verified_claim_ids = {claim_id for claim_id, _ in bound}
     verified_pair_count = len(bound)
@@ -228,22 +237,10 @@ def evaluate_claim_verifications(
         coverage_ratio=(
             len(verified_claim_ids) / len(cited_claim_ids) if cited_claim_ids else 0.0
         ),
-        supported_claim_count=sum(
-            verdict is ClaimVerificationVerdict.SUPPORTS
-            for verdict in claim_verdicts.values()
-        ),
-        contradicted_claim_count=sum(
-            verdict is ClaimVerificationVerdict.CONTRADICTS
-            for verdict in claim_verdicts.values()
-        ),
-        insufficient_claim_count=sum(
-            verdict is ClaimVerificationVerdict.INSUFFICIENT
-            for verdict in claim_verdicts.values()
-        ),
-        unverifiable_claim_count=sum(
-            verdict is ClaimVerificationVerdict.UNVERIFIABLE
-            for verdict in claim_verdicts.values()
-        ),
+        supported_claim_count=counts[ClaimVerificationVerdict.SUPPORTS],
+        contradicted_claim_count=counts[ClaimVerificationVerdict.CONTRADICTS],
+        insufficient_claim_count=counts[ClaimVerificationVerdict.INSUFFICIENT],
+        unverifiable_claim_count=counts[ClaimVerificationVerdict.UNVERIFIABLE],
         high_confidence_unsubstantiated_count=sum(
             claim.confidence is Confidence.HIGH
             and claim_verdicts[claim.id] is not ClaimVerificationVerdict.SUPPORTS

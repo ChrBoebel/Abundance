@@ -63,8 +63,9 @@ flowchart TD
    passage ranked by shared terms and measurements. This can miss relevant
    context elsewhere. Support and contradiction require a verbatim quote
    from the passage shown for that pair.
-   These optional stages add latency and cost. Their verdicts affect metrics
-   only. A complete pass can still find contradictions.
+   These optional stages add latency and cost. The verdicts appear in
+   diagnostics and leave the synthesized report unchanged. A complete pass
+   can still find contradictions.
 
 The [measurement checks](../backend/src/abundance_research/application/measurements.py)
 flag a switch between percent and percentage points for the same number,
@@ -78,6 +79,32 @@ these checks to its bound quote and changes `supports` to `insufficient`
 when it finds a discrepancy.
 These English and German wording checks can miss paraphrases, conflate
 different outcomes or overlook an error repeated by a secondary source.
+
+## Inspect individual citations
+
+Open **Rechercheprotokoll → Prüfung je Quelle** in an authenticated workspace.
+For each claim, follow the link to the original source and check what the
+study measured. A verdict describes the excerpt provided to the verifier.
+An exact match establishes that the quoted text occurs in that excerpt.
+It cannot establish that the surrounding context supports the conclusion.
+
+Starting with `research-graph-v11`, the private `claim_checks` array reuses
+the bound verification results. No additional model call is made.
+
+| Private result | Meaning |
+| --- | --- |
+| `supports` or `contradicts` | The verifier identified a matching passage. Both verdicts require an exact quote. |
+| `insufficient` | The excerpt offers too little support for the claim as stated. |
+| `unverifiable` | The verifier explicitly judged this pair impossible to assess. This counts as checked. |
+| A direct citation with no row in the array | No valid judgment was retained for that pair. The reader shows **Ungeprüft**. |
+| No `claim_checks` field | The run is older, access or verification is disabled, the check was unavailable or the records disagree. No pair judgments are reconstructed from totals. |
+
+Each row contains only `claim_id`, `evidence_id`, `verdict` and
+`has_exact_quote`. The reader compares the unique direct citation pairs
+with the report and checks the summary counts. Sources cited only in a
+separate objection are outside this denominator. An empty array records
+zero valid pair judgments. When sources disagree, a contradiction takes
+precedence over support in the claim summary. Both rows remain visible.
 
 ## Failure and cancellation
 

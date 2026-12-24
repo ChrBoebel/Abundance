@@ -25,6 +25,7 @@ class ResearchCommand:
     inquiry: Inquiry
     model: str
     mode: ResearchMode
+    include_claim_checks: bool = False
 
     def to_payload(self) -> dict[str, Any]:
         """Serialize the command for LangGraph state and checkpointing."""
@@ -33,6 +34,7 @@ class ResearchCommand:
             "inquiry": self.inquiry.model_dump(mode="json"),
             "model": self.model,
             "mode": self.mode.value,
+            "include_claim_checks": self.include_claim_checks,
         }
 
     @classmethod
@@ -44,6 +46,7 @@ class ResearchCommand:
             inquiry=inquiry,
             model=str(payload["model"]),
             mode=ResearchMode(payload["mode"]),
+            include_claim_checks=payload.get("include_claim_checks") is True,
         )
 
 

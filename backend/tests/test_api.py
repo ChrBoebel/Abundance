@@ -1,3 +1,4 @@
+import json
 import logging
 import runpy
 from collections.abc import AsyncIterator
@@ -34,6 +35,90 @@ class FakeEngine:
             data={"run_id": command.run_id, "metrics": {"duration_ms": 12}},
         )
         yield ResearchEvent(type="run.completed", data={"run_id": command.run_id})
+
+
+class ClaimChecksEngine(FakeEngine):
+    async def stream(self, command: ResearchCommand) -> AsyncIterator[ResearchEvent]:
+        async for event in super().stream(command):
+            if event.type == "report.completed":
+                event.data["report"]["claims"][0]["evidence_ids"] = ["a", "b"]
+                event.data["report"]["evidence"] = [{"id": "a"}, {"id": "b"}]
+                event.data["evaluation"]["claim_verification"] = {
+                    "status": "partial",
+                    "claim_count": 1,
+                    "verified_claim_count": 1,
+                    "pair_count": 2,
+                    "verified_pair_count": 1,
+                    "supported_claim_count": 1,
+                }
+            # Even an over-sharing engine cannot add private text to checks or
+            # deliver them in other events, or opt in an unauthenticated run.
+            event.data["claim_checks"] = [
+                {
+                    "claim_id": "claim-1",
+                    "evidence_id": "b",
+                    "verdict": "supports",
+                    "has_exact_quote": True,
+                    "quote": "private text",
+                    "limitations": ["private text"],
+                }
+            ]
+            yield event
+
+
+def test_authenticated_claim_checks_match_stream_and_history_but_never_shares() -> None:
+    token = SecretStr("synthetic-service-token-for-workspace-only")
+    headers = {"Authorization": f"Bearer {token.get_secret_value()}"}
+    settings = AbundanceSettings(internal_api_token=token)
+    repository = InMemoryResearchRunRepository()
+    client = TestClient(create_app(ClaimChecksEngine, settings=settings, repository=repository))
+    payload = {"inquiry": "Which citation was checked?", "include_claim_checks": True}
+    runs = "/api/v1/research-runs"
+    response = client.post(f"{runs}/stream", headers=headers, json=payload)
+    assert response.status_code == 200
+    assert "private text" not in response.text
+    assert "no-store" in response.headers["cache-control"]
+    events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert [e["type"] for e in events if "claim_checks" in e["data"]] == ["report.completed"]
+    data = next(e["data"] for e in events if e["type"] == "report.completed")
+    expected = [
+        {"claim_id": "claim-1", "evidence_id": "b", "verdict": "supports", "has_exact_quote": True}
+    ]
+    assert data["claim_checks"] == expected
+    path = f"{runs}/{response.headers['x-run-id']}"
+    for url in (path, runs):
+        assert client.get(url).status_code == 401
+        private = client.get(url, headers=headers)
+        assert private.headers["cache-control"] == "private, no-store"
+        current = private.json() if url == path else private.json()["items"][0]
+        assert current["claim_checks"] == expected
+        assert "private text" not in private.text
+
+    share = client.post(f"{path}/shares", headers=headers).json()
+    public = client.get(f"/api/v1/shared/{share['token']}")
+    assert public.status_code == 200
+    assert "claim_checks" not in public.text
+    assert public.json()["report"] == data["report"]
+    assert public.json()["evaluation"] == data["evaluation"]
+
+    # A previously authenticated run stays private even after a configuration change.
+    for config in (
+        AbundanceSettings(),
+        AbundanceSettings(internal_api_token=token, claim_verification_mode="off"),
+    ):
+        restricted = TestClient(create_app(ClaimChecksEngine, settings=config, repository=repository))
+        auth = headers if config.internal_api_token is not None else {}
+        blocked = restricted.post(f"{runs}/stream", headers=auth, json=payload)
+        assert blocked.status_code == 200
+        assert "claim_checks" not in blocked.text
+        for url in (path, runs):
+            history = restricted.get(url, headers=auth)
+            assert history.status_code == 200
+            assert "claim_checks" not in history.text
+        new_run = client.get(f"{runs}/{blocked.headers['x-run-id']}", headers=headers)
+        assert "claim_checks" not in new_run.json()
+    settings.internal_api_token = None
+    assert "claim_checks" not in client.get(path).json()
 
 
 def test_stream_api_uses_domain_contract_and_monotonic_event_ids() -> None:

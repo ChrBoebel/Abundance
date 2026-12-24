@@ -55,6 +55,11 @@ own network. Keep the research API private and use the internal service token.
 
 Leave `ABUNDANCE_DATABASE_URL` empty to keep local runs in memory. Configure
 a migrated PostgreSQL database for durable history and checkpointing.
+For a manual deployment, export the database URL to the migration process
+and run `python -m abundance_research.migrations` before starting the API.
+This includes [migration 0002](src/abundance_research/migrations/0002_claim_checks.up.sql).
+It adds a nullable JSONB column for verified claim–source pairs. Existing
+reports remain readable with their original summaries.
 
 ## Run
 
@@ -93,7 +98,12 @@ missing.
 
 The response is `text/event-stream`. Every JSON event has a monotonic SSE ID;
 heartbeat comments keep long model calls alive. A successful stream ends with
-`run.completed`; a controlled failure ends with `run.failed`.
+`run.completed`. A controlled failure ends with `run.failed`.
+
+With internal authentication and `ABUNDANCE_CLAIM_VERIFICATION_MODE=shadow`,
+`report.completed.data` can include a private [claim check list](../docs/orchestration.md#inspect-individual-citations).
+Authenticated list and detail requests can restore it beside the report.
+Public share responses exclude it.
 
 ## Verification
 

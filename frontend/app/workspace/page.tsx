@@ -13,6 +13,7 @@ import dynamic from 'next/dynamic'
 import { getHistory, saveEntry, hiddenRunIds, storeHiddenRunIds } from '@/lib/history'
 import {
   archiveEntryFromStoredRun,
+  claimChecksFromUnknown,
   evaluationFromUnknown,
   isStoredRunList,
   mergeArchiveEntries,
@@ -22,6 +23,7 @@ import {
 import { DEFAULT_MODEL, restoreModelPreference } from '@/lib/model-catalog'
 import { consumeServerSentStream } from '@/lib/sse'
 import type {
+  ClaimCheck,
   ResearchArchiveEntry,
   ResearchEvent,
   ResearchMessageRecord,
@@ -87,6 +89,7 @@ export default function ResearchWorkspace() {
   const contentRef = useRef('')
   const activeRunIdRef = useRef<string | null>(null)
   const pendingReportRef = useRef<PublicResearchReport | null>(null)
+  const pendingChecksRef = useRef<ClaimCheck[] | undefined>(undefined)
   const pendingEvaluationRef = useRef<ReportEvaluation | undefined>(undefined)
   const pendingMetricsRef = useRef<RunMetrics | undefined>(undefined)
 
@@ -189,6 +192,7 @@ export default function ResearchWorkspace() {
     setResult(null)
     activeRunIdRef.current = null
     pendingReportRef.current = null
+    pendingChecksRef.current = undefined
     pendingEvaluationRef.current = undefined
     pendingMetricsRef.current = undefined
   }
@@ -209,6 +213,7 @@ export default function ResearchWorkspace() {
         content: entry.report,
         runId: entry.runId,
         report: entry.structuredReport,
+        claimChecks: entry.claimChecks,
         evaluation: entry.evaluation,
         metrics: entry.metrics,
       })
@@ -265,7 +270,9 @@ export default function ResearchWorkspace() {
       const report = data.data.content
       const structuredReport = publicReportFromUnknown(data.data.report)
       const evaluation = evaluationFromUnknown(data.data.evaluation)
+      const claimChecks = claimChecksFromUnknown(data.data.claim_checks, structuredReport, evaluation)
       pendingReportRef.current = structuredReport
+      pendingChecksRef.current = claimChecks
       pendingEvaluationRef.current = evaluation
       contentRef.current = report
       setResult({
@@ -273,6 +280,7 @@ export default function ResearchWorkspace() {
         content: report,
         runId: activeRunIdRef.current || undefined,
         report: structuredReport || undefined,
+        claimChecks,
         evaluation,
       })
     } else if (data.type === 'run.metrics') {
@@ -294,6 +302,7 @@ export default function ResearchWorkspace() {
           model: selectedModel,
           createdAt: new Date().toISOString(),
           structuredReport: structuredReport || undefined,
+          claimChecks: pendingChecksRef.current,
           evaluation: pendingEvaluationRef.current,
           metrics: pendingMetricsRef.current,
         }

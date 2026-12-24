@@ -39,6 +39,7 @@ from abundance_research.persistence import (
     InMemoryResearchRunRepository,
     ResearchRunRepository,
     RunFeedback,
+    validated_claim_checks,
 )
 from abundance_research.runtime import open_runtime
 from abundance_research.scholar import scholar_router
@@ -118,11 +119,21 @@ async def stream_research_run(
             except StopAsyncIteration:
                 return
             pending_event = None
+            # Keep this optional extension scoped to the authenticated
+            # report event, including when an injected engine is used.
+            raw_checks = event.data.pop("claim_checks", None)
             if event.type == "report.completed":
                 report = event.data.get("report")
                 evaluation = event.data.get("evaluation")
                 if isinstance(report, dict) and isinstance(evaluation, dict):
-                    await repository.complete(command.run_id, report, evaluation)
+                    checks = (
+                        validated_claim_checks(raw_checks, report, evaluation)
+                        if command.include_claim_checks
+                        else None
+                    )
+                    if checks is not None:
+                        event.data["claim_checks"] = checks
+                    await repository.complete(command.run_id, report, evaluation, claim_checks=checks)
             elif event.type == "run.metrics":
                 metrics = event.data.get("metrics")
                 if isinstance(metrics, dict):
@@ -237,9 +248,14 @@ def create_app(
                 },
             )
 
+    def authorize_run_access(request: Request) -> bool:
+        """Check access on every request and opt in only with internal authentication."""
+        require_internal_auth(request, runtime)
+        return runtime.internal_api_token is not None and runtime.claim_verification_mode == "shadow"
+
     @application.post("/api/v1/research-runs/stream")
     async def research_run_stream(payload: ResearchRunRequest, request: Request):
-        require_internal_auth(request, runtime)
+        include_claim_checks = authorize_run_access(request)
         run_id = f"run-{uuid4().hex}"
         inquiry = Inquiry(question=payload.inquiry, mode=payload.mode)
         command = ResearchCommand(
@@ -247,6 +263,7 @@ def create_app(
             inquiry=inquiry,
             model=payload.model,
             mode=payload.mode,
+            include_claim_checks=include_claim_checks,
         )
         try:
             engine = engine_factory() if engine_factory is not None else request.app.state.engine
@@ -268,7 +285,7 @@ def create_app(
             stream_research_run(engine, command, request, run_repository),
             media_type="text/event-stream",
             headers={
-                "Cache-Control": "no-cache, no-transform",
+                "Cache-Control": "private, no-store, no-transform",
                 "Connection": "keep-alive",
                 "X-Accel-Buffering": "no",
                 "X-Run-ID": run_id,
@@ -276,19 +293,25 @@ def create_app(
         )
 
     @application.get("/api/v1/research-runs")
-    async def list_research_runs(request: Request, limit: int = 50):
-        require_internal_auth(request, runtime)
+    async def list_research_runs(request: Request, response: Response, limit: int = 50):
+        include_claim_checks = authorize_run_access(request)
+        response.headers["Cache-Control"] = "private, no-store"
         bounded_limit = max(1, min(limit, 100))
         items = await request.app.state.repository.list(limit=bounded_limit)
-        return {"items": [item.model_dump(mode="json") for item in items]}
+        return {
+            "items": [
+                item.workspace_payload(include_claim_checks=include_claim_checks) for item in items
+            ]
+        }
 
     @application.get("/api/v1/research-runs/{run_id}")
-    async def get_research_run(run_id: str, request: Request):
-        require_internal_auth(request, runtime)
+    async def get_research_run(run_id: str, request: Request, response: Response):
+        include_claim_checks = authorize_run_access(request)
+        response.headers["Cache-Control"] = "private, no-store"
         item = await request.app.state.repository.get(run_id)
         if item is None:
             raise HTTPException(status_code=404, detail="Research run not found")
-        return item.model_dump(mode="json")
+        return item.workspace_payload(include_claim_checks=include_claim_checks)
 
     @application.post("/api/v1/research-runs/{run_id}/feedback")
     async def add_research_feedback(run_id: str, feedback: RunFeedback, request: Request):

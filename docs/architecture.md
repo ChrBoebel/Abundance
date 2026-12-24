@@ -186,14 +186,20 @@ missing.
 The application repository persists run state, the public report projection,
 deterministic evaluation, latency/token/cost metrics, claim feedback, and
 hashed capability-share tokens. Raw provider responses are never stored in
-this repository. LangGraph checkpoints contain the full workflow state and
+this repository. [Migration 0002](../backend/src/abundance_research/migrations/0002_claim_checks.up.sql)
+stores optional [pair judgments](orchestration.md#inspect-individual-citations)
+separately from the report and evaluation. Readiness requires the new column.
+LangGraph checkpoints contain the full workflow state and
 therefore require an explicit deployment retention, encryption, backup, and
 deletion policy. Local development without a database deliberately falls back
 to an in-memory repository.
 
 Public shares return only the completed public report, its deterministic
 evaluation, and creation time. The original inquiry object, model choice,
-errors, run identifiers, and operational cost metrics remain private.
+errors, run identifiers, individual verifier judgments and operational cost
+metrics remain private. Both API layers set `private, no-store` on successful
+workspace streams and history responses. Anyone with workspace access can
+see its history. The shared password does not isolate users from one another.
 
 ## Security invariants
 

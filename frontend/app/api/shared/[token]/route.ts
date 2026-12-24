@@ -1,6 +1,7 @@
 /** Public capability endpoint for one explicitly shared research report. */
 
 import { backendRequest, safeUpstreamStatus } from '@/lib/backend'
+import { evaluationFromUnknown, publicReportFromUnknown } from '@/lib/research-records'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -15,7 +16,16 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
     if (!upstream.ok) {
       return Response.json({ error: 'Shared research not found' }, { status: safeUpstreamStatus(upstream.status) })
     }
-    return Response.json(await upstream.json(), {
+    // Keep an independent public projection here too. New fields on a
+    // private run must never silently become part of a capability link.
+    const body = await upstream.json()
+    const report = publicReportFromUnknown(body.report)
+    if (!report) return Response.json({ error: 'Shared research is unavailable' }, { status: 502 })
+    return Response.json({
+      report,
+      evaluation: evaluationFromUnknown(body.evaluation),
+      ...(typeof body.created_at === 'string' ? { created_at: body.created_at } : {}),
+    }, {
       headers: {
         'Cache-Control': 'private, no-store',
         'X-Robots-Tag': 'noindex, nofollow, noarchive',

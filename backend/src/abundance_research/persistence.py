@@ -5,15 +5,103 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import secrets
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Protocol
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    Field,
+    StrictBool,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+)
 
+from abundance_research.application.claim_verification import aggregate_claim_verdicts
 from abundance_research.application.contracts import ResearchCommand
+from abundance_research.domain import (
+    ClaimVerificationSummary,
+    ClaimVerificationVerdict,
+    VerificationStatus,
+)
+
+
+class _ClaimCheck(BaseModel):
+    """Allow only the four workspace fields, even when reading an older snapshot."""
+
+    claim_id: str = Field(min_length=1)
+    evidence_id: str = Field(min_length=1)
+    verdict: ClaimVerificationVerdict
+    has_exact_quote: StrictBool
+
+
+def validated_claim_checks(
+    value: object,
+    report: dict[str, Any] | None,
+    evaluation: dict[str, Any] | None,
+) -> list[dict[str, Any]] | None:
+    """Omit inconsistent optional detail without preventing access to the report."""
+    if not isinstance(value, list) or report is None or evaluation is None:
+        return None
+    try:
+        summary = ClaimVerificationSummary.model_validate(evaluation["claim_verification"])
+        if summary.status not in {VerificationStatus.PARTIAL, VerificationStatus.COMPLETE}:
+            return None
+        claims = report["claims"]
+        records = report["evidence"]
+        if not isinstance(claims, list) or not isinstance(records, list):
+            return None
+        evidence = {record["id"] for record in records}
+        claim_ids = {claim["id"] for claim in claims}
+        if (
+            len(evidence) != len(records)
+            or len(records) != evaluation.get("total_sources", len(records))
+            or len(claims) != summary.claim_count
+            or len(claims) != evaluation.get("total_claims", len(claims))
+            or len(claim_ids) != len(claims)
+            or any(not isinstance(key, str) or not key.strip() for key in evidence | claim_ids)
+            or any(not isinstance(claim["evidence_ids"], list) for claim in claims)
+        ):
+            return None
+        expected = {
+            (claim["id"], evidence_id)
+            for claim in claims
+            for evidence_id in claim["evidence_ids"]
+        }
+        if any(evidence_id not in evidence for _, evidence_id in expected):
+            return None
+        checks = [_ClaimCheck.model_validate(row) for row in value]
+    except (KeyError, TypeError, ValidationError):
+        return None
+    pairs = {(row.claim_id, row.evidence_id) for row in checks}
+    if (
+        len(checks) != len(pairs)
+        or not pairs <= expected
+        or len(expected) != summary.pair_count
+        or len(pairs) != summary.verified_pair_count
+        or len({row.claim_id for row in checks}) != summary.verified_claim_count
+        or (pairs == expected) != (summary.status is VerificationStatus.COMPLETE)
+        or any(
+            not row.has_exact_quote
+            and row.verdict in {ClaimVerificationVerdict.SUPPORTS, ClaimVerificationVerdict.CONTRADICTS}
+            for row in checks
+        )
+    ):
+        return None
+    verdicts = aggregate_claim_verdicts(claim_ids, ((row.claim_id, row.verdict) for row in checks))
+    counts = Counter(verdicts.values())
+    if (
+        counts[ClaimVerificationVerdict.SUPPORTS] != summary.supported_claim_count
+        or counts[ClaimVerificationVerdict.CONTRADICTS] != summary.contradicted_claim_count
+        or counts[ClaimVerificationVerdict.INSUFFICIENT] != summary.insufficient_claim_count
+        or counts[ClaimVerificationVerdict.UNVERIFIABLE] != summary.unverifiable_claim_count
+    ):
+        return None
+    return [row.model_dump(mode="json") for row in checks]
 
 
 class StoredResearchRun(BaseModel):
@@ -26,10 +114,24 @@ class StoredResearchRun(BaseModel):
     status: str
     report: dict[str, Any] | None = None
     evaluation: dict[str, Any] | None = None
+    claim_checks: list[dict[str, Any]] | None = Field(default=None, exclude=True)
     metrics: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     completed_at: datetime | None = None
+
+    @field_validator("claim_checks", mode="before")
+    @classmethod
+    def validate_private_checks(cls, value: object, info: ValidationInfo) -> list[dict[str, Any]] | None:
+        """Validate stored rows against the report and its aggregate on read."""
+        return validated_claim_checks(value, info.data.get("report"), info.data.get("evaluation"))
+
+    def workspace_payload(self, *, include_claim_checks: bool) -> dict[str, Any]:
+        """Opt into private pair details only for an authenticated workspace request."""
+        payload = self.model_dump(mode="json")
+        if include_claim_checks and self.status == "completed" and self.claim_checks is not None:
+            payload["claim_checks"] = self.claim_checks
+        return payload
 
 
 class RunFeedback(BaseModel):
@@ -51,6 +153,8 @@ class ResearchRunRepository(Protocol):
         run_id: str,
         report: dict[str, Any],
         evaluation: dict[str, Any],
+        *,
+        claim_checks: list[dict[str, Any]] | None = None,
     ) -> None: ...
 
     async def record_metrics(self, run_id: str, metrics: dict[str, Any]) -> None: ...
@@ -96,6 +200,8 @@ class InMemoryResearchRunRepository:
         run_id: str,
         report: dict[str, Any],
         evaluation: dict[str, Any],
+        *,
+        claim_checks: list[dict[str, Any]] | None = None,
     ) -> None:
         async with self._lock:
             current = self._runs[run_id]
@@ -104,6 +210,7 @@ class InMemoryResearchRunRepository:
                     "status": "completed",
                     "report": report,
                     "evaluation": evaluation,
+                    "claim_checks": validated_claim_checks(claim_checks, report, evaluation),
                     "completed_at": datetime.now(timezone.utc),
                 }
             )
@@ -166,7 +273,8 @@ class InMemoryResearchRunRepository:
     async def get_shared(self, token: str) -> StoredResearchRun | None:
         async with self._lock:
             run_id = self._shares.get(_token_digest(token))
-            return self._runs.get(run_id) if run_id is not None else None
+            run = self._runs.get(run_id) if run_id is not None else None
+            return run.model_copy(update={"claim_checks": None}) if run else None
 
     async def ready(self) -> bool:
         return True
@@ -210,16 +318,19 @@ class PostgresResearchRunRepository:
         run_id: str,
         report: dict[str, Any],
         evaluation: dict[str, Any],
+        *,
+        claim_checks: list[dict[str, Any]] | None = None,
     ) -> None:
+        checks = validated_claim_checks(claim_checks, report, evaluation)
         async with self._pool.connection() as connection:
             await connection.execute(
                 """
                 UPDATE abundance_research_runs
-                SET status = 'completed', report = %s, evaluation = %s,
+                SET status = 'completed', report = %s, evaluation = %s, claim_checks = %s,
                     completed_at = CURRENT_TIMESTAMP
                 WHERE id = %s
                 """,
-                (Jsonb(report), Jsonb(evaluation), run_id),
+                (Jsonb(report), Jsonb(evaluation), Jsonb(checks) if checks is not None else None, run_id),
             )
 
     async def record_metrics(self, run_id: str, metrics: dict[str, Any]) -> None:
@@ -325,7 +436,10 @@ class PostgresResearchRunRepository:
         async with self._pool.connection() as connection:
             cursor = await connection.execute(
                 """
-                SELECT run.* FROM abundance_research_runs AS run
+                SELECT run.id, run.inquiry, run.model, run.mode, run.status,
+                       run.report, run.evaluation, run.metrics, run.error,
+                       run.created_at, run.completed_at
+                FROM abundance_research_runs AS run
                 JOIN abundance_research_shares AS share ON share.run_id = run.id
                 WHERE share.token_digest = %s AND share.revoked_at IS NULL
                 """,
@@ -337,7 +451,13 @@ class PostgresResearchRunRepository:
     async def ready(self) -> bool:
         async with self._pool.connection() as connection:
             cursor = await connection.execute(
-                "SELECT to_regclass('public.abundance_research_runs') AS relation"
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'abundance_research_runs'
+                        AND column_name = 'claim_checks'
+                ) AS ready
+                """
             )
             row = await cursor.fetchone()
-        return bool(row and row["relation"])
+        return bool(row and row["ready"])

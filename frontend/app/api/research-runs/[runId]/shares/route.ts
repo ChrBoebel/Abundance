@@ -23,7 +23,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ru
     }
     const payload = await upstream.json() as { token?: unknown }
     if (typeof payload.token !== 'string' || !SHARE_TOKEN.test(payload.token)) throw new Error('Invalid share response')
-    return Response.json({ token: payload.token, url: `/shared/${payload.token}` })
+    return Response.json({ token: payload.token, url: `/shared/${payload.token}` }, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    })
   } catch {
     return Response.json({ error: 'Share link could not be created' }, { status: 502 })
   }

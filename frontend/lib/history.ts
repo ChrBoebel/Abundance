@@ -2,11 +2,35 @@
  * localStorage-based history CRUD for research entries.
  */
 
-import { publicReportFromUnknown, metricsFromUnknown, evaluationFromUnknown } from './research-records'
+import {
+  publicReportFromUnknown,
+  metricsFromUnknown,
+  evaluationFromUnknown,
+  sourceFromUnknown,
+} from './research-records'
 import type { ResearchArchiveEntry } from './types'
 
 const STORAGE_KEY = 'abundance_history'
 const MAX_ENTRIES = 50
+
+// Use the same allowlist on reads and writes. Private pair checks are
+// restored exclusively through the authenticated research history API.
+function localEntry(item: ResearchArchiveEntry): ResearchArchiveEntry {
+  return {
+    id: item.id,
+    runId: typeof item.runId === 'string' ? item.runId : undefined,
+    query: item.query,
+    report: item.report,
+    sources: Array.isArray(item.sources)
+      ? item.sources.flatMap((source) => sourceFromUnknown(source) ?? [])
+      : [],
+    model: typeof item.model === 'string' ? item.model : 'unknown',
+    createdAt: typeof item.createdAt === 'string' ? item.createdAt : '',
+    structuredReport: publicReportFromUnknown(item.structuredReport) ?? undefined,
+    metrics: metricsFromUnknown(item.metrics),
+    evaluation: evaluationFromUnknown(item.evaluation),
+  }
+}
 
 export function getHistory(): ResearchArchiveEntry[] {
   try {
@@ -22,12 +46,7 @@ export function getHistory(): ResearchArchiveEntry[] {
           typeof item.query === 'string' &&
           typeof item.report === 'string',
       )
-      .map((item) => ({
-        ...item,
-        structuredReport: publicReportFromUnknown(item.structuredReport) ?? undefined,
-        metrics: metricsFromUnknown(item.metrics),
-        evaluation: evaluationFromUnknown(item.evaluation),
-      }))
+      .map(localEntry)
   } catch {
     return []
   }
@@ -36,7 +55,7 @@ export function getHistory(): ResearchArchiveEntry[] {
 export function saveEntry(entry: ResearchArchiveEntry): void {
   try {
     const entries = getHistory()
-    entries.unshift(entry)
+    entries.unshift(localEntry(entry))
     if (entries.length > MAX_ENTRIES) {
       entries.length = MAX_ENTRIES
     }

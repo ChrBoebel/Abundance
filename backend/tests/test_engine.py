@@ -191,7 +191,7 @@ async def test_engine_emits_domain_events_and_enforces_evidence_boundary() -> No
     assert events[-2].data["metrics"]["evidence_count"] == 4
     manifest = events[-2].data["metrics"]["manifest"]
     assert manifest["schema_version"] == "1.1"
-    assert manifest["graph_version"] == "research-graph-v10"
+    assert manifest["graph_version"] == "research-graph-v11"
     assert manifest["outcome"] == "completed"
     assert manifest["requested_model"] == "mercury"
     assert events[-2].data["metrics"]["operation_count"] == 6
@@ -407,6 +407,77 @@ class FailingShadowVerifier:
             retryable=True,
             cause=RuntimeError("private verification provider details"),
         )
+
+
+@pytest.mark.asyncio
+async def test_workspace_projects_only_bound_direct_pairs_and_no_verifier_prose() -> None:
+    class MultipleClaims(InventingSynthesizer):
+        async def synthesize(self, inquiry, plan, evidence, *, model):
+            report = await super().synthesize(inquiry, plan, evidence, model=model)
+            report.claims = [
+                Claim(id=f"c-{i}", statement=f"Observation {i}", evidence_ids=[evidence[0].id])
+                for i in range(5)
+            ]
+            return report
+
+    class PartialVerifier(ShadowVerifier):
+        async def verify_claims(self, inquiry, report, *, model):
+            rows = await super().verify_claims(inquiry, report, model=model)
+            rows[0].limitations = ["Private verifier text"]
+            rows[1].verdict = ClaimVerificationVerdict.CONTRADICTS
+            rows[2].verdict = ClaimVerificationVerdict.INSUFFICIENT
+            rows[2].quote = None
+            rows[3].verdict = ClaimVerificationVerdict.UNVERIFIABLE
+            rows[4].claim_sha256 = "0" * 64
+            uncited = rows[4].model_copy(
+                update={
+                    "claim_sha256": claim_content_sha256(report.claims[4]),
+                    "evidence_id": report.evidence[1].id,
+                }
+            )
+            return [*rows, rows[0], uncited]
+
+    engine = AbundanceResearchEngine(
+        FakePlanner(),
+        [TrackingEvidenceSource()],
+        MultipleClaims(),
+        verifier=PartialVerifier(ClaimVerificationVerdict.SUPPORTS),
+    )
+    request = ResearchCommand.from_payload({**command().to_payload(), "include_claim_checks": True})
+    events = [event async for event in engine.stream(request)]
+    data = next(event.data for event in events if event.type == "report.completed")
+    evidence_id = data["report"]["evidence"][0]["id"]
+    assert data["claim_checks"] == [
+        {
+            "claim_id": f"c-{i}",
+            "evidence_id": evidence_id,
+            "verdict": verdict,
+            "has_exact_quote": i != 2,
+        }
+        for i, verdict in enumerate(("supports", "contradicts", "insufficient", "unverifiable"))
+    ]
+    summary = data["evaluation"]["claim_verification"]
+    assert summary["status"] == "partial"
+    assert summary["verified_pair_count"] == 4
+    assert summary["pair_count"] == 5
+    assert "claim_checks" not in str(data["report"]) + str(data["evaluation"])
+    assert "Private verifier text" not in str(events)
+    assert all("claim_checks" not in e.data for e in events if e.type != "report.completed")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("enabled", "verifier"),
+    [(False, ShadowVerifier(ClaimVerificationVerdict.SUPPORTS)), (True, None), (True, FailingShadowVerifier())],
+)
+async def test_no_workspace_checks_without_opt_in_or_usable_verification(enabled, verifier) -> None:
+    request = ResearchCommand.from_payload({**command().to_payload(), "include_claim_checks": enabled})
+    engine = AbundanceResearchEngine(
+        FakePlanner(), [TrackingEvidenceSource()], InventingSynthesizer(), verifier=verifier
+    )
+    events = [event async for event in engine.stream(request)]
+    assert events[-1].type == "run.completed"
+    assert all("claim_checks" not in event.data for event in events)
 
 
 @pytest.mark.asyncio
