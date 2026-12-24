@@ -1,0 +1,277 @@
+{
+  "bytes": 87839525,
+  "characters": {
+    "max": 7919,
+    "median": 1464,
+    "min": 407,
+    "p10": 925,
+    "p90": 2147
+  },
+  "documents": 45756,
+  "duckdb": "1.5.6",
+  "duplicates_removed": {
+    "near_duplicate": 2,
+    "same_title_year": 2,
+    "shared_abstract": 4
+  },
+  "fields": {
+    "Agricultural and Biological Sciences": {
+      "1800-2009": 82,
+      "2010-2019": 830,
+      "2020-2023": 1072,
+      "2024-2026": 834,
+      "total": 2818
+    },
+    "Arts and Humanities": {
+      "1800-2009": 6,
+      "2010-2019": 144,
+      "2020-2023": 257,
+      "2024-2026": 208,
+      "total": 615
+    },
+    "Biochemistry, Genetics and Molecular Biology": {
+      "1800-2009": 538,
+      "2010-2019": 1554,
+      "2020-2023": 1627,
+      "2024-2026": 1109,
+      "total": 4828
+    },
+    "Business, Management and Accounting": {
+      "1800-2009": 14,
+      "2010-2019": 277,
+      "2020-2023": 594,
+      "2024-2026": 436,
+      "total": 1321
+    },
+    "Chemical Engineering": {
+      "1800-2009": 1,
+      "2010-2019": 15,
+      "2020-2023": 38,
+      "2024-2026": 37,
+      "total": 91
+    },
+    "Chemistry": {
+      "1800-2009": 22,
+      "2010-2019": 129,
+      "2020-2023": 170,
+      "2024-2026": 124,
+      "total": 445
+    },
+    "Computer Science": {
+      "1800-2009": 26,
+      "2010-2019": 412,
+      "2020-2023": 1173,
+      "2024-2026": 1034,
+      "total": 2645
+    },
+    "Decision Sciences": {
+      "1800-2009": 6,
+      "2010-2019": 160,
+      "2020-2023": 257,
+      "2024-2026": 199,
+      "total": 622
+    },
+    "Dentistry": {
+      "1800-2009": 10,
+      "2010-2019": 70,
+      "2020-2023": 111,
+      "2024-2026": 102,
+      "total": 293
+    },
+    "Earth and Planetary Sciences": {
+      "1800-2009": 45,
+      "2010-2019": 328,
+      "2020-2023": 416,
+      "2024-2026": 305,
+      "total": 1094
+    },
+    "Economics, Econometrics and Finance": {
+      "1800-2009": 13,
+      "2010-2019": 233,
+      "2020-2023": 414,
+      "2024-2026": 330,
+      "total": 990
+    },
+    "Energy": {
+      "1800-2009": 5,
+      "2010-2019": 56,
+      "2020-2023": 100,
+      "2024-2026": 92,
+      "total": 253
+    },
+    "Engineering": {
+      "1800-2009": 54,
+      "2010-2019": 1017,
+      "2020-2023": 1910,
+      "2024-2026": 1605,
+      "total": 4586
+    },
+    "Environmental Science": {
+      "1800-2009": 51,
+      "2010-2019": 723,
+      "2020-2023": 1057,
+      "2024-2026": 898,
+      "total": 2729
+    },
+    "Health Professions": {
+      "1800-2009": 19,
+      "2010-2019": 220,
+      "2020-2023": 354,
+      "2024-2026": 262,
+      "total": 855
+    },
+    "Immunology and Microbiology": {
+      "1800-2009": 81,
+      "2010-2019": 254,
+      "2020-2023": 258,
+      "2024-2026": 208,
+      "total": 801
+    },
+    "Materials Science": {
+      "1800-2009": 31,
+      "2010-2019": 306,
+      "2020-2023": 431,
+      "2024-2026": 372,
+      "total": 1140
+    },
+    "Mathematics": {
+      "1800-2009": 13,
+      "2010-2019": 148,
+      "2020-2023": 334,
+      "2024-2026": 217,
+      "total": 712
+    },
+    "Medicine": {
+      "1800-2009": 417,
+      "2010-2019": 3023,
+      "2020-2023": 3845,
+      "2024-2026": 3177,
+      "total": 10462
+    },
+    "Neuroscience": {
+      "1800-2009": 53,
+      "2010-2019": 517,
+      "2020-2023": 502,
+      "2024-2026": 356,
+      "total": 1428
+    },
+    "Nursing": {
+      "1800-2009": 10,
+      "2010-2019": 66,
+      "2020-2023": 95,
+      "2024-2026": 76,
+      "total": 247
+    },
+    "Pharmacology, Toxicology and Pharmaceutics": {
+      "1800-2009": 12,
+      "2010-2019": 54,
+      "2020-2023": 83,
+      "2024-2026": 44,
+      "total": 193
+    },
+    "Physics and Astronomy": {
+      "1800-2009": 50,
+      "2010-2019": 402,
+      "2020-2023": 727,
+      "2024-2026": 906,
+      "total": 2085
+    },
+    "Psychology": {
+      "1800-2009": 17,
+      "2010-2019": 374,
+      "2020-2023": 685,
+      "2024-2026": 451,
+      "total": 1527
+    },
+    "Social Sciences": {
+      "1800-2009": 28,
+      "2010-2019": 558,
+      "2020-2023": 1250,
+      "2024-2026": 1009,
+      "total": 2845
+    },
+    "Veterinary": {
+      "1800-2009": 3,
+      "2010-2019": 46,
+      "2020-2023": 47,
+      "2024-2026": 35,
+      "total": 131
+    }
+  },
+  "file": "abstracts.jsonl",
+  "funnel": {
+    "abstract_index": 248686,
+    "article_or_review": 379844,
+    "cc_by_published_oa": 55644,
+    "english_label": 50232,
+    "in_extended_catalog": 50189,
+    "input": 937300,
+    "journal_crossref": 53458
+  },
+  "inputs": {
+    "catalog_sha256": "042d94da4b23a7c3dc450c6f60d3149e2c412273e572181de86af10dca006d9b",
+    "revision": "8eb855a6543d1aff38d1e6bb906f481406e1125b",
+    "shards": {
+      "2026-10-12-0032.parquet": "95cff3dd9bd57f10a37ee4a9dc4d19825bd7b9a4e1fc26702822a8c36d0ed47b",
+      "2026-10-14-0017.parquet": "6057ba1bdc974db0be60134b2954f01b967364d9d549ab27d473da692e912fe9",
+      "2026-10-14-0077.parquet": "fb7fef420e6934c2079c0bee16a4ced105071a46a34967f4975b38a16200ac8d"
+    }
+  },
+  "licenses": {
+    "cc-by": 45756
+  },
+  "periods": {
+    "1800-2009": 1607,
+    "2010-2019": 11916,
+    "2020-2023": 17807,
+    "2024-2026": 14426
+  },
+  "rejected": {
+    "broken_markup": 166,
+    "broken_words": 9,
+    "conflicting_license": 104,
+    "corrupt_characters": 61,
+    "doi_mismatch": 27,
+    "embedded_keywords": 39,
+    "incomplete_authors": 9,
+    "incomplete_ending": 663,
+    "incomplete_start": 148,
+    "invalid_positions": 15,
+    "not_english": 563,
+    "page_furniture": 288,
+    "repeated_sentence": 68,
+    "retraction_notice": 1,
+    "rights_notice": 76,
+    "second_language": 23,
+    "title_mismatch": 74,
+    "title_notice": 10,
+    "too_few_sentences": 116,
+    "too_long": 26,
+    "too_short": 1859,
+    "truncated": 80
+  },
+  "repairs": {
+    "graphical_label": 51,
+    "heading": 6076,
+    "invisible": 55,
+    "keywords": 338,
+    "sentence_spacing": 1140
+  },
+  "schema_version": 1,
+  "sha256": "92402ec43578ecde55c4c62fa3079f7e2a381fb3ca2a9786b1c3da750cf3640b",
+  "types": {
+    "article": 44894,
+    "review": 862
+  },
+  "words": {
+    "max": 1288,
+    "median": 208,
+    "min": 60,
+    "p10": 133,
+    "p90": 309
+  },
+  "years": {
+    "max": 2026,
+    "min": 1921
+  }
+}

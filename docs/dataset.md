@@ -2,6 +2,16 @@
 
 Abundance searches bibliographic records from [OpenAlex](https://openalex.org/). A fresh checkout includes a [compact catalog](#compact-offline-catalog) of **26,000 works** across 26 fields, including the [1,008 works](../backend/data/sample.jsonl) used for the standalone frontend. The [API importer](../backend/scripts/ingest_openalex.py) built a local collection of 191,995 frequently cited works. The optional [snapshot supplement](#frozen-snapshot-supplement) broadened that collection to 603,095 works, including 124,300 with no citations recorded. All four search exports contain metadata and citation links only.
 
+## Evidence for retrieval-augmented generation
+
+The search catalog helps find publications and follow references. Answer
+generation needs passages to support its claims. The [curated evidence sample](rag-sample.md)
+provides 16 German research notes for a fresh checkout. A separate, optional
+[local corpus](rag-corpus.md) contains 45,756 English abstracts from records
+in the extended collection. Each work appears in at most one row.
+The [quality report](quality/rag-corpus.json) records the source hashes,
+exclusions and coverage. The abstract texts stay out of Git.
+
 ## Reproduce the audit
 
 The [audit script](../backend/scripts/audit_corpus.py) reads a JSONL file and its sibling manifest offline with Python 3.10+ and the standard library. Run from `backend/`. The first two commands check bundled data. The last two require local builds.
@@ -199,7 +209,7 @@ python -m abundance_research.scholar
 
 The [supplement builder](../backend/scripts/extend_snapshot.py) pins three files from the [16 October 2026 OpenAlex mirror](https://huggingface.co/datasets/hashassemble/openalex-snapshot-2026-10-16/tree/8eb855a6543d1aff38d1e6bb906f481406e1125b). The first download needs 2,087,122,386 bytes of cache space under `~/.cache/abundance/openalex-20261016`. Use `--cache-dir` to relocate it. Each build verifies byte lengths and SHA-256 digests before reading Parquet. The default mode, also available as `--offline`, requires all three cached files. With `--download`, missing files are fetched and verified before publication. A checksum failure stops the build. Move the damaged file aside before retrying.
 
-The cached Parquet files contain additional columns, including abstract data. DuckDB projects the required metadata and never selects or exports abstracts. Eligible rows have a publication year from 1800 to 2026, one of the five API publication types and explicit false values for `is_xpac`, `is_retracted` and `is_paratext`. The same API normalizer cleans the rows. The supplement additionally requires a title, an author name, a primary field and a DOI or venue. It rejects common placeholders and titles starting with selected withdrawal or correction notices. These heuristics cannot establish author identity or current retraction status.
+The cached Parquet files contain additional columns, including abstract data. For the bibliographic supplement, DuckDB projects only metadata and skips the abstracts. Eligible rows have a publication year from 1800 to 2026, one of the five API publication types and explicit false values for `is_xpac`, `is_retracted` and `is_paratext`. The same API normalizer cleans the rows. The supplement additionally requires a title, an author name, a primary field and a DOI or venue. It rejects common placeholders and titles starting with selected withdrawal or correction notices. These heuristics cannot establish author identity or current retraction status.
 
 The builder copies the verified API export byte for byte, then processes the following files in order. The first work ID or nonempty normalized DOI wins. The original export remains available. The separate `extended.manifest.json` records the base hash, mirror revision, file URLs, digests and per-file counts. A second offline build with the same API export and DuckDB 1.5.6 reproduced the JSONL hash and byte-identical manifest. The [snapshot tests](../backend/tests/test_extend_snapshot.py) exercise the import with synthetic Parquet input and simulated downloads.
 

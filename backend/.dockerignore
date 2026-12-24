@@ -8,5 +8,6 @@ __pycache__
 tests
 data/.openalex*
 data/works*
+data/rag/
 evals/results/
 data/extended*
