@@ -20,7 +20,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from abundance_research.adapters.index_cache import index_directory, open_index
+from abundance_research.adapters.index_cache import (
+    index_directory,
+    open_index,
+    open_prepared,
+)
 from abundance_research.adapters.text_exclusions import (
     ExclusionError,
     TextExclusions,
@@ -306,6 +310,15 @@ def _parse_document(line: bytes) -> dict[str, Any]:
     return {**row, "url": url}
 
 
+@dataclass(frozen=True, slots=True)
+class CorpusStatus:
+    """What an opened corpus searches. None marks an optional part not in use."""
+
+    documents: int
+    vectors: str | None
+    exclusions: str | None
+
+
 class LocalCorpusEvidenceSource:
     """Retrieve cited passages from one immutable corpus file.
 
@@ -325,10 +338,16 @@ class LocalCorpusEvidenceSource:
         *,
         passage_chars: int = PASSAGE_CHARS,
         embeddings: OpenRouterEncoder | None = None,
+        prepared_only: bool = False,
     ) -> None:
-        """Fingerprint the corpus and defer indexing to the first search."""
+        """Fingerprint the corpus and defer indexing to the first search.
+
+        With `prepared_only`, a missing stored index is an error. Nothing is
+        built or written, neither in the directory nor in memory.
+        """
         self._path = Path(path)
         self._passage_chars = passage_chars
+        self._prepared_only = prepared_only
         self._lock = threading.Lock()
         self._db: sqlite3.Connection | None = None
         self._vectors: PassageVectors | None = None
@@ -417,7 +436,13 @@ class LocalCorpusEvidenceSource:
     def _build(self) -> sqlite3.Connection:
         """Reuse a persistent index if configured, or build one in memory."""
         directory = index_directory()
-        db = open_index(directory, self._index_key(), self._fill) if directory else None
+        db: sqlite3.Connection | None = None
+        if self._prepared_only:
+            if directory is None:
+                raise FileNotFoundError("No index directory")
+            db = open_prepared(directory, self._index_key())
+        elif directory is not None:
+            db = open_index(directory, self._index_key(), self._fill)
         if db is None:
             # Every use happens under the lock, but in different worker threads.
             db = sqlite3.connect(":memory:", check_same_thread=False)
@@ -610,6 +635,16 @@ class LocalCorpusEvidenceSource:
         with self._lock:
             self._index()
             return self._exclusions.version if self._exclusions else None
+
+    def status(self) -> CorpusStatus:
+        """Open the corpus like a search and describe it without a question."""
+        with self._lock:
+            documents = self._index().execute("SELECT count(*) FROM documents").fetchone()[0]
+            return CorpusStatus(
+                documents=documents,
+                vectors=self._vectors.version if self._vectors else None,
+                exclusions=self._exclusions.version if self._exclusions else None,
+            )
 
     def retrieve(self, question: str, *, limit: int = 5) -> list[PassageHit]:
         """Return at most one relevant passage per work, best match first."""
@@ -818,6 +853,20 @@ class PassagesAgent:
                 logger.warning("Passage corpus %d failed: %s", position + 1, type(exc).__name__)
                 versions.append(None)
         return versions
+
+    def status(self) -> list[CorpusStatus | None]:
+        """Open and describe every corpus, without a paid request.
+
+        None stands for a corpus that is unavailable.
+        """
+        found: list[CorpusStatus | None] = []
+        for position in range(len(self._sources)):
+            try:
+                found.append(self._open(position).status())
+            except Exception as exc:
+                logger.warning("Passage corpus %d failed: %s", position + 1, type(exc).__name__)
+                found.append(None)
+        return found
 
     def drain_usage(self, unit_id: str = "") -> ModelUsage:
         """Return and clear the embedding usage of one unit across all corpora."""

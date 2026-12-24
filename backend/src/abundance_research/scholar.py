@@ -26,6 +26,7 @@ from .scholar_index import (
     build,
     corpus,
     filter_data,
+    find_prepared,
     generation,
     title_bucket,
     tokens,
@@ -527,9 +528,14 @@ def _mask(size: int, cursor: sqlite3.Cursor) -> np.ndarray:
 class ScholarCatalog:
     """Load the catalog once for the public routes and the research agent."""
 
-    def __init__(self, data: Path) -> None:
-        """Defer loading to the first search."""
+    def __init__(self, data: Path, *, prepared_only: bool = False) -> None:
+        """Defer loading to the first search.
+
+        With `prepared_only`, a missing index is an error and never built. The
+        index stays in use until a restart, even if the catalog file changes.
+        """
         self._data = data
+        self._prepared_only = prepared_only
         self._lock = Lock()
         self._index: Scholar | None = None
         self.version = ""
@@ -537,10 +543,14 @@ class ScholarCatalog:
     def current(self) -> Scholar:
         """Return the shared index, rebuilt only if the catalog file changed."""
         with self._lock:
+            if self._prepared_only and self._index is not None:
+                return self._index
             path = corpus(self._data)
             key = generation(path)
             if self._index is None or key != self.version:
-                self._index = Scholar(build(path, key))
+                self._index = Scholar(
+                    find_prepared(key) if self._prepared_only else build(path, key)
+                )
                 self.version = key
             return self._index
 

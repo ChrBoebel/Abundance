@@ -77,6 +77,11 @@ python -m pip install -e ".[dev,snapshot]"
 python backend_server.py
 ```
 
+The [private Atlas launcher](../docs/atlas-private.md) checks prepared
+indexes without keys and can warm them in the serving process. Use it when
+you need the complete local catalog, passage search and OpenRouter note
+embeddings together. The standard command above works with the bundled data.
+
 For the local Docker stack, also set a URL-safe `POSTGRES_PASSWORD` in
 `backend/.env`. Compose starts PostgreSQL and applies migrations before the
 research API starts.

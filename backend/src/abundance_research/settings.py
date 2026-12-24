@@ -7,11 +7,22 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 
 
 class AbundanceSettings(BaseModel):
     """Non-secret application and provider limits."""
+
+    # An error is printed or logged before a secret becomes a SecretStr. Name the
+    # field and the rule, but never repeat the rejected value.
+    model_config = ConfigDict(hide_input_in_errors=True)
 
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:4290", "http://localhost:3000"]

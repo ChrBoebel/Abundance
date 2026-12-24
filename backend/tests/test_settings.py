@@ -89,3 +89,24 @@ def test_settings_reject_database_pool_inversion() -> None:
 def test_network_deployment_requires_internal_api_token() -> None:
     with pytest.raises(ValidationError):
         AbundanceSettings(deployment_environment="production")
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "field"),
+    [
+        ("INTERNAL_API_TOKEN", "dummy-short", "internal_api_token"),
+        ("CORS_ORIGINS", "dummy-origin", "cors_origins"),
+        ("SHARE_BASE_URL", "dummy-url", "share_base_url"),
+        ("RETRIEVAL_MODE", "dummy-mode", "retrieval_mode"),
+        ("DATABASE_POOL_MAX_SIZE", "dummy-size", "database_pool_max_size"),
+        # This rule rejects the whole model, so its input contains every setting.
+        ("DEPLOYMENT_ENVIRONMENT", "production", "internal_api_token is required"),
+    ],
+)
+def test_errors_name_the_field_but_never_a_value(name, value, field):
+    environment = {"ABUNDANCE_DATABASE_URL": "dummy-database", f"ABUNDANCE_{name}": value}
+    with pytest.raises(ValidationError) as caught:
+        AbundanceSettings.from_environment(environment)
+    for text in (str(caught.value), repr(caught.value)):
+        assert field in text
+        assert "dummy" not in text and "input_value" not in text

@@ -149,3 +149,37 @@ def test_failed_write_leaves_nothing_behind(corpus, cache, monkeypatch):
     with pytest.raises(ValueError, match="stopped"):
         index_cache.open_index(cache, "key", lambda _: (_ for _ in ()).throw(ValueError("stopped")))
     assert list(cache.iterdir()) == []
+
+
+@pytest.mark.parametrize("state", ["unset", "absent", "empty", "damaged", "shared"])
+def test_a_prepared_source_never_builds_or_writes(corpus, cache, monkeypatch, state):
+    if state in {"damaged", "shared"}:
+        LocalCorpusEvidenceSource(corpus).retrieve("Homeoffice")
+        (path,) = cache.iterdir()
+        path.chmod(0o600)
+        if state == "damaged":
+            path.write_bytes(path.read_bytes()[:-1])
+        else:
+            cache.chmod(0o777)
+    elif state == "empty":
+        cache.mkdir(mode=0o700)
+    elif state == "unset":
+        monkeypatch.delenv("RAG_INDEX_DIR")
+    before = [(item, item.read_bytes()) for item in cache.glob("*")]
+    forbid_build(monkeypatch)
+    source = LocalCorpusEvidenceSource(corpus, prepared_only=True)
+    if state == "shared" and os.name != "posix":
+        pytest.skip("needs POSIX permissions")
+    with pytest.raises(ResearchFailure):
+        source.status()
+    assert [(item, item.read_bytes()) for item in cache.glob("*")] == before
+    assert cache.exists() == (state not in {"unset", "absent"})
+
+
+def test_a_prepared_source_answers_like_the_default(corpus, cache, monkeypatch):
+    default = LocalCorpusEvidenceSource(corpus)
+    expected = answers(default)
+    forbid_build(monkeypatch)
+    prepared = LocalCorpusEvidenceSource(corpus, prepared_only=True)
+    assert answers(prepared) == expected
+    assert prepared.status() == default.status() == local_corpus.CorpusStatus(16, None, None)

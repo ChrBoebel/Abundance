@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 backend_root = Path(__file__).parent
 load_dotenv(backend_root / ".env")
@@ -29,6 +29,7 @@ sys.path.insert(0, str(backend_root / "src"))
 
 from abundance_research import __version__
 from abundance_research.adapters import ModelCatalog
+from abundance_research.adapters.local_corpus import PassagesAgent
 from abundance_research.application.contracts import ResearchCommand
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.application.errors import FailureCode, ResearchFailure
@@ -177,14 +178,33 @@ def require_internal_auth(request: Request, settings: AbundanceSettings) -> None
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
+def load_settings() -> AbundanceSettings:
+    """Read the settings of this process and never repeat a rejected value."""
+    try:
+        return AbundanceSettings.from_environment()
+    except ValidationError as exc:
+        problems = [
+            f"{error['loc'][0] if error['loc'] else 'settings'}: {error['msg']}"
+            for error in exc.errors(include_input=False, include_url=False, include_context=False)
+        ]
+    # Raised outside the handler. The original error contains the input, and
+    # a log could print it as the context of this one.
+    raise ValueError("Invalid ABUNDANCE_* configuration. " + "; ".join(problems))
+
+
 def create_app(
     engine_factory: EngineFactory | None = None,
     *,
     settings: AbundanceSettings | None = None,
     repository: ResearchRunRepository | None = None,
+    catalog: ScholarCatalog | None = None,
+    passages: PassagesAgent | None = None,
 ) -> FastAPI:
-    """Create an API instance with an injectable application composition root."""
-    runtime = settings or AbundanceSettings.from_environment()
+    """Create an API instance with an injectable application composition root.
+
+    A prepared start passes the catalog and passages that it has already opened.
+    """
+    runtime = settings or load_settings()
     configure_logging(runtime.log_level)
     # These request loggers include full URLs, including query strings and
     # capability links. Keep warnings and the structured middleware log below.
@@ -194,14 +214,14 @@ def create_app(
             request_logger.setLevel(logging.WARNING)
 
     # The public search and DeepSearch share one loaded catalog.
-    catalog = ScholarCatalog(backend_root / "data")
+    shared_catalog = catalog or ScholarCatalog(backend_root / "data")
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         if engine_factory is not None:
             yield
             return
-        async with open_runtime(runtime, catalog=catalog) as resources:
+        async with open_runtime(runtime, catalog=shared_catalog, passages=passages) as resources:
             application.state.engine = resources.engine
             application.state.repository = resources.repository
             yield
@@ -212,7 +232,7 @@ def create_app(
         version=__version__,
         lifespan=lifespan,
     )
-    application.include_router(scholar_router(catalog))
+    application.include_router(scholar_router(shared_catalog))
     application.state.engine = None
     application.state.repository = repository or InMemoryResearchRunRepository()
     application.add_middleware(
@@ -387,13 +407,13 @@ def create_app(
 app = create_app()
 
 
-def serve() -> None:
+def serve(application: FastAPI | None = None) -> None:
     """Bind the development API to loopback unless explicitly configured."""
     import uvicorn
 
     port = int(os.getenv("PORT", "8000"))
     host = os.getenv("ABUNDANCE_BIND_HOST", "").strip() or "127.0.0.1"
-    uvicorn.run(app, host=host, port=port, access_log=False)
+    uvicorn.run(application or app, host=host, port=port, access_log=False)
 
 
 if __name__ == "__main__":

@@ -211,7 +211,6 @@ def within(seconds, function):
     return results[0]
 
 
-@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
 @pytest.mark.parametrize(
     ("failure", "copies"),
     [
@@ -242,7 +241,23 @@ def test_no_warm_up_failure_blocks_a_search(directory, tmp_path, large, monkeypa
     def no_thread(_):
         raise RuntimeError("can't start new thread")
 
+    threads, exits = [], []
+
+    class WarmUpThread(Thread):
+        """Record the simulated exit after it has ended the whole warm-up."""
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            threads.append(self)
+
+        def run(self):
+            try:
+                super().run()
+            except SystemExit as error:
+                exits.append(error)
+
     with monkeypatch.context() as patch:
+        patch.setattr(scholar, "Thread", WarmUpThread)
         if failure.endswith("copy"):
             patch.setattr(Shortlist, "_compress", fail_one)
         elif failure in {"lengths", "exit"}:
@@ -250,8 +265,13 @@ def test_no_warm_up_failure_blocks_a_search(directory, tmp_path, large, monkeypa
         elif failure == "thread":
             patch.setattr(scholar.Thread, "start", no_thread)
         index = Scholar(target)
+        (thread,) = threads
         if failure != "thread":
             assert index.warmed.wait(10)
+            # The event is set before the thread ends.
+            thread.join(10)
+        assert not thread.is_alive()
+    assert len(exits) == (failure == "exit")
     assert index.warmed.is_set()
     assert [shortlist._codes is not None for shortlist in index._shortlists] == copies
     assert "private detail" not in caplog.text

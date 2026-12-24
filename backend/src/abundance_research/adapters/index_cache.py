@@ -29,9 +29,8 @@ def _digest(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _prepare(directory: Path) -> None:
+def _require_private(directory: Path) -> None:
     """Refuse a directory in which other users could place an index."""
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = directory.stat()
     if hasattr(os, "getuid") and (info.st_uid != os.getuid() or info.st_mode & 0o022):
         raise PermissionError("Index directory is not private")
@@ -66,6 +65,18 @@ def _publish(directory: Path, key: str, fill: Callable[[sqlite3.Connection], Non
     return target
 
 
+def open_prepared(directory: Path, key: str) -> sqlite3.Connection:
+    """Return a verified stored index without writing anything.
+
+    Raise OSError if the directory has no complete index for this key.
+    """
+    _require_private(directory)
+    for path in sorted(directory.glob(f"{key}-*.sqlite")):
+        if path.stem == f"{key}-{_digest(path)}":
+            return _open(path)
+    raise FileNotFoundError("No prepared lexical index")
+
+
 def open_index(
     directory: Path, key: str, fill: Callable[[sqlite3.Connection], None]
 ) -> sqlite3.Connection | None:
@@ -75,7 +86,8 @@ def open_index(
     leaves nothing behind.
     """
     try:
-        _prepare(directory)
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _require_private(directory)
         damaged = []
         for path in sorted(directory.glob(f"{key}-*.sqlite")):
             if path.stem == f"{key}-{_digest(path)}":

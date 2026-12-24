@@ -11,6 +11,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from abundance_research.adapters.local_corpus import PassagesAgent
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.bootstrap import build_research_engine
 from abundance_research.persistence import (
@@ -37,12 +38,16 @@ async def open_runtime(
     *,
     environment: Mapping[str, str] | None = None,
     catalog: ScholarCatalog | None = None,
+    passages: PassagesAgent | None = None,
 ) -> AsyncIterator[RuntimeResources]:
     """Open optional PostgreSQL persistence and compile the graph once."""
     if settings.database_url is None:
         yield RuntimeResources(
             engine=build_research_engine(
-                settings=settings, environment=environment, catalog=catalog
+                settings=settings,
+                environment=environment,
+                catalog=catalog,
+                passages=passages,
             ),
             repository=InMemoryResearchRunRepository(),
         )
@@ -73,6 +78,7 @@ async def open_runtime(
                 environment=environment,
                 checkpointer=checkpointer,
                 catalog=catalog,
+                passages=passages,
             ),
             repository=repository,
             pool=pool,

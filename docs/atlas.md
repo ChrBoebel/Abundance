@@ -157,6 +157,10 @@ lexical and SVD index alone.
 
 ## Operating a large index
 
+For a private server, follow the [prepared DeepSearch startup](atlas-private.md).
+It checks the title index, passage indexes and vectors before opening the
+port. The following notes describe startup on the regular catalog server.
+
 The first request opens the selected index. Call
 `GET /api/v1/scholar/stats` before sending traffic and probe each search
 method you use. Statistics can be available while the background thread is

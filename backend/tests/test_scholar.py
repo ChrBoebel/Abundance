@@ -7,9 +7,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from abundance_research.scholar import Scholar, scholar_router
+from abundance_research.scholar import Scholar, ScholarCatalog, scholar_router
 from abundance_research.scholar_eval import metrics
-from abundance_research.scholar_index import build, generation
+from abundance_research.scholar_index import build, find_prepared, generation
 from abundance_research.scholar_vectors import Vectors
 
 
@@ -263,3 +263,46 @@ def test_quoted_complete_title_precedes_stronger_phrase_hits_and_respects_sort(
     assert request(offset=1)["items"] == papers[1:3]
     assert request(sort="citations")["items"] == [papers[1], papers[2], papers[0]]
     assert request(sort="year")["items"] == [papers[2], papers[1], papers[0]]
+
+
+def test_a_prepared_catalog_never_builds_and_keeps_its_index(tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("SCHOLAR_CACHE_DIR", str(cache))
+    corpus = tmp_path / "sample.jsonl"
+    corpus.write_text("\n".join(map(json.dumps, PAPERS)))
+    app = FastAPI()
+    app.include_router(scholar_router(ScholarCatalog(tmp_path, prepared_only=True)))
+    client = TestClient(app)
+    assert client.get(SEARCH).status_code == 503
+    assert not cache.exists()
+
+    directory = build(corpus, generation(corpus))
+    contents = {path: path.read_bytes() for path in directory.iterdir()}
+    assert client.get(SEARCH).json()["total"] == 4
+    # A default catalog would index the new file during this request.
+    corpus.write_text(json.dumps(PAPERS[1]))
+    assert client.get(SEARCH).json()["total"] == 4
+    assert {path: path.read_bytes() for path in directory.iterdir()} == contents
+    assert list(cache.iterdir()) == [directory]
+
+
+@pytest.mark.parametrize("damage", ["absent", "cut", "fewer rows"])
+@pytest.mark.parametrize("name", ["papers.db", "filters-v2.npz"])
+def test_a_partial_title_index_is_not_prepared(tmp_path, monkeypatch, name, damage):
+    monkeypatch.setenv("SCHOLAR_CACHE_DIR", str(tmp_path / "cache"))
+    corpus, fewer = tmp_path / "sample.jsonl", tmp_path / "fewer.jsonl"
+    corpus.write_text("\n".join(map(json.dumps, PAPERS)))
+    fewer.write_text("\n".join(map(json.dumps, PAPERS[:3])))
+    directory = build(corpus, generation(corpus))
+    assert find_prepared(directory.name) == directory
+    part = directory / name
+    if damage == "absent":
+        part.unlink()
+    elif damage == "cut":
+        part.write_bytes(part.read_bytes()[: part.stat().st_size // 2])
+    else:
+        part.write_bytes((build(fewer, generation(fewer)) / name).read_bytes())
+    before = sorted(directory.iterdir())
+    with pytest.raises(OSError):
+        find_prepared(directory.name)
+    assert sorted(directory.iterdir()) == before

@@ -13,6 +13,7 @@ import zlib
 from contextlib import closing
 from pathlib import Path
 from unicodedata import normalize
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -186,11 +187,42 @@ def _populate(db: sqlite3.Connection, path: Path) -> list[str]:
     return documents
 
 
-def build(path: Path, version: str) -> Path:
-    """Publish a complete index in the cache, preserving in-flight readers."""
-    root = Path(
+def _cache_root() -> Path:
+    return Path(
         os.getenv("SCHOLAR_CACHE_DIR", Path.home() / ".cache/abundance/scholar")
     )
+
+
+def find_prepared(version: str) -> Path:
+    """Return a finished index. Raise OSError if anything would have to be built.
+
+    `build` accepts any existing directory, because it only publishes complete
+    ones. A partial copy must not count as ready, so this reads its core files.
+    """
+    directory = _cache_root() / version
+    database, filters = directory / "papers.db", directory / "filters-v2.npz"
+    if not database.is_file() or not filters.is_file():
+        raise FileNotFoundError("No prepared title index")
+    uri = database.resolve().as_uri() + "?mode=ro&immutable=1"
+    try:
+        size = len(filter_data(directory)[1])
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            # Row numbers start at 0. SQLite rejects a file that was cut off.
+            last = [
+                db.execute(f"SELECT max({column}) FROM {table}").fetchone()[0]
+                for column, table in (("rowid", "papers"), ("id", "words_docsize"))
+            ]
+            db.execute("SELECT 1 FROM edges LIMIT 1").fetchone()
+    except (sqlite3.Error, ValueError, KeyError, EOFError, BadZipFile) as exc:
+        raise OSError("Damaged title index") from exc
+    if last != [size - 1, size - 1]:
+        raise OSError("Incomplete title index")
+    return directory
+
+
+def build(path: Path, version: str) -> Path:
+    """Publish a complete index in the cache, preserving in-flight readers."""
+    root = _cache_root()
     target = root / version
     if target.is_dir():
         return target

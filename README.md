@@ -75,6 +75,9 @@ follow-up round. A source must be readable before it can support a claim.
 The default research model is DeepSeek V4.1 Flash 1214 through OpenRouter.
 The [private workspace](#quick-start) is the only UI that can start a paid
 run. Opening a page, preparing a question and replaying examples are free.
+For a machine with the large indexes installed, the
+[private Atlas launcher](docs/atlas-private.md) checks the stored vectors
+and opens the indexes before accepting the first question.
 
 ## What the tests show
 
