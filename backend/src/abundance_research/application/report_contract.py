@@ -45,10 +45,11 @@ def _has_corroboration(records: list[EvidenceRecord]) -> bool:
             r.source_host,
             evidence_content_sha256(r),
             publication_id(r.url),
-            title_key(r.title),
+            title_key(r.title, r.url),
         )
         for r in records
-        if r.source_host
+        # A report about a study repeats it and is no second result.
+        if r.source_host and not r.secondary
     ]
     return any(
         host_a != host_b

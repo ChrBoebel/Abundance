@@ -1,7 +1,7 @@
 # ADR 0005: Joint multi-agent DeepSearch
 
-- Status: accepted for implementation. Verification stays switched off until it passes its gate.
-  The joint run has no live acceptance yet.
+- Accepted for implementation. The [v6 verifier passed its component tests](../verification.md).
+  Full workflow acceptance is separate. Verification remains off by default.
 - Date: 2026-12-24
 
 ## Context
@@ -140,13 +140,18 @@ class OpenRouterClient:             # adapters/openrouter_client.py
 - `report.writing.started`: `confirmed_claim_count`
 - `report.completed`: existing fields and `report.tracks`
 
-`report.tracks` has one row per origin: `origin, status, query_count, hit_count,
-opened_count, used_count`. Status is `ok`, `empty` or `unavailable`.
-`opened_count` counts the works read that this track found. One work can count for
-several tracks. A source is `used` if a confirmed claim or its published
-counterevidence cites it. Without verification no source is `used`.
+`report.tracks` contains one row per origin. Each row gives the status
+(`ok`, `empty` or `unavailable`), query and hit counts, and three counts of works.
+A single work can contribute to multiple tracks.
 
-`report.evidence[]` gains `origins` and `used`. `report.claims[]` gains
+- `opened_count` counts the works read that this track found.
+- `cited_count` includes every work linked to a published claim or objection.
+- `used_count` counts works in confirmed claims and their confirmed objections.
+  Without verification this count is zero even when several works are cited.
+
+`report.evidence[]` carries `origins`, `cited` and `used`. The reader can identify
+a secondary account of an existing study with `secondary`. Such an account
+does not add an independent primary source. `report.claims[]` gains
 `verdict` and never contains `quotes`. Private `claim_checks` keep their four
 keys. Clients must accept records without the new fields.
 
@@ -199,8 +204,10 @@ flash model. The chosen model plans, finds gaps, composes, repairs and writes.
 - An unusable answer, a timeout or a server error gets at most one second attempt.
   After a rate limit or an authentication error no new pairs start.
 
-Counterevidence is verified like a claim and dropped if its source does not
-support it. `not_checked_claim_count` reports how many claims in
+The verifier checks an objection against its own source. A supported objection
+retains `counter_evidence[].verdict = supports`. An unreviewed objection stays
+visible as `not_checked` and cannot influence the summary. A check that finds
+no support removes the objection. `not_checked_claim_count` reports how many claims in
 `unverifiable_claim_count` received no answer.
 
 Only `supports` with an exact quote makes a claim a confirmed finding. Other
@@ -244,11 +251,12 @@ subject, the period, the kind of conflict and the open part. Code derives the ve
 A contradiction needs a named incompatible fact about the same subject. Inconsistent
 answers end as `insufficient`.
 
-Version 6 reacts to errors in the 26 known cases, so passing them is necessary but
-proves little. It must also pass every threshold on 48 new cases. Their author sees
-neither the prompt nor earlier results, a second person labels them blind, and they
-are used once. If version 6 fails, verification stays off and the next change is the
-model, not the thresholds.
+Version 6 reacts to errors in the 26 known cases. It also had to pass every
+threshold on 48 new cases. Two separate AI sessions wrote and blindly relabeled
+the cases. The author saw neither the prompt nor earlier results. The chosen
+variant passed this one-time test with [129 of 144 exact verdicts](../verification.md).
+Only 27 of 48 positive judgments selected the premarked text fragment. The full
+workflow still requires inspection against the original sources.
 
 ## Acceptance
 
@@ -270,7 +278,7 @@ comparison on the reference questions. Until then the product does not state it.
 - Assessment and verification now change the result, so their failures are visible.
 - The passage track usually supplies leads, because only 16 notes are released.
 - Publisher pages may refuse access. Such leads are counted and never cited.
-- Until a verifier passes, DeepSearch finds and links sources but confirms nothing.
+- With verification off, DeepSearch finds and links sources but confirms nothing.
 - Turning verification off also hides stored pair details, as before. Stored reports
   stay readable. A record written before graph v14 is part of the test suite.
 - Graph version, node names and several operation names change. Checkpoints from

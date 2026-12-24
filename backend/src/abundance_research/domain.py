@@ -201,6 +201,9 @@ class EvidenceRecord(BaseModel):
     # First finder first. The graph fills both fields for simple adapters.
     origins: list[Origin] = Field(default_factory=list)
     work_key: str = ""
+    # A press or summary page about research by others, as judged by the reader.
+    # None means that no reader judged it. It never raises a source's standing.
+    secondary: bool | None = None
 
     @property
     def text_basis(self) -> str | None:
@@ -280,6 +283,8 @@ class CounterEvidence(BaseModel):
     impact: Confidence = Confidence.MEDIUM
     # Private verbatim passages by evidence ID, removed from public reports.
     quotes: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)
+    # Published objections are `supports` or `not_checked`. None is an older report.
+    verdict: SkipJsonSchema[ClaimVerdict | None] = None
 
 
 class Claim(BaseModel):
@@ -348,6 +353,10 @@ class TrackSummary(BaseModel):
     query_count: int = Field(default=0, ge=0)
     hit_count: int = Field(default=0, ge=0)
     opened_count: int = Field(default=0, ge=0)
+    # Works cited by any published claim or objection, whatever its verdict.
+    # None only in reports made before this count existed.
+    cited_count: int | None = Field(default=None, ge=0)
+    # The part of them that a confirmed claim or objection relies on.
     used_count: int = Field(default=0, ge=0)
 
 

@@ -7,11 +7,15 @@ from collections.abc import Sequence
 from typing import Any
 
 from abundance_research.application.report_contract import enforce_report_contract
-from abundance_research.application.settlement import used_evidence_ids
+from abundance_research.application.settlement import (
+    cited_evidence_ids,
+    used_evidence_ids,
+)
 from abundance_research.domain import (
     Claim,
     ClaimVerdict,
     Confidence,
+    CounterEvidence,
     EvidenceRecord,
     ResearchReport,
 )
@@ -72,6 +76,16 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         "",
     ]
 
+    def verdict_label(verdict: ClaimVerdict) -> str:
+        return _VERDICTS[verdict][0 if german else 1]
+
+    def objection(counter: CounterEvidence) -> str:
+        references = _citations(counter.evidence_ids, source_numbers)
+        label = (
+            f"**{verdict_label(counter.verdict)}:** " if counter.verdict in _VERDICTS else ""
+        )
+        return f"- {label}{_inline(counter.summary)} {references}".rstrip()
+
     def section(claim: Claim) -> None:
         citation_text = _citations(claim.evidence_ids, source_numbers)
         lines.extend(
@@ -83,9 +97,7 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         )
         if claim.counter_evidence:
             lines.extend(["", "**Gegenbelege:**" if german else "**Counterevidence:**"])
-            for counter in claim.counter_evidence:
-                references = _citations(counter.evidence_ids, source_numbers)
-                lines.append(f"- {_inline(counter.summary)} {references}".rstrip())
+            lines.extend(objection(counter) for counter in claim.counter_evidence)
         if claim.uncertainty_notes:
             lines.extend(["", "**Einschränkungen:**" if german else "**Uncertainty:**"])
             lines.extend(f"- {_inline(note)}" for note in claim.uncertainty_notes)
@@ -110,9 +122,12 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         )
         for claim in unconfirmed:
             assert claim.verdict is not None
-            label = _VERDICTS[claim.verdict][0 if german else 1]
+            label = verdict_label(claim.verdict)
             citation_text = _citations(claim.evidence_ids, source_numbers)
             lines.append(f"- **{label}:** {_inline(claim.statement)} {citation_text}".rstrip())
+            if claim.counter_evidence:
+                lines.append("  - Gegenbelege:" if german else "  - Counterevidence:")
+                lines.extend(f"    {objection(counter)}" for counter in claim.counter_evidence)
         lines.append("")
 
     lines.extend(["## Offene Fragen" if german else "## Limitations and open questions", ""])
@@ -128,9 +143,18 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         )
 
     lines.extend(["", "## Quellen" if german else "## Sources", ""])
-    for number, record in enumerate(report.evidence, start=1):
-        label = _passage_label(record, german)
-        lines.append(f"[{number}] {_inline(record.title)}{label}: {record.url}")
+    cited = set(cited_evidence_ids(report.claims))
+    entries = {
+        record.id: f"[{number}] {_inline(record.title)}{_passage_label(record, german)}: {record.url}"
+        for number, record in enumerate(report.evidence, start=1)
+    }
+    lines.extend(entry for ref, entry in entries.items() if ref in cited)
+    unused = [entry for ref, entry in entries.items() if ref not in cited]
+    if unused:
+        if len(unused) < len(entries):
+            lines.append("")
+        lines.extend(["### Gelesen, nicht zitiert" if german else "### Read but not cited", ""])
+        lines.extend(unused)
 
     return "\n".join(lines).strip() + "\n"
 
@@ -157,11 +181,14 @@ def _public_claim(claim: Claim) -> dict[str, Any]:
     payload = claim.model_dump(mode="json", exclude={"quotes", "verdict"})
     for counter in payload["counter_evidence"]:
         counter.pop("quotes", None)
+        if counter["verdict"] is None:
+            del counter["verdict"]
     return payload | ({"verdict": claim.verdict.value} if claim.verdict else {})
 
 
 def public_report_payload(report: ResearchReport) -> dict[str, Any]:
     """Project a report for clients without raw excerpts or provider metadata."""
+    cited = set(cited_evidence_ids(report.claims))
     used = set(used_evidence_ids(report.claims))
     return {
         "inquiry_id": report.inquiry_id,
@@ -185,7 +212,10 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
                     if record.origins
                     else {}
                 ),
+                # Cited says that a claim links here, used that a check confirmed it.
+                "cited": record.id in cited,
                 "used": record.id in used,
+                **({} if record.secondary is None else {"secondary": record.secondary}),
                 # A location in the corpus, never the passage itself.
                 **(
                     {

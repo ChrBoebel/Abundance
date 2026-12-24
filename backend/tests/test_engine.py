@@ -33,6 +33,7 @@ from abundance_research.domain import (
     EvidenceRecord,
     Origin,
     ResearchMode,
+    SourceKind,
     TrackResult,
 )
 from abundance_research.observability import ModelUsage, WebUsage
@@ -490,6 +491,124 @@ async def test_unsupported_objections_and_sources_are_removed() -> None:
     assert [item["summary"] for item in claim["counter_evidence"]] == ["A sound objection"]
     # Objections are checked but never counted as claims.
     assert data["evaluation"]["claim_verification"]["pair_count"] == 1
+
+
+class Disputed(FakeModel):
+    """Compose two claims, the first with an objection from a third source."""
+
+    async def compose_claims(self, inquiry, plan, evidence, findings, *, max_claims, model):
+        first, second, third = findings[:3]
+        return [
+            Claim(
+                id="disputed",
+                statement="The main result",
+                evidence_ids=[first.evidence_id],
+                quotes={first.evidence_id: first.quote},
+                counter_evidence=[objection(third.evidence_id, third.quote, "A sound objection")],
+            ),
+            Claim(
+                id="plain",
+                statement="Another result",
+                evidence_ids=[second.evidence_id],
+                quotes={second.evidence_id: second.quote},
+            ),
+        ]
+
+
+def assert_citations_agree(data) -> dict[str, dict]:
+    """Compare every published count with the links of the claims themselves."""
+    report = data["report"]
+    evidence = {item["id"]: item for item in report["evidence"]}
+    links = {
+        ref
+        for claim in report["claims"]
+        for refs in (claim["evidence_ids"], *(c["evidence_ids"] for c in claim["counter_evidence"]))
+        for ref in refs
+    }
+    assert {ref for ref, item in evidence.items() if item["cited"]} == links
+    assert all(item["cited"] for item in evidence.values() if item["used"])
+    assert data["evaluation"]["evidence_utilization"] == pytest.approx(len(links) / len(evidence))
+    for track in report["tracks"]:
+        found = [item for item in evidence.values() if track["origin"] in item["origins"]]
+        assert track["cited_count"] == sum(item["cited"] for item in found)
+        assert track["used_count"] == sum(item["used"] for item in found)
+        assert track["opened_count"] == len(found)
+    # Cited sources come first, so their numbers in the text are the smallest.
+    assert [item["cited"] for item in evidence.values()] == sorted(
+        (item["cited"] for item in evidence.values()), reverse=True
+    )
+    return evidence
+
+
+async def test_unverified_report_still_counts_its_citations_and_objections() -> None:
+    data = published(await collect(joint(Disputed(), verifier=None)))
+    evidence = assert_citations_agree(data)
+
+    assert sum(item["cited"] for item in evidence.values()) == 3
+    assert not any(item["used"] for item in evidence.values())
+    [counter] = data["report"]["claims"][0]["counter_evidence"]
+    assert (counter["summary"], counter["verdict"]) == ("A sound objection", "not_checked")
+    assert data["evaluation"]["challenged_claim_ratio"] == 0.5
+    text = data["content"]
+    assert "**Not checked:** A sound objection [2]" in text
+    assert text.index("[3] ") < text.index("### Read but not cited") < text.index("[4] ")
+
+
+async def test_missing_objections_are_not_invented() -> None:
+    data = published(await collect(joint(verifier=None)))
+    assert data["evaluation"]["challenged_claim_ratio"] == 0
+
+
+async def test_an_unchecked_objection_stays_visible_but_never_reaches_the_summary() -> None:
+    model = Disputed()
+    verifier = FakeVerifier(lambda claim: None if "objection" in claim.statement else SUPPORTS)
+    data = published(await collect(joint(model, verifier=verifier)))
+    evidence = assert_citations_agree(data)
+
+    [counter] = data["report"]["claims"][0]["counter_evidence"]
+    assert counter["verdict"] == "not_checked"
+    [objecting] = [evidence[ref] for ref in counter["evidence_ids"]]
+    assert (objecting["cited"], objecting["used"]) == (True, False)
+    assert model.written["confirmed"][0].counter_evidence == []
+
+
+async def test_a_repaired_claim_keeps_its_checked_objection() -> None:
+    verifier = FakeVerifier(lambda claim: INSUFFICIENT if claim.statement == "The main result" else SUPPORTS)
+    data = published(await collect(joint(Disputed(), verifier=verifier)))
+    assert_citations_agree(data)
+
+    [claim] = [item for item in data["report"]["claims"] if item["id"] == "disputed"]
+    assert claim["statement"].startswith("Narrower")
+    assert [item["verdict"] for item in claim["counter_evidence"]] == ["supports"]
+
+
+async def test_a_report_about_a_study_is_marked_and_corroborates_nothing() -> None:
+    class Reader(FakeModel):
+        async def read_work(self, inquiry, record, questions, *, model):
+            reading = await super().read_work(inquiry, record, questions, model=model)
+            kind = SourceKind.NEWS if record.id.startswith("ev-") else SourceKind.ACADEMIC
+            assessment = reading.assessment.model_copy(update={"source_kind": kind})
+            return reading.model_copy(update={"assessment": assessment})
+
+        async def compose_claims(self, inquiry, plan, evidence, findings, *, max_claims, model):
+            study = next(item for item in findings if item.evidence_id.startswith("opened-"))
+            report = next(item for item in findings if item.evidence_id.startswith("ev-"))
+            assert {item.id: item.secondary for item in evidence}[report.evidence_id]
+            return [
+                Claim(
+                    id="claim",
+                    statement="The main result",
+                    evidence_ids=[study.evidence_id, report.evidence_id],
+                    confidence=Confidence.HIGH,
+                )
+            ]
+
+    report = published(await collect(joint(Reader())))["report"]
+    assert {item["id"].partition("-")[0]: item["secondary"] for item in report["evidence"]} == {
+        "opened": False,
+        "ev": True,
+    }
+    assert report["claims"][0]["confidence"] == "medium"
 
 
 @pytest.mark.parametrize("malformed", [False, True])

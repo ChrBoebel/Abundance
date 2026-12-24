@@ -8,13 +8,16 @@ from dataclasses import dataclass, field
 from itertools import zip_longest
 from typing import TypeVar
 
+from abundance_research.application.focus import terms
 from abundance_research.application.policy import ResearchCapabilityPolicy
-from abundance_research.application.works import WorkIndex, work_key
+from abundance_research.application.works import WorkIndex, publication_id, work_key
 from abundance_research.domain import (
     EvidenceRecord,
+    EvidenceRelation,
     Lead,
     Origin,
     ResearchUnit,
+    SourceKind,
     TrackResult,
 )
 
@@ -43,6 +46,14 @@ def _is_note(record: EvidenceRecord) -> bool:
     return record.text_basis == "paraphrase"
 
 
+def _standing(record: EvidenceRecord) -> int:
+    """Rank copies of one work: our note, any page, then a scholarly or official host."""
+    if _is_note(record):
+        return 0
+    scholarly = record.assessment.source_kind in {SourceKind.ACADEMIC, SourceKind.PRIMARY}
+    return 2 if scholarly or publication_id(record.url) else 1
+
+
 def _admissible(record: EvidenceRecord) -> EvidenceRecord | None:
     """Reject records without identity, text or a safe link."""
     url = ResearchCapabilityPolicy.normalize_source_url(record.url)
@@ -59,6 +70,10 @@ class WorkSelection:
     ) -> None:
         """Register works that were already read, so no copy is read again."""
         self._units = {unit.id: unit for unit in units}
+        # Every wording of a facet, because titles and questions differ in language.
+        self._subjects: dict[str, set[str]] = defaultdict(set)
+        for unit in units:
+            self._subjects[unit.facet_id] |= terms(f"{unit.question} {unit.intent}")
         self._index = WorkIndex()
         self._ids = {record.id for record in admitted}
         self.candidates = Candidates()
@@ -113,9 +128,9 @@ class WorkSelection:
         for group in (pool.known, pool.records):
             if existing := group.get(key):
                 merged = _origins(existing.origins, origins)
-                # An original replaces our paraphrase of the same work, but only
-                # until that paraphrase was read and quoted.
-                if group is pool.records and _is_note(existing) and not _is_note(checked):
+                # A copy closer to the original replaces a note or a portal page,
+                # but only until that copy was read and quoted.
+                if group is pool.records and _standing(checked) > _standing(existing):
                     self._ids.discard(existing.id)
                     if checked.id not in self._ids:
                         self._ids.add(checked.id)
@@ -166,13 +181,31 @@ class WorkSelection:
                 }
             )
 
+    def _off_topic(self, title: str, unit_id: str) -> bool:
+        """Tell whether a title shares no word with any query of its facet.
+
+        Search by meaning always returns its nearest texts, even unrelated ones.
+        Such a title may still be relevant, so it only waits behind the others.
+        """
+        unit = self._units.get(unit_id)
+        return unit is not None and not terms(title) & self._subjects[unit.facet_id]
+
     def leads_to_open(self, attempted: set[str], limit: int) -> list[Lead]:
-        """Choose leads that several tracks found first, then keep search rank."""
+        """Choose titles on the subject first, then leads that several tracks found."""
         waiting = [lead for key, lead in self.candidates.leads.items() if key not in attempted]
-        return sorted(waiting, key=lambda lead: -len(lead.origins))[: max(0, limit)]
+        return sorted(
+            waiting,
+            key=lambda lead: (self._off_topic(lead.title, lead.unit_id), -len(lead.origins)),
+        )[: max(0, limit)]
+
+    def _reading_rank(self, record: EvidenceRecord) -> tuple[bool, bool, int]:
+        unit = self._units[record.research_unit_id or ""]
+        # A search for counterevidence keeps its freedom from host preferences.
+        report = unit.relation is EvidenceRelation.CONTEXT and _standing(record) == 1
+        return self._off_topic(record.title, unit.id), report, -len(record.origins)
 
     def works_to_read(self, limit: int) -> list[EvidenceRecord]:
-        """Alternate between facets, and within each facet between the tracks."""
+        """Alternate between facets and tracks, with likely originals first."""
         rounds: dict[int, dict[str, dict[Origin, list[EvidenceRecord]]]] = defaultdict(
             lambda: defaultdict(lambda: defaultdict(list))
         )
@@ -184,7 +217,7 @@ class WorkSelection:
         for number in sorted(rounds, reverse=True):
             selected += interleave(
                 [
-                    sorted(interleave(list(tracks.values())), key=lambda item: -len(item.origins))
+                    sorted(interleave(list(tracks.values())), key=self._reading_rank)
                     for tracks in rounds[number].values()
                 ]
             )

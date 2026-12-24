@@ -64,6 +64,8 @@ def test_old_reports_gain_no_verdict_they_never_received() -> None:
 
     payload = public_report_payload(parsed)
     assert all("verdict" not in claim for claim in payload["claims"])
+    assert "verdict" not in payload["claims"][0]["counter_evidence"][0]
+    assert "secondary" not in payload["evidence"][0]
     assert payload["summary"] == STORED["report"]["summary"]
 
 

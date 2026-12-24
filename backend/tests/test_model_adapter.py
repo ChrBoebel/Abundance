@@ -267,6 +267,16 @@ async def test_gap_review_sees_labels_and_returns_facets() -> None:
     assert "private-id" not in json.dumps(chat.requests[0])
 
 
+async def test_a_report_about_a_study_is_marked_for_critic_and_editor() -> None:
+    model, chat = build({"gaps": []}, {"claims": []})
+    plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung")
+    sources = [record(), record(id="ev-2", title="Campus news", secondary=True)]
+    await model.find_gaps(INQUIRY, plan, sources, [], max_gaps=2, model=ALIAS)
+    await model.compose_claims(INQUIRY, plan, sources, [], max_claims=2, model=ALIAS)
+    for request in chat.requests:
+        assert [item.get("secondary") for item in request["sources"]] == [None, True]
+
+
 def compose(known: list[Finding], **draft) -> list[Claim]:
     item = ClaimDraft(
         **{"statement": "Attrition fell.", "findings": ["F1"], "confidence": "high", **draft}
@@ -391,8 +401,8 @@ def test_every_prompt_version_is_recorded_for_a_run() -> None:
         ("model", ALIAS, "deepseek/deepseek-v4.1-flash-1214"),
         ("prompt", "planning", "planning-v6"),
         ("prompt", "evidence-reading", "evidence-reading-v1"),
-        ("prompt", "gap-review", "gap-review-v1"),
-        ("prompt", "claim-composition", "claim-composition-v1"),
+        ("prompt", "gap-review", "gap-review-v2"),
+        ("prompt", "claim-composition", "claim-composition-v2"),
         ("prompt", "claim-repair", "claim-repair-v1"),
         ("prompt", "report-writing", "report-writing-v1"),
     }

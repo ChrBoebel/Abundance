@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from abundance_research.application.claim_verification import claim_outcomes
+from abundance_research.application.claim_verification import (
+    ClaimOutcome,
+    claim_outcomes,
+)
 from abundance_research.application.evidence_assessment import bind_exact_quote
 from abundance_research.domain import (
     Claim,
@@ -14,10 +17,12 @@ from abundance_research.domain import (
     ClaimVerificationVerdict,
     Confidence,
     CounterEvidence,
+    EvidenceAssessment,
     EvidenceRecord,
     Origin,
     ResearchReport,
     ResearchUnit,
+    SourceKind,
     TrackStatus,
     TrackSummary,
     WorkReading,
@@ -36,6 +41,26 @@ def bind_findings(record: EvidenceRecord, reading: WorkReading) -> WorkReading:
             ]
         }
     )
+
+
+def mark_secondary(
+    evidence: Sequence[EvidenceRecord], assessments: Sequence[EvidenceAssessment]
+) -> list[EvidenceRecord]:
+    """Mark reports about research by others, as judged by the reader.
+
+    Our own notes are excluded. They link to the original and carry `text_basis`.
+    """
+    judged = {
+        item.evidence_id: not item.is_primary
+        and item.source_kind in {SourceKind.NEWS, SourceKind.SECONDARY}
+        for item in assessments
+    }
+    return [
+        record.model_copy(update={"secondary": judged[record.id]})
+        if record.id in judged and record.text_basis != "paraphrase"
+        else record
+        for record in evidence
+    ]
 
 
 def _bind_references(
@@ -62,7 +87,9 @@ def bind_claims(claims: Sequence[Claim], evidence: Sequence[EvidenceRecord]) -> 
             refs, passages = _bind_references(counter.evidence_ids, counter.quotes, records)
             if refs and counter.summary.strip():
                 counters.append(
-                    counter.model_copy(update={"evidence_ids": refs, "quotes": passages})
+                    counter.model_copy(
+                        update={"evidence_ids": refs, "quotes": passages, "verdict": None}
+                    )
                 )
         bound[claim.id] = claim.model_copy(
             update={
@@ -94,6 +121,32 @@ def counter_claims(claims: Sequence[Claim], room: int) -> list[Claim]:
     ][: max(0, room)]
 
 
+def _settle_objections(
+    claim: Claim, outcomes: Mapping[str, ClaimOutcome]
+) -> list[CounterEvidence]:
+    """Drop refuted objections and mark those that nobody checked.
+
+    An objection without an answer must not vanish. The report would then look
+    as if the search had found no counterevidence.
+    """
+    settled = []
+    for index, counter in enumerate(claim.counter_evidence):
+        outcome = outcomes.get(_counter_id(claim, index))
+        if outcome is None or outcome.verdict is None:
+            # A new wording of the claim does not undo an earlier check.
+            verdict = counter.verdict or ClaimVerdict.NOT_CHECKED
+        elif outcome.verdict is ClaimVerificationVerdict.SUPPORTS:
+            verdict = ClaimVerdict.SUPPORTS
+        else:
+            continue
+        settled.append(
+            counter.model_copy(
+                update={"verdict": verdict, "evidence_ids": counter.evidence_ids[:1]}
+            )
+        )
+    return settled
+
+
 def apply_verdicts(
     report: ResearchReport, rows: Sequence[ClaimEvidenceVerification]
 ) -> list[Claim]:
@@ -120,12 +173,7 @@ def apply_verdicts(
                         if confirmed
                         else claim.evidence_ids
                     ),
-                    "counter_evidence": [
-                        counter.model_copy(update={"evidence_ids": counter.evidence_ids[:1]})
-                        for index, counter in enumerate(claim.counter_evidence)
-                        if (result := outcomes.get(_counter_id(claim, index)))
-                        and result.verdict is ClaimVerificationVerdict.SUPPORTS
-                    ],
+                    "counter_evidence": _settle_objections(claim, outcomes),
                     "confidence": claim.confidence if confirmed else Confidence.LOW,
                 }
             )
@@ -133,13 +181,15 @@ def apply_verdicts(
     return settled
 
 
-def used_evidence_ids(claims: Sequence[Claim]) -> list[str]:
-    """Return the sources of confirmed claims and their objections in citation order."""
+# None stands for reports made without any verdicts.
+_CONFIRMED = {None, ClaimVerdict.SUPPORTS}
+
+
+def _references(claims: Sequence[Claim]) -> list[str]:
     return list(
         dict.fromkeys(
             ref
             for claim in claims
-            if claim.verdict in {None, ClaimVerdict.SUPPORTS}
             for refs in (
                 claim.evidence_ids,
                 *(counter.evidence_ids for counter in claim.counter_evidence),
@@ -149,11 +199,37 @@ def used_evidence_ids(claims: Sequence[Claim]) -> list[str]:
     )
 
 
+def confirmed_only(claims: Sequence[Claim]) -> list[Claim]:
+    """Return confirmed claims without objections that nobody checked."""
+    return [
+        claim.model_copy(
+            update={
+                "counter_evidence": [
+                    counter for counter in claim.counter_evidence if counter.verdict in _CONFIRMED
+                ]
+            }
+        )
+        for claim in claims
+        if claim.verdict in _CONFIRMED
+    ]
+
+
+def cited_evidence_ids(claims: Sequence[Claim]) -> list[str]:
+    """Return every source that the report cites, whatever the verdict says."""
+    return _references(claims)
+
+
+def used_evidence_ids(claims: Sequence[Claim]) -> list[str]:
+    """Return the sources behind confirmed claims and objections in citation order."""
+    return _references(confirmed_only(claims))
+
+
 def order_evidence(
     evidence: Sequence[EvidenceRecord], claims: Sequence[Claim]
 ) -> list[EvidenceRecord]:
-    """Place the used sources first and keep reading order for the others."""
-    rank = {ref: index for index, ref in enumerate(used_evidence_ids(claims))}
+    """Place confirmed sources first, then other cited ones, then those only read."""
+    order = dict.fromkeys([*used_evidence_ids(claims), *cited_evidence_ids(claims)])
+    rank = {ref: index for index, ref in enumerate(order)}
     return sorted(evidence, key=lambda record: rank.get(record.id, len(rank)))
 
 
@@ -162,9 +238,10 @@ def summarize_tracks(
     units: Sequence[ResearchUnit],
     results: Sequence[Mapping[str, Any]],
     evidence: Sequence[EvidenceRecord],
-    used: Sequence[str],
+    claims: Sequence[Claim],
 ) -> list[TrackSummary]:
     """Account for every track, including one that failed or found nothing."""
+    cited, used = cited_evidence_ids(claims), used_evidence_ids(claims)
     outcome = {row["unit_id"]: row for row in results}
     summaries = []
     for origin in origins:
@@ -188,6 +265,7 @@ def summarize_tracks(
                 query_count=len(rows),
                 hit_count=hits,
                 opened_count=len(works),
+                cited_count=sum(record.id in cited for record in works),
                 used_count=sum(record.id in used for record in works),
             )
         )

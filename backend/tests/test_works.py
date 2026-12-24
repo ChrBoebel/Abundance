@@ -53,6 +53,23 @@ def test_title_key_cuts_site_names_but_keeps_parts_of_a_series() -> None:
     assert title_key("Remote work") is None
 
 
+def test_title_key_cuts_the_name_of_the_site_that_shows_the_page() -> None:
+    portal = "https://www.thelivingatlas.io/sources/bloom-hybrid-2024"
+    shown = f"{TITLE} · The Living Atlas"
+    assert title_key(shown, portal) == title_key(f"{TITLE}.") == title_key(TITLE)
+    # Another host does not turn the same words into a site name.
+    assert title_key(shown, "https://example.org/a") != title_key(TITLE)
+    assert title_key(shown, "https://[broken") != title_key(TITLE)
+    # Only the last part can be a site name.
+    assert title_key(f"Remote work - {TITLE} - PubMed") == title_key(f"Remote work - {TITLE}")
+
+
+def test_a_press_report_with_its_own_title_stays_another_document() -> None:
+    url = "https://news.stanford.edu/stories/2024/06/hybrid-work-is-a-win-win-win"
+    title = "Study finds hybrid work benefits companies and employees | Stanford Report"
+    assert work_key(url=url, title=title) != work_key(title=TITLE)
+
+
 def test_key_prefers_an_identifier_then_a_specific_title_then_the_link() -> None:
     assert work_key(doi="10.1000/abc", title=TITLE) == "doi:10.1000/abc"
     assert work_key(url="https://example.org/a", title=TITLE) == work_key(title=TITLE)

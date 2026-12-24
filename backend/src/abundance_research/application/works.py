@@ -30,7 +30,8 @@ _SITE_NAMES = {
     "pubmed", "pubmed central", "repec", "researchgate", "sciencedirect", "semantic scholar",
     "springerlink", "ssrn", "wiley online library",
 }  # fmt: skip
-_TITLE_TAIL = re.compile(r"\s+(?:[|–—-]|::)\s+(?P<tail>[^|]{1,60})$")
+_SEPARATOR = r"\s(?:[|–—·•-]|::)\s"
+_TITLE_TAIL = re.compile(rf"\s*{_SEPARATOR}\s*(?P<tail>(?:(?!{_SEPARATOR}).){{1,60}})$")
 _TITLE_TAG = re.compile(r"^\s*\[(?:pdf|\d{4}\.\d{4,5}(?:v\d+)?)\]", re.IGNORECASE)
 
 
@@ -74,10 +75,28 @@ def _doi_key(doi: str | None) -> str | None:
     return "arxiv:" + match["work"] if match else "doi:" + doi
 
 
-def title_key(title: str) -> str | None:
-    """Return a comparable form of a specific title, or None for a short one."""
+def _is_site_name(tail: str, url: str) -> bool:
+    """Accept a known site, or a name that the host of the page itself carries."""
+    name = tail.strip().casefold()
+    if name in _SITE_NAMES:
+        return True
+    try:
+        labels = (urlsplit(url).hostname or "").casefold().split(".")[:-1]
+    except ValueError:
+        return False
+    compact = re.sub(r"\W+", "", name).removeprefix("the")
+    return len(compact) >= 4 and any(
+        label.replace("-", "").removeprefix("the") == compact for label in labels
+    )
+
+
+def title_key(title: str, url: str = "") -> str | None:
+    """Return a comparable form of a specific title, or None for a short one.
+
+    With the link of the page, its own site name is cut as well.
+    """
     text = _TITLE_TAG.sub("", unicodedata.normalize("NFKC", title)).strip()
-    while (match := _TITLE_TAIL.search(text)) and match["tail"].strip().casefold() in _SITE_NAMES:
+    while (match := _TITLE_TAIL.search(text)) and _is_site_name(match["tail"], url):
         text = text[: match.start()]
     terms = re.findall(r"\w+", text.casefold())
     return " ".join(terms) if len(terms) >= 6 else None
@@ -91,7 +110,7 @@ def work_key(*, doi: str | None = None, url: str = "", title: str = "", year: in
     explicit = _doi_key(normalize_doi(doi)) or publication_id(url)
     if explicit:
         return explicit
-    name = title_key(title)
+    name = title_key(title, url)
     if name:
         return f"title:{name}" + (f":{year}" if year else "")
     return f"url:{url}"
@@ -109,7 +128,7 @@ class WorkIndex:
 
     def resolve(self, key: str, *, url: str = "", title: str = "") -> str:
         """Return the key of a known copy, or register this work under `key`."""
-        name = title_key(title)
+        name = title_key(title, url)
         aliases = [key, publication_id(url), f"title:{name}" if name else None]
         if url:
             aliases.append(f"url:{url}")

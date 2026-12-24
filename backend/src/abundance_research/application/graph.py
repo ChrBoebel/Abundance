@@ -47,10 +47,11 @@ from abundance_research.application.settlement import (
     apply_verdicts,
     bind_claims,
     bind_findings,
+    confirmed_only,
     counter_claims,
+    mark_secondary,
     order_evidence,
     summarize_tracks,
-    used_evidence_ids,
 )
 from abundance_research.domain import (
     AssessedEvidenceRelation,
@@ -754,6 +755,7 @@ class AbundanceResearchGraph:
         assessments, summary = evaluate_evidence_assessments(
             evidence, [reading.assessment for reading in readings]
         )
+        evidence = mark_secondary(evidence, assessments)
         if failures and summary.failure_code is None:
             summary = summary.model_copy(update={"failure_code": failures[0]["failure_code"]})
 
@@ -792,6 +794,7 @@ class AbundanceResearchGraph:
             ),
         )
         update: dict[str, Any] = {
+            "evidence": _dump(evidence),
             "evidence_assessments": _dump(assessments),
             "evidence_assessment_summary": summary.model_dump(mode="json"),
             "pending_works": [],
@@ -1115,7 +1118,8 @@ class AbundanceResearchGraph:
                     model=command.model,
                     invoke=lambda: self._model.write_report(
                         command.inquiry.model_copy(deep=True),
-                        [claim.model_copy(deep=True) for claim in confirmed],
+                        # The writer may repeat objections as facts.
+                        [claim.model_copy(deep=True) for claim in confirmed_only(confirmed)],
                         [claim.model_copy(deep=True) for claim in unconfirmed],
                         searched,
                         model=command.model,
@@ -1138,7 +1142,7 @@ class AbundanceResearchGraph:
                     _validated(state["units"], ResearchUnit),
                     state["unit_results"],
                     evidence,
-                    used_evidence_ids(claims),
+                    claims,
                 ),
                 confidence=Confidence.HIGH,
             ),
