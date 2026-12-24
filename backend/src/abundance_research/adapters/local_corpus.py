@@ -28,9 +28,10 @@ from abundance_research.domain import (
     SourceAssessment,
     SourceKind,
 )
-from abundance_research.observability import ArtifactKind, ArtifactRevision
+from abundance_research.observability import ArtifactKind, ArtifactRevision, ModelUsage
 
 if TYPE_CHECKING:
+    from abundance_research.adapters.openrouter_embeddings import OpenRouterEncoder
     from abundance_research.adapters.passage_vectors import PassageVectors
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ _MIN_PART_CHARS = 5
 _MAX_RELATED_TERMS = 64
 _MAX_OVERLAP_CHARS = 300
 _MAX_QUERY_TERMS = 32
+_MAX_USAGE_ENTRIES = 1024
 _FIELDS = {"id", "title", "url", "year", "authors", "field", "license", "text"}
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[^\W_a-zß-öø-ÿ]|[\"“„(\[])")
 _WORD = re.compile(r"[^\W_]{2,}")
@@ -237,16 +239,26 @@ class LocalCorpusEvidenceSource:
     """
 
     name = "local-corpus"
-    # Searches are free, stay in this process and give the same result again.
+    # The corpus stays local and has deterministic coverage. A configured
+    # remote encoder may charge for the planned and original questions.
     offline = True
 
-    def __init__(self, path: Path, *, passage_chars: int = PASSAGE_CHARS) -> None:
+    def __init__(
+        self,
+        path: Path,
+        *,
+        passage_chars: int = PASSAGE_CHARS,
+        embeddings: OpenRouterEncoder | None = None,
+    ) -> None:
         """Fingerprint the corpus and defer indexing to the first search."""
         self._path = Path(path)
         self._passage_chars = passage_chars
         self._lock = threading.Lock()
         self._db: sqlite3.Connection | None = None
         self._vectors: PassageVectors | None = None
+        # Without it, optional vectors use the local model and stay offline.
+        self._embeddings = embeddings
+        self._usage: dict[str, ModelUsage] = {}
         self._passage_count = 0
         # Sorted for prefix search. The second list holds reversed terms.
         self._vocabulary: tuple[list[str], list[str]] = ([], [])
@@ -403,7 +415,12 @@ class LocalCorpusEvidenceSource:
                 logger.error("Local corpus rejected: %s", reason)
                 raise self._unavailable(exc) from exc
             # Optional. Without matching vectors the search stays lexical.
-            self._vectors = PassageVectors.open(db, self.observability_artifacts("")[0].version)
+            self._vectors = PassageVectors.open(
+                db,
+                self.observability_artifacts("")[0].version,
+                encoder=self._embeddings,
+                space=self._embeddings.space if self._embeddings else None,
+            )
             self._db = db
         return self._db
 
@@ -441,12 +458,29 @@ class LocalCorpusEvidenceSource:
                 terms += [term for term in _terms(word) if term not in _REQUEST_STEMS]
         return list(dict.fromkeys(terms))[:_MAX_QUERY_TERMS]
 
+    def vector_version(self) -> str | None:
+        """Check the local index and encoder before a run without sending a question."""
+        with self._lock:
+            self._index()
+            return self._vectors.version if self._vectors is not None else None
+
     def retrieve(self, question: str, *, limit: int = 5) -> list[PassageHit]:
         """Return at most one relevant passage per work, best match first."""
+        return self._lookup(question, limit)
+
+    def _lookup(
+        self,
+        question: str,
+        limit: int,
+        usage_key: str = "",
+        cancelled: threading.Event | None = None,
+    ) -> list[PassageHit]:
         if limit < 1:
             return []
         with self._lock:
             db = self._index()
+            if cancelled is not None and cancelled.is_set():
+                return []  # A waiting search must not pay for a stopped run.
             try:
                 return self._retrieve(db, question, limit)
             except sqlite3.Error as exc:
@@ -455,6 +489,19 @@ class LocalCorpusEvidenceSource:
                     "Die lokale Quellensuche ist fehlgeschlagen.",
                     cause=exc,
                 ) from exc
+            finally:
+                # Read under the lock, before another search adds its own cost.
+                if self._embeddings is not None:
+                    self._usage[usage_key] = self._usage.get(usage_key, ModelUsage()).add(
+                        self._embeddings.take_usage()
+                    )
+                    # A request that outlives its cancelled run is never drained.
+                    while len(self._usage) > _MAX_USAGE_ENTRIES:
+                        self._usage.pop(next(iter(self._usage)), None)
+
+    def drain_usage(self, unit_id: str = "") -> ModelUsage:
+        """Return and clear the embedding usage of one unit, or of direct calls."""
+        return self._usage.pop(unit_id, ModelUsage())
 
     def _retrieve(self, db: sqlite3.Connection, question: str, limit: int) -> list[PassageHit]:
         ranked = self._ranked(db, question)
@@ -534,7 +581,14 @@ class LocalCorpusEvidenceSource:
         """Search in a worker thread and return ordinary bounded evidence records."""
         # Cancellation releases the run at once. A started index build may
         # finish in its thread, where the next search can reuse it.
-        hits = await asyncio.to_thread(self.retrieve, unit.question, limit=max_results)
+        cancelled = threading.Event()
+        try:
+            hits = await asyncio.to_thread(
+                self._lookup, unit.question, max_results, unit.id, cancelled
+            )
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
         return [self._record(hit, unit) for hit in hits]
 
     def _record(self, hit: PassageHit, unit: ResearchUnit) -> EvidenceRecord:

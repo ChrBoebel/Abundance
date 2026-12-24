@@ -11,24 +11,27 @@ lexical retriever. Learned embeddings are optional.
 For a first look, [try the local demonstration](rag-demo.md).
 It includes four recorded answers and a replay command that needs no API key.
 
-## Choose a mode
+## Server configuration
 
 | `ABUNDANCE_RETRIEVAL_MODE` | Search calls | Required keys |
 | --- | --- | --- |
 | `web` (default) | One Tavily search per research question | OpenRouter and Tavily |
-| `local` | None outside the process | OpenRouter |
+| `local` | The local passage index | OpenRouter |
 | `hybrid` | The local index and one Tavily search per question | OpenRouter and Tavily |
 
 With the local encoder, retrieval runs on the host. Planning, assessment and
 synthesis use the selected model through OpenRouter. The claim verifier uses
 its own pinned model. Retrieved passages are part of those requests.
+With [OpenRouter embeddings](embeddings.md), the original question and
+planned searches can also go to the embedding endpoint. This is separate
+from the model requests that receive the retrieved text.
 
 `ABUNDANCE_RAG_CORPUS` selects a JSONL file. Without it, the server reads the
 bundled `backend/data/rag-sample.jsonl`. A larger local corpus is never picked
 up automatically. In a container, mount the file and set the path inside the
 container. A successful `GET /ready` reports `retrieval_mode`. For `local` and
-`hybrid` it adds `corpus_kind` with the value `sample` or `configured`. It
-never reports a path.
+`hybrid` it adds `corpus_kind` with the value `sample` or `configured`, and
+the configured `rag_embeddings` provider. It never reports a path.
 
 The [corpus guide](rag-corpus.md) describes the file format and its origin.
 This corpus is separate from the bibliographic catalog, which has no
@@ -69,8 +72,8 @@ rights to the text.
 6. **Bridge the query language.** The planner writes search queries in the
    language of the expected publication, often English. The corpus may contain
    German notes. The local index is therefore also searched with the original
-   question, and the two result lists alternate. This costs no model or web
-   call. The original question is never sent to Tavily by this step.
+   question, and the two result lists alternate. With a local encoder this
+   adds no API cost. This step never sends the original question to Tavily.
    Counter-searches use only their planned query.
 7. **Limit.** Each search receives at most one passage per work. DOI links
    are compared without regard to case.

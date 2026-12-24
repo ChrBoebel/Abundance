@@ -150,6 +150,8 @@ class RunMetrics(BaseModel):
     model: str
     mode: str
     usage: ModelUsage = Field(default_factory=ModelUsage)
+    # The part of usage that paid search embeddings caused, never an extra cost.
+    embedding_usage: ModelUsage = Field(default_factory=ModelUsage)
     operation_count: int = Field(default=0, ge=0)
     failed_operation_count: int = Field(default=0, ge=0)
     operations: list[OperationSpan] = Field(default_factory=list, max_length=200)
@@ -224,6 +226,7 @@ class RunTelemetry:
         outcome: RunOutcome,
         *,
         usage: ModelUsage | None = None,
+        embedding_usage: ModelUsage | None = None,
         failure_code: str | None = None,
         artifacts: Sequence[ArtifactRevision] = (),
     ) -> RunMetrics:
@@ -259,6 +262,7 @@ class RunTelemetry:
             model=self._requested_model,
             mode=self._mode,
             usage=usage or ModelUsage(),
+            embedding_usage=embedding_usage or ModelUsage(),
             operation_count=len(self._operations),
             failed_operation_count=sum(
                 span.outcome is OperationOutcome.FAILED for span in self._operations

@@ -375,6 +375,7 @@ def create_app(
         }
         if runtime.retrieval_mode != "web":
             ready["corpus_kind"] = "configured" if runtime.rag_corpus else "sample"
+            ready["rag_embeddings"] = runtime.rag_embeddings
         return ready
 
     return application

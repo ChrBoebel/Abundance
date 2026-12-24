@@ -591,10 +591,10 @@ def test_retrieval_mode_selects_adapters_and_required_keys(corpus: Path) -> None
     ("settings", "expected"),
     [
         ({}, {"retrieval_mode": "web"}),
-        ({"retrieval_mode": "local"}, {"retrieval_mode": "local", "corpus_kind": "sample"}),
+        ({"retrieval_mode": "local"}, {"retrieval_mode": "local", "corpus_kind": "sample", "rag_embeddings": "local"}),
         (
-            {"retrieval_mode": "hybrid", "rag_corpus": "/private/corpus.jsonl"},
-            {"retrieval_mode": "hybrid", "corpus_kind": "configured"},
+            {"retrieval_mode": "hybrid", "rag_corpus": "/private/corpus.jsonl", "rag_embeddings": "openrouter"},
+            {"retrieval_mode": "hybrid", "corpus_kind": "configured", "rag_embeddings": "openrouter"},
         ),
     ],
 )

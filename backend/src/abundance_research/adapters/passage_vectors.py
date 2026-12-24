@@ -1,7 +1,8 @@
 """Add optional multilingual passage retrieval to the local corpus index.
 
-Vectors are built only by the explicit command below. Opening and searching
-them reads pinned local files and never contacts a network service.
+Vectors are built only by the explicit command below. By default, building,
+opening and searching use local files and never contact a network service. The
+OpenRouter provider must be chosen for building and again for searching.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import sqlite3
 import sys
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
@@ -56,15 +58,40 @@ REFERENCES = (
 # Cosine similarity above that average. See docs/rag-vectors.md for the data.
 MIN_LEAD = 0.10
 RRF_K = 60
-_REFERENCE_KEY = hashlib.sha256("\n".join(REFERENCES).encode()).hexdigest()[:8]
+REFERENCE_KEY = hashlib.sha256("\n".join(REFERENCES).encode()).hexdigest()[:8]
 # Increase the last number when the encoding or the file layout changes.
-VERSION = f"e5-{REVISION[:10]}-passage-{MAX_TOKENS}-{_REFERENCE_KEY}-v1"
-_COLUMNS = DIMENSIONS + 1  # The last column holds the negative average.
-_ROW_BYTES = _COLUMNS * 4
+VERSION = f"e5-{REVISION[:10]}-passage-{MAX_TOKENS}-{REFERENCE_KEY}-v1"
 _CHUNK = 256
 _PASSAGES = "SELECT passage, text FROM passages ORDER BY passage"
 
 Ranking = list[tuple[int, float]]
+
+
+class EmbeddingError(ValueError):
+    """An embedding failure whose message is safe to log."""
+
+
+@dataclass(frozen=True)
+class VectorSpace:
+    """Keep vectors, limits and file names of different models apart."""
+
+    version: str
+    dimensions: int
+    min_lead: float
+    batch: int = 1  # Texts per encoder call while building.
+
+    @property
+    def columns(self) -> int:
+        """Add one column that holds the negative average."""
+        return self.dimensions + 1
+
+
+def _local_space() -> VectorSpace:
+    return VectorSpace(VERSION, DIMENSIONS, MIN_LEAD)
+
+
+def _reason(exc: Exception) -> str:
+    return str(exc) if isinstance(exc, EmbeddingError) else type(exc).__name__
 
 
 class TextEncoder(Protocol):
@@ -78,7 +105,7 @@ class TextEncoder(Protocol):
 def vector_directory() -> Path:
     """Locate the private vector cache outside the repository."""
     default = Path.home() / ".cache/abundance/rag-vectors"
-    return Path(os.getenv("RAG_VECTOR_DIR", default))
+    return Path(os.getenv("RAG_VECTOR_DIR", "").strip() or default)
 
 
 def _encoder() -> TextEncoder:
@@ -88,14 +115,16 @@ def _encoder() -> TextEncoder:
     return encoder
 
 
-def _key(corpus_version: str) -> str:
-    return hashlib.sha256(json.dumps([VERSION, corpus_version]).encode()).hexdigest()[
-        :24
-    ]
+def _key(corpus_version: str, version: str) -> str:
+    text = json.dumps([version, corpus_version])
+    return hashlib.sha256(text.encode()).hexdigest()[:24]
 
 
 def _location(
-    db: sqlite3.Connection, corpus_version: str, directory: Path
+    db: sqlite3.Connection,
+    corpus_version: str,
+    directory: Path,
+    space: VectorSpace | None = None,
 ) -> tuple[Path, int]:
     """Bind the file name to the corpus, the splitter output and the model."""
     digest = hashlib.sha256()
@@ -104,17 +133,18 @@ def _location(
         if passage != size:
             raise ValueError("Passage ids must count up from 1")
         digest.update(hashlib.sha256(text.encode()).digest())
-    return directory / f"{_key(corpus_version)}-{digest.hexdigest()[:24]}.f32", size
+    key = _key(corpus_version, (space or _local_space()).version)
+    return directory / f"{key}-{digest.hexdigest()[:24]}.f32", size
 
 
-def _read(path: Path, size: int) -> np.ndarray:
+def _read(path: Path, size: int, space: VectorSpace) -> np.ndarray:
     """Map a complete file and reject damaged rows before they can rank."""
-    if size == 0 or path.stat().st_size != size * _ROW_BYTES:
+    if size == 0 or path.stat().st_size != size * space.columns * 4:
         raise ValueError("Incomplete passage vectors")
-    matrix = np.memmap(path, np.float32, "r", shape=(size, _COLUMNS))
+    matrix = np.memmap(path, np.float32, "r", shape=(size, space.columns))
     for start in range(0, size, 8192):
         block = matrix[start : start + 8192]
-        norms = np.linalg.norm(block[:, :DIMENSIONS], axis=1)
+        norms = np.linalg.norm(block[:, : space.dimensions], axis=1)
         # The comparison is also false for NaN and infinity.
         if (
             not (np.abs(norms - 1) < 1e-3).all()
@@ -130,6 +160,7 @@ def build_vectors(
     *,
     directory: Path | None = None,
     encoder: TextEncoder | None = None,
+    space: VectorSpace | None = None,
     workers: int = 4,
 ) -> Path:
     """Encode all passages, resume after an interruption and publish atomically."""
@@ -137,10 +168,12 @@ def build_vectors(
 
     directory = directory or vector_directory()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    target, size = _location(db, corpus_version, directory)
+    space = space or _local_space()
+    row_bytes = space.columns * 4
+    target, size = _location(db, corpus_version, directory, space)
     if target.is_file():
         try:
-            _read(target, size)
+            _read(target, size, space)
             return target
         except ValueError:
             logger.warning("Rebuilding invalid passage vectors")
@@ -148,9 +181,14 @@ def build_vectors(
         raise ValueError("The corpus has no passages")
     encoder = encoder or _encoder()
     # Quantized E5 scores shift slightly with the batch. Single texts keep every
-    # vector independent of its neighbors, and threads recover the speed.
-    encode = encoder.encode
-    references = np.concatenate([encode([text], query=True) for text in REFERENCES])
+    # local vector independent of its neighbors, and threads recover the speed.
+    encode, step = encoder.encode, space.batch
+    references = np.concatenate(
+        [
+            encode(list(REFERENCES[i : i + step]), query=True)
+            for i in range(0, len(REFERENCES), step)
+        ]
+    )
     average = references.mean(axis=0)
     partial = target.with_suffix(".partial")
     with partial.open("ab") as stream, ThreadPoolExecutor(workers) as pool:
@@ -158,13 +196,13 @@ def build_vectors(
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             raise ValueError("Another process is building these vectors") from exc
-        done = min(stream.tell() // _ROW_BYTES, size)
-        stream.truncate(done * _ROW_BYTES)
+        done = min(stream.tell() // row_bytes, size)
+        stream.truncate(done * row_bytes)
         rows = db.execute(_PASSAGES + " LIMIT -1 OFFSET ?", (done,))
         while chunk := rows.fetchmany(_CHUNK):
-            vectors = np.concatenate(
-                list(pool.map(lambda row: encode([row[1]]), chunk))
-            )
+            texts = [text for _, text in chunk]
+            groups = [texts[i : i + step] for i in range(0, len(texts), step)]
+            vectors = np.concatenate(list(pool.map(encode, groups)))
             block = np.column_stack([vectors, -(vectors @ average)])
             stream.write(block.astype(np.float32).tobytes())
             stream.flush()
@@ -172,7 +210,7 @@ def build_vectors(
             logger.info("Encoded %d of %d passages", done, size)
         os.fsync(stream.fileno())
         try:
-            _read(partial, size)
+            _read(partial, size, space)
         except ValueError:
             partial.unlink()
             raise
@@ -183,10 +221,12 @@ def build_vectors(
 class PassageVectors:
     """Search passage vectors that belong to one exact lexical index."""
 
-    version = VERSION
-
-    def __init__(self, matrix: np.ndarray, encoder: TextEncoder) -> None:
+    def __init__(
+        self, matrix: np.ndarray, encoder: TextEncoder, space: VectorSpace
+    ) -> None:
         """Use `open` to obtain validated vectors."""
+        self.version = space.version
+        self._min_lead = space.min_lead
         self._matrix = matrix
         self._encoder = encoder
 
@@ -198,16 +238,20 @@ class PassageVectors:
         *,
         directory: Path | None = None,
         encoder: TextEncoder | None = None,
+        space: VectorSpace | None = None,
     ) -> PassageVectors | None:
         """Return matching vectors, or None so that lexical search continues alone."""
         try:
-            path, size = _location(db, corpus_version, directory or vector_directory())
+            space = space or _local_space()
+            path, size = _location(
+                db, corpus_version, directory or vector_directory(), space
+            )
             if not path.is_file():
                 return None
-            return cls(_read(path, size), encoder or _encoder())
+            return cls(_read(path, size, space), encoder or _encoder(), space)
         # The optional runtime raises its own exception types.
         except Exception as exc:
-            logger.warning("Passage vectors disabled: %s", type(exc).__name__)
+            logger.warning("Passage vectors disabled: %s", _reason(exc))
             return None
 
     def search(self, question: str, *, limit: int = 50) -> Ranking | None:
@@ -217,13 +261,13 @@ class PassageVectors:
         try:
             vector = self._encoder.encode([question], query=True)[0]
         except Exception as exc:
-            logger.warning("Passage vector search failed: %s", type(exc).__name__)
+            logger.warning("Passage vector search failed: %s", _reason(exc))
             return None
         # The appended one adds each passage's stored negative average.
         lead = np.einsum(
             "ij,j->i", self._matrix, np.append(vector, 1).astype(np.float32)
         )
-        rows = np.flatnonzero(lead >= MIN_LEAD)
+        rows = np.flatnonzero(lead >= self._min_lead)
         best = rows[np.argsort(-lead[rows], kind="stable")][:limit]
         return [(int(row) + 1, float(lead[row])) for row in best]
 
@@ -244,12 +288,50 @@ def fuse(
     return sorted(scores.items(), key=lambda item: -item[1])
 
 
+def _build_remote(db: sqlite3.Connection, version: str, max_cost_usd: float) -> Path:
+    """Send editorial notes to OpenRouter after checking origin and cost."""
+    from abundance_research.adapters.openrouter_embeddings import (
+        OpenRouterEncoder,
+        cost_bound,
+    )
+
+    if db.execute(
+        "SELECT 1 FROM documents WHERE license != 'original-note' LIMIT 1"
+    ).fetchone():
+        raise EmbeddingError("Only corpora of original notes may be sent to OpenRouter")
+    bound = sum(cost_bound(text, query=True) for text in REFERENCES)
+    bound += sum(cost_bound(text) for _, text in db.execute(_PASSAGES))
+    # Written this way, NaN is rejected as well.
+    if not bound <= max_cost_usd < float("inf"):
+        raise EmbeddingError(f"The build may cost up to {bound:.6f} USD. Nothing was sent.")
+    encoder = OpenRouterEncoder(
+        os.environ.get("OPENROUTER_API_KEY", ""),
+        timeout_seconds=30.0,
+        max_cost_usd=max_cost_usd,
+    )
+    try:
+        return build_vectors(db, version, encoder=encoder, space=encoder.space, workers=1)
+    finally:
+        usage = encoder.take_usage()
+        cost = "unknown" if usage.cost_usd is None else f"{usage.cost_usd:.8f} USD"
+        logger.info(
+            "%d requests, %d tokens, cost %s", usage.model_calls, usage.input_tokens, cost
+        )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """Build vectors for one corpus from model files that are already present."""
+    """Build vectors for one corpus with local model files or, if asked, OpenRouter."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("corpus", type=Path, help="JSONL corpus of the local search")
     parser.add_argument("--workers", type=int, default=4, choices=range(1, 17))
+    parser.add_argument("--provider", choices=("local", "openrouter"), default="local")
+    parser.add_argument(
+        "--max-cost-usd", type=float, help="Required limit for the openrouter provider"
+    )
     args = parser.parse_args(argv)
+    remote = args.provider == "openrouter"
+    if remote != (args.max_cost_usd is not None):
+        parser.error("--provider openrouter and --max-cost-usd belong together")
     from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource
     from abundance_research.application.errors import ResearchFailure
 
@@ -258,7 +340,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         source = LocalCorpusEvidenceSource(args.corpus)
         version = source.observability_artifacts("")[0].version
         with source._lock:
-            path = build_vectors(source._index(), version, workers=args.workers)
+            db = source._index()
+            if remote:
+                path = _build_remote(db, version, args.max_cost_usd)
+            else:
+                path = build_vectors(db, version, workers=args.workers)
     except ImportError:
         parser.error(
             'Install the optional packages with pip install -e ".[multilingual]"'

@@ -36,6 +36,8 @@ class AbundanceSettings(BaseModel):
     provider_max_retries: int = Field(default=2, ge=0, le=6)
     retrieval_mode: Literal["web", "local", "hybrid"] = "web"
     rag_corpus: Path | None = None
+    # "openrouter" sends search questions, never corpus text, to the service.
+    rag_embeddings: Literal["local", "openrouter"] = "local"
     search_timeout_seconds: float = Field(default=45.0, ge=5.0, le=120.0)
     max_evidence_excerpt_chars: int = Field(default=12000, ge=500, le=50000)
     internal_api_token: SecretStr | None = None

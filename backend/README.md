@@ -47,6 +47,10 @@ Paid research requires an OpenRouter key. The default `web` retrieval and
 
 Set `ABUNDANCE_RETRIEVAL_MODE=local` to search only the local corpus. The
 [retrieval guide](../docs/rag.md) explains the modes and `ABUNDANCE_RAG_CORPUS`.
+Use [local passage vectors](../docs/rag-vectors.md) or explicitly opt in to
+[OpenRouter embeddings](../docs/embeddings.md). The optional
+[SQLite cache](../docs/rag-index.md) contains the passage texts and must
+stay in a private directory.
 
 Use the following settings for deployments.
 
@@ -89,7 +93,9 @@ docker compose up --build
 `GET /health` checks process liveness. `GET /ready` constructs provider
 adapters and returns `503` with a safe configuration error when credentials are
 missing. A successful response names the `retrieval_mode`. For local and hybrid
-retrieval it adds `corpus_kind` as `sample` or `configured`.
+retrieval it adds `corpus_kind` as `sample` or `configured`, and the configured
+`rag_embeddings` provider. The run manifest records the vector version
+actually used or `lexical-only`.
 
 `POST /api/v1/research-runs/stream` accepts:
 

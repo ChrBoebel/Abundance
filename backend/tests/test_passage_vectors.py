@@ -4,6 +4,7 @@ import logging
 import sqlite3
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -12,6 +13,12 @@ from abundance_research.adapters import passage_vectors as pv
 
 TEXTS = ["apple pear", "apple", "bridge steel", "nothing known"]
 WORDS = {"apple": 0, "pear": 1, "bridge": 2, "steel": 3}
+
+
+@pytest.mark.parametrize("blank", ["", "  "])
+def test_blank_directory_keeps_vectors_outside_the_checkout(monkeypatch, blank):
+    monkeypatch.setenv("RAG_VECTOR_DIR", blank)
+    assert pv.vector_directory() == Path.home() / ".cache/abundance/rag-vectors"
 
 
 class FakeEncoder:

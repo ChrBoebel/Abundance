@@ -16,8 +16,11 @@ from abundance_research.adapters import (
     TavilyEvidenceSource,
 )
 from abundance_research.adapters.local_corpus import PASSAGE_CHARS
+from abundance_research.adapters.openrouter_embeddings import OpenRouterEncoder
+from abundance_research.adapters.passage_vectors import EmbeddingError
 from abundance_research.application.contracts import EvidenceSource
 from abundance_research.application.engine import AbundanceResearchEngine
+from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.settings import AbundanceSettings
 
 
@@ -55,6 +58,24 @@ def _sample_corpus() -> Path:
     return checkout if checkout.is_file() else Path("data/rag-sample.jsonl")
 
 
+def _question_embeddings(
+    settings: AbundanceSettings, environment: Mapping[str, str]
+) -> OpenRouterEncoder | None:
+    """Create the paid question encoder only after an explicit opt-in."""
+    if settings.rag_embeddings != "openrouter":
+        return None
+    try:
+        return OpenRouterEncoder(
+            environment.get("OPENROUTER_API_KEY", ""), base_url=settings.openrouter_base_url
+        )
+    except EmbeddingError as exc:
+        raise ResearchFailure(
+            FailureCode.CONFIGURATION,
+            "Die Online-Embeddings sind nicht konfiguriert.",
+            cause=exc,
+        ) from exc
+
+
 def build_evidence_sources(
     settings: AbundanceSettings,
     environment: Mapping[str, str],
@@ -66,6 +87,7 @@ def build_evidence_sources(
             LocalCorpusEvidenceSource(
                 settings.rag_corpus or _sample_corpus(),
                 passage_chars=min(PASSAGE_CHARS, settings.max_evidence_excerpt_chars),
+                embeddings=_question_embeddings(settings, environment),
             )
         )
     if settings.retrieval_mode in {"web", "hybrid"}:

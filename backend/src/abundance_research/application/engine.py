@@ -73,6 +73,9 @@ class AbundanceResearchEngine:
             ):
                 usage_reporters.append(reporter)
         self._usage_reporters = tuple(usage_reporters)
+        self._search_usage_reporters: tuple[Any, ...] = tuple(
+            source for source in evidence_sources if callable(getattr(source, "drain_usage", None))
+        )
         artifact_reporters: list[Any] = []
         for reporter in (planner, assessor, synthesizer, verifier):
             if reporter is None:
@@ -143,16 +146,25 @@ class AbundanceResearchEngine:
         )
         self.workflow.begin_run(command.run_id, policy.limits.max_concurrency)
 
-        def drain_usage() -> ModelUsage:
+        unit_ids: list[str] = []
+
+        def collect_usage(reporters: Sequence[Any], keys: Sequence[str]) -> ModelUsage:
             usage = ModelUsage()
-            for reporter in self._usage_reporters:
-                try:
-                    usage = usage.add(reporter.drain_usage(command.inquiry.id))
-                except Exception:
-                    logger.warning(
-                        "Could not collect model usage", extra={"run_id": command.run_id}
-                    )
+            for reporter in reporters:
+                for key in keys:
+                    try:
+                        usage = usage.add(reporter.drain_usage(key))
+                    except Exception:
+                        logger.warning(
+                            "Could not collect model usage", extra={"run_id": command.run_id}
+                        )
             return usage
+
+        def drain_usage() -> tuple[ModelUsage, ModelUsage]:
+            # Models account per inquiry, paid search steps per research unit.
+            models = collect_usage(self._usage_reporters, [command.inquiry.id])
+            embeddings = collect_usage(self._search_usage_reporters, unit_ids)
+            return models.add(embeddings), embeddings
 
         def evidence_artifacts() -> list[ArtifactRevision]:
             # Sources load on first use and may fall back. Ask them at the end
@@ -172,9 +184,11 @@ class AbundanceResearchEngine:
             *,
             failure_code: str | None = None,
         ) -> RunMetrics:
+            usage, embedding_usage = drain_usage()
             return telemetry.finish(
                 outcome,
-                usage=drain_usage(),
+                usage=usage,
+                embedding_usage=embedding_usage,
                 failure_code=failure_code,
                 artifacts=evidence_artifacts(),
             )
@@ -204,6 +218,8 @@ class AbundanceResearchEngine:
                     elif event.type == "run.completed":
                         completed = event
                     else:
+                        if event.type == "evidence.search.started":
+                            unit_ids.append(event.data["unit_id"])
                         telemetry.record_event(event)
                         yield event
             if report is None or completed is None:
