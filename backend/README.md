@@ -12,7 +12,7 @@ provider account, environment file or PostgreSQL service.
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev,snapshot]"
-python scripts/audit_corpus.py --min-works 1008 --min-local-links 1600
+python scripts/audit_corpus.py data/catalog.jsonl.xz --min-works 26000 --min-local-links 203944
 python -m abundance_research.scholar
 python scholar_server.py
 ```
@@ -20,7 +20,7 @@ python scholar_server.py
 The catalog binds to `127.0.0.1:8000`. Try the
 [statistics](http://127.0.0.1:8000/api/v1/scholar/stats) and
 [search](http://127.0.0.1:8000/api/v1/scholar/search?q=deep%20learning&limit=3)
-endpoints. The default 1,008-work sample includes 26 primary fields.
+endpoints. On a fresh checkout the catalog includes 26,000 works in 26 primary fields. Set `SCHOLAR_DATASET=sample` to use the smaller 1,008-work selection.
 See the [dataset card](../docs/dataset.md) to expand it or
 [search guide](../docs/search.md) to enable multilingual E5 and run evaluations.
 

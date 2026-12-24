@@ -137,7 +137,7 @@ jobs:
         run: |
           base=http://127.0.0.1:4290
           curl --retry 5 --retry-connrefused --retry-delay 2 -fsS "$base/api/health" |
-            jq -e '.service == "catalog" and .works == 1008'
+            jq -e '.service == "catalog" and .works == 26000'
           curl -fsS "$base/api/scholar?q=10.1038%2Fnature14539" |
             jq -e '.method == "hybrid" and .total == 1 and .items[0].doi == "10.1038/nature14539"'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/research-runs")" = 401

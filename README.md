@@ -22,7 +22,7 @@ Open [localhost:4290](http://localhost:4290/). The standalone frontend includes 
 1,008-work sample, the recorded search comparison and three editorial reports.
 No login, API keys or paid model calls are required.
 
-For **indexed search** over the same sample with BM25 and hybrid ranking,
+For **indexed search** over [26,000 works and 203,944 citation links](docs/dataset.md#compact-offline-catalog) with BM25 and hybrid ranking,
 run `docker compose -f compose.demo.yml up --build` from the repository root
 instead. The [Python catalog](backend/README.md#local-catalog) also runs without
 Docker alongside the frontend. The screenshot shows the optional local

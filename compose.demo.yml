@@ -4,7 +4,7 @@ services:
     build: ./backend
     command: ["python", "-m", "uvicorn", "scholar_server:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
     environment:
-      SCHOLAR_DATASET: sample
+      SCHOLAR_DATASET: catalog
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
     healthcheck:

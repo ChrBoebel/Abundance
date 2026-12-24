@@ -30,7 +30,7 @@ Die Auswahl umfasst drei Stellenanzeigen und vier Projektangebote, recherchiert 
 
 | Frage | Heutiger Stand |
 | --- | --- |
-| Wie aufwendig ist eine erste Prüfung? | Die öffentliche Vorschau läuft ohne Konto und bezahlten Dienst. Der lokale Suchserver enthält 1.008 echte Datensätze. Der große Index lässt sich separat aufbauen. |
+| Wie aufwendig ist eine erste Prüfung? | Die öffentliche Vorschau läuft ohne Konto und bezahlten Dienst. Das Frontend enthält 1.008 Publikationen, der lokale Suchserver 26.000 mit 203.944 Zitationsverbindungen. Der große Index lässt sich separat aufbauen. |
 | Wo bleiben vertrauliche Inhalte? | Bibliothek, eigene Notizen und PDF-Inhalte bleiben im Browser. Suchanfragen erreichen den eigenen Server. Die externe Suche nutzt Crossref. Eine abgeschickte private Recherche nutzt OpenRouter und Tavily. |
 | Was passiert bei einem Ausfall? | Die Oberfläche kennzeichnet die kleine Auswahl. Ein unvollständiger Prüflauf erscheint mit seiner Abdeckung. Bei fehlenden belastbaren Quellen lässt die Zusammenfassung die Frage offen. |
 | Was fehlt für den Einsatz in mehreren Teams? | Der private Bereich verwendet ein gemeinsames Passwort und einen gemeinsamen Verlauf. Vor einem Mehrmandantenbetrieb braucht es getrennte Benutzer, Zugriffsrechte, Löschregeln und Betriebskontrollen. |

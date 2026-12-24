@@ -164,7 +164,7 @@ def serve(cwd: Path, env: dict[str, str], *args: str | Path):
 
 
 def ready(url: str) -> dict:
-    """Allow time for a cold sample index."""
+    """Allow time for a cold catalog index."""
     for attempt in range(60):
         try:
             with urlopen(url, timeout=5) as response:
@@ -206,7 +206,8 @@ def smoke(root: Path, env: dict[str, str]) -> None:
     )
     shutil.copy(root / "backend/scholar_server.py", api)
     (api / "data").mkdir()
-    shutil.copy(root / "backend/data/sample.jsonl", api / "data")
+    for path in ("sample.jsonl", "catalog.jsonl.xz"):
+        shutil.copy(root / "backend/data" / path, api / "data")
     web = root / "frontend/.next/standalone"
     common = {
         **env,
@@ -226,13 +227,14 @@ def smoke(root: Path, env: dict[str, str]) -> None:
         "--no-access-log",
         "--port",
     ) as upstream:
-        if ready(upstream + "/api/v1/scholar/stats").get("size") != 1008:
-            raise SystemExit("Expected the packaged sample.")
+        stats = ready(upstream + "/api/v1/scholar/stats")
+        if (stats.get("size"), stats.get("links")) != (26000, 203944):
+            raise SystemExit("Expected the packaged offline catalog.")
         with serve(
             web, {**common, "RESEARCH_BACKEND_URL": upstream}, "node", "server.js"
         ) as base:
             status = ready(base + "/api/health")
-            if status.get("service") != "catalog" or status.get("works") != 1008:
+            if status.get("service") != "catalog" or status.get("works") != 26000:
                 raise SystemExit("The standalone app did not reach the catalog.")
             result = ready(base + "/api/scholar?q=10.1038%2Fnature14539")
             if (

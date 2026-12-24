@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import lzma
 import re
 import sys
 from collections import Counter, defaultdict
@@ -72,7 +73,9 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _scan(stream: BinaryIO, base: tuple[int, str] | None) -> tuple[set[str], str]:
+def _scan(
+    stream: BinaryIO | lzma.LZMAFile, base: tuple[int, str] | None
+) -> tuple[set[str], str]:
     ids: set[str] = set()
     dois: set[str] = set()
     digest = hashlib.sha256()
@@ -97,7 +100,7 @@ def _scan(stream: BinaryIO, base: tuple[int, str] | None) -> tuple[set[str], str
     return ids, digest.hexdigest()
 
 
-def _profile(stream: BinaryIO, ids: set[str]) -> dict[str, Any]:
+def _profile(stream: BinaryIO | lzma.LZMAFile, ids: set[str]) -> dict[str, Any]:
     totals: Counter[str] = Counter()
     years: Counter[str] = Counter()
     by_field: dict[str, Counter[str]] = defaultdict(Counter)
@@ -184,33 +187,67 @@ def _snapshot_base(manifest: dict[str, Any]) -> tuple[int, str]:
         raise ValueError("invalid snapshot provenance") from exc
 
 
+def open_export(path: Path) -> BinaryIO | lzma.LZMAFile:
+    """Read either export format without extracting a second copy to disk."""
+    if path.suffix == ".xz":
+        return lzma.open(path, "rb")
+    return path.open("rb")
+
+
+def inspect_export(path: Path, base: tuple[int, str] | None = None) -> dict[str, Any]:
+    """Hash the uncompressed JSONL and resolve forward links in a second pass."""
+    with open_export(path) as stream:
+        ids, digest = _scan(stream, base)
+        stream.seek(0)
+        report = _profile(stream, ids)
+    return {"file": path.name, "sha256": digest, **report}
+
+
 def audit(path: Path) -> dict[str, Any]:
     """Validate both artifacts, resolving forward links without storing every edge."""
+    stem = path.with_suffix("") if path.suffix == ".xz" else path
     manifest = json.loads(
-        path.with_suffix(".manifest.json").read_text("utf-8"),
+        stem.with_suffix(".manifest.json").read_text("utf-8"),
         object_pairs_hook=_unique_keys,
     )
     if not isinstance(manifest, dict):
         raise ValueError("invalid manifest")
     base = _snapshot_base(manifest) if path.name == "extended.jsonl" else None
-    with path.open("rb") as stream:
-        ids, digest = _scan(stream, base)
-        stream.seek(0)
-        report = _profile(stream, ids)
+    report = inspect_export(path, base)
 
     expected = {
         "schema_version": 1,
         "source": "https://api.openalex.org/works",
         "license": "CC0-1.0",
         "file": path.name,
-        "sha256": digest,
+        "sha256": report["sha256"],
         "years": report["years"],
         "fields": {k: v["works"] for k, v in report["by_field"].items()},
     }
     if path.name in ("sample.jsonl", "works.jsonl", "extended.jsonl"):
         expected["sample"] = path.name == "sample.jsonl"
-    if path.name == "extended.jsonl":
+    if path.name in ("extended.jsonl", "catalog.jsonl.xz"):
         expected["source"] = "https://openalex.org/"
+    if path.name == "catalog.jsonl.xz":
+        expected["reference_scope"] = "local"
+        if report["totals"]["local_links"] != report["totals"]["references"]:
+            raise ValueError("compact catalog contains external references")
+        quotas = manifest.get("per_field")
+        if not isinstance(quotas, dict) or set(quotas) != set(WINDOWS):
+            raise ValueError("invalid field quotas")
+        for window, counts in report["by_window"].items():
+            quota = quotas[window]
+            if (
+                type(quota) is not int
+                or len(counts["fields"]) != 26
+                or set(counts["fields"].values()) != {quota}
+            ):
+                raise ValueError(f"field quota mismatch in {window}")
+        if any(
+            set(window["fields"]) != set(report["by_field"])
+            for window in report["by_window"].values()
+        ):
+            raise ValueError("inconsistent compact catalog fields")
     for key, value in expected.items():
         if manifest.get(key) != value:
             raise ValueError(f"manifest mismatch: {key}")
@@ -236,7 +273,11 @@ def audit(path: Path) -> dict[str, Any]:
     )
     if totals.get("received") != accounted:
         raise ValueError("manifest mismatch: totals.received")
-    return {"file": path.name, "sha256": digest, **report}
+    if path.name == "catalog.jsonl.xz" and any(
+        totals.get(key) != value for key, value in report["totals"].items()
+    ):
+        raise ValueError("compact catalog totals mismatch")
+    return report
 
 
 def main() -> None:
@@ -273,7 +314,7 @@ def main() -> None:
             actual = report["totals"][key]
             if actual < minimum:
                 raise ValueError(f"{key}: {actual} below minimum {minimum}")
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, EOFError, lzma.LZMAError) as exc:
         parser.exit(1, f"{args.path}: {exc}\n")
     json.dump(report, sys.stdout, sort_keys=True, indent=2)
     sys.stdout.write("\n")

@@ -1,13 +1,14 @@
 # Scholarly search dataset
 
-Abundance searches bibliographic records from [OpenAlex](https://openalex.org/). A fresh checkout contains [1,008 works](../backend/data/sample.jsonl) across 26 fields. The [API importer](../backend/scripts/ingest_openalex.py) built a local collection of 191,995 frequently cited works. The optional [snapshot supplement](#frozen-snapshot-supplement) broadened that collection to 603,095 works, including 124,300 with no citations recorded. All three search exports contain metadata and citation links only.
+Abundance searches bibliographic records from [OpenAlex](https://openalex.org/). A fresh checkout includes a [compact catalog](#compact-offline-catalog) of **26,000 works** across 26 fields, including the [1,008 works](../backend/data/sample.jsonl) used for the standalone frontend. The [API importer](../backend/scripts/ingest_openalex.py) built a local collection of 191,995 frequently cited works. The optional [snapshot supplement](#frozen-snapshot-supplement) broadened that collection to 603,095 works, including 124,300 with no citations recorded. All four search exports contain metadata and citation links only.
 
 ## Reproduce the audit
 
-The [audit script](../backend/scripts/audit_corpus.py) reads a JSONL file and its sibling manifest offline with Python 3.10+ and the standard library. Run from `backend/`. The first command always checks the bundled sample. The others require the corresponding local builds.
+The [audit script](../backend/scripts/audit_corpus.py) reads a JSONL file and its sibling manifest offline with Python 3.10+ and the standard library. Run from `backend/`. The first two commands check bundled data. The last two require local builds.
 
 ```bash
 python scripts/audit_corpus.py --min-works 1008 --min-local-links 1600
+python scripts/audit_corpus.py data/catalog.jsonl.xz --min-works 26000 --min-local-links 203944
 python scripts/audit_corpus.py data/works.jsonl --min-works 191995 --min-local-links 2235824
 python scripts/audit_corpus.py data/extended.jsonl --min-works 603095 --min-local-links 3488259
 ```
@@ -15,6 +16,63 @@ python scripts/audit_corpus.py data/extended.jsonl --min-works 603095 --min-loca
 Each command writes deterministic JSON to stdout. Exit status 1 signals an unreadable file, invalid record, manifest mismatch or failed coverage check. The optional minima above match the snapshots below. Omit them to measure a new or smaller import before deciding on a baseline. The [regression tests](../backend/tests/test_audit_corpus.py) exercise the sample and deliberately damaged exports during the normal backend test run.
 
 The audit checks the record schema, unique IDs and nonempty DOIs, canonical links, and reference IDs including duplicate and self-links. It compares SHA-256, field and year counts, and exported totals with the manifest, checks that input counts balance, and requires the same 26 fields in every publication window. For the extended file it also checks the hash of the original API records at the start of the file and reconciles each snapshot part. A second pass resolves references in either file order without retaining the entire graph. The report groups coverage by field, publication window and DOI presence. It cannot verify upstream metadata or the availability of linked articles.
+
+## Compact offline catalog
+
+The [Python API](../backend/README.md#local-catalog) and
+[Docker demo](../compose.demo.yml) use the [3.1 MiB catalog](../backend/data/catalog.jsonl.xz)
+on a fresh checkout. They index the compressed JSONL directly. No model or
+OpenAlex download is required. The sample, catalog and extended export overlap.
+Adding their sizes would count some works multiple times.
+
+| Measured property | Result |
+| --- | ---: |
+| Works in each of 26 primary fields | 1,000 |
+| Published through 2019 / in 2020–2023 / in 2024–2026 | 7,800 / 7,800 / 10,400 |
+| Published in 2026 | 964 |
+| With a DOI / without a DOI | 23,594 / 2,406 |
+| Marked open access | 18,071 |
+| No recorded incoming citations globally | 1,572 |
+| Directed local citations / of which across fields | 203,944 / 86,789 |
+| No local links in either direction | 2,624 |
+| Original sample works with no local links | 27 of 1,008 |
+
+The [selection script](../backend/scripts/build_catalog.py) starts from the
+extended export described below. Each field gets 300, 300 and 400 slots in
+the three publication windows. All 1,008 sample works remain present.
+Within each field and window, it includes the first 25 works with a DOI
+and the first 25 without one in SHA-256 order of the OpenAlex ID. This gives
+less prominent work a route into the catalog independent of its citation count.
+
+To keep the graph browsable, the remaining slots prioritize one citing work
+per seed where available, preferring works that cite more seeds. Next come
+works cited by the sample, then those citing the sample. Ties use the number
+of linked seeds, followed by the same hash order. The sample and its
+neighbors favor well-cited papers. Equal field quotas improve browsing but
+cannot represent the distribution of research output.
+
+The compact export keeps **only links within the 26,000 works**. The source
+rows contained 2,293,500 outgoing references before projection. A zero in the
+exported reference list means no local target. Global citation counts retain
+their source values. All other bibliographic fields are unchanged. The
+[manifest](../backend/data/catalog.manifest.json) records input hashes and
+the SHA-256 of the uncompressed JSONL. The retrieval evaluators identify
+their input file by its on-disk digest, which includes XZ compression.
+
+To rebuild from matching sample and extended exports, run from `backend/`.
+Use `--output` to compare a candidate without replacing the bundled files.
+
+```bash
+python scripts/build_catalog.py --output /tmp/abundance-catalog
+python scripts/audit_corpus.py /tmp/abundance-catalog/catalog.jsonl.xz
+cmp data/catalog.manifest.json /tmp/abundance-catalog/catalog.manifest.json
+```
+
+Two builds from the recorded inputs produced identical archives and manifests.
+The [release tests](../backend/tests/test_compact_catalog.py) check all seed
+records and their locally resolvable references, the quotas, isolation and
+coverage. Updating the sample requires rebuilding this selection from the
+same extended data and reviewing the release counts.
 
 ## Coverage measured on 23 December 2026
 
@@ -87,7 +145,7 @@ python scripts/ingest_openalex.py
 python -m abundance_research.scholar
 ```
 
-The second command prepares the local search index before the first query. By default, search uses `extended.jsonl` when it is at least as new as `works.jsonl` or the latter is absent. Otherwise it uses `works.jsonl`, falling back to `sample.jsonl` in a fresh checkout. Set `SCHOLAR_DATASET` to `sample`, `works` or `extended` to select explicitly. Keep the page cache, export and manifest together to reproduce a particular import. The local builds and default cache are excluded from Git.
+The second command prepares the local search index before the first query. By default, search uses `extended.jsonl` when it is at least as new as `works.jsonl` or the latter is absent. Otherwise it uses `works.jsonl`, falling back to `catalog.jsonl.xz` and finally `sample.jsonl`. Set `SCHOLAR_DATASET` to `sample`, `catalog`, `works` or `extended` to select explicitly. Keep the page cache, export and manifest together to reproduce a particular import. The local builds and default cache are excluded from Git.
 
 - **Resume** by running the same command. Completed pages in `data/.openalex/` include their source URL, retrieval time and normalized records. The default import requests 960 pages without credentials, at most four requests per second. It backs off on transient failures and stops on a long `Retry-After`. Observe the [OpenAlex request limits](https://help.openalex.org/api/authentication/) before retrying.
 - **Rebuild offline** with `python scripts/ingest_openalex.py --offline`. Missing pages stop the build. With the same cache, code and options, the JSONL order and bytes are deterministic.

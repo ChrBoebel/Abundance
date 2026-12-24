@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import lzma
 import os
 import sqlite3
 import tempfile
@@ -28,6 +29,9 @@ CREATE INDEX reverse_edges ON edges(dst);
 def corpus(data: Path) -> Path:
     """Keep the original API selection reproducible alongside a larger snapshot."""
     selection = os.getenv("SCHOLAR_DATASET", "auto")
+    compact = data / "catalog.jsonl.xz"
+    if selection == "catalog":
+        return compact
     if selection not in {"auto", "sample", "works", "extended"}:
         raise ValueError("Invalid SCHOLAR_DATASET")
     if selection != "auto":
@@ -38,7 +42,9 @@ def corpus(data: Path) -> Path:
         not path.is_file() or extended.stat().st_mtime_ns >= path.stat().st_mtime_ns
     ):
         return extended
-    return path if path.is_file() else data / "sample.jsonl"
+    if path.is_file():
+        return path
+    return compact if compact.is_file() else data / "sample.jsonl"
 
 
 def generation(path: Path) -> str:
@@ -102,7 +108,12 @@ def filter_data(directory: Path) -> tuple[list[str], np.ndarray, int, int]:
 def _populate(db: sqlite3.Connection, path: Path) -> list[str]:
     db.executescript(SCHEMA)
     documents: list[str] = []
-    with path.open(encoding="utf-8") as source:
+    stream = (
+        lzma.open(path, "rt", encoding="utf-8")
+        if path.suffix == ".xz"
+        else path.open(encoding="utf-8")
+    )
+    with stream as source:
         ids = {json.loads(line)["id"]: i for i, line in enumerate(source)}
         source.seek(0)
         for i, line in enumerate(source):

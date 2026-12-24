@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import lzma
 import os
 import re
 import sqlite3
@@ -298,7 +299,7 @@ def scholar_router(data: Path) -> APIRouter:
                     index = Scholar(build(path, key))
                     version = key
                 return index
-            except (OSError, sqlite3.Error, ValueError) as exc:
+            except (OSError, sqlite3.Error, ValueError, EOFError, lzma.LZMAError) as exc:
                 raise HTTPException(503, "Search index unavailable") from exc
 
     @router.get("/search")

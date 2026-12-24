@@ -24,7 +24,7 @@ python -m abundance_research.scholar
 python scholar_server.py
 ```
 
-The standalone catalog process loads no provider credentials. With `SCHOLAR_DATASET=auto`, the indexer and HTTP routes select `extended.jsonl` if it is at least as new as `works.jsonl` or the latter is absent. Otherwise they use `works.jsonl`, falling back to the bundled `sample.jsonl`. Select a specific file by setting `SCHOLAR_DATASET` to `sample`, `works` or `extended`. See [dataset preparation](dataset.md) to build the larger collection. The Docker image includes the sample. Mount a larger collection at `/app/data/works.jsonl` to use it in the container.
+The standalone catalog process loads no provider credentials. With `SCHOLAR_DATASET=auto`, the indexer and HTTP routes select `extended.jsonl` if it is at least as new as `works.jsonl` or the latter is absent. Otherwise they use `works.jsonl`, falling back to the bundled [26,000-work catalog](dataset.md#compact-offline-catalog) and finally `sample.jsonl`. Select a specific file by setting `SCHOLAR_DATASET` to `sample`, `catalog`, `works` or `extended`. See [dataset preparation](dataset.md) to build the larger collection. The Docker image includes both bundled files. To use a larger collection in the demo container, mount it at `/app/data/works.jsonl` and set `SCHOLAR_DATASET=works` on the catalog service.
 
 The first request builds a missing index. For larger imports, prebuild before starting the API so clients avoid the initial wait. Run the prebuild under the same user, file paths and cache settings as the backend. Set `SCHOLAR_CACHE_DIR` to a writable private directory to override `~/.cache/abundance/scholar`. The container uses `/app/scholar-cache`. A directory holds one SQLite database, two numeric NumPy arrays, a JSON vocabulary and compact filter data. An optional E5 title matrix lives beside them. A schema version and the source path, inode, size and modification time identify each generation. Replacing the source triggers a new build. Each build publishes its directory atomically. Old generations remain on disk so in-flight requests can complete. With the service stopped, you can discard stale generations or clear the cache and rebuild.
 
@@ -111,7 +111,7 @@ python -m evals.multilingual_retrieval --corpus data/extended.jsonl --details
 python scholar_server.py
 ```
 
-Omit `--corpus data/extended.jsonl` for the bundled sample. The installer and
+For the compact catalog, set `SCHOLAR_DATASET=catalog` when building embeddings and pass `--corpus data/catalog.jsonl.xz` to the evaluator. Omit the corpus argument to evaluate the 1,008-work sample. The installer and
 runtime check all five SHA-256 digests. Only `--download` contacts the model
 repository. Set `SCHOLAR_TRANSLATION_DIR` to change the weight location.
 The HTTP server needs both a prepared E5 index and the explicit environment
@@ -141,6 +141,8 @@ in both collections.
 | --- | --- | ---: | ---: | ---: |
 | 1,008 | German | 24/26 | 0.9103 | 0.8773 |
 | 1,008 | Machine-translated English | 25/26 | 0.9423 | 0.9095 |
+| 26,000 | German | 17/26 | 0.5128 | 0.4000 |
+| 26,000 | Machine-translated English | 20/26 | 0.6346 | 0.5293 |
 | 603,095 | German | 9/26 | 0.2628 | 0.2037 |
 | 603,095 | Machine-translated English | 13/26 | 0.3718 | 0.2461 |
 
@@ -238,6 +240,8 @@ The [English regression check](../backend/src/abundance_research/scholar_eval.py
 | --- | --- | ---: | ---: |
 | 1,008 works | Lexical | 0.885 | 0.823 |
 | 1,008 works | Hybrid | 0.925 | 0.913 |
+| 26,000 works, same targets | Lexical | 0.400 | 0.356 |
+| 26,000 works, same targets | Hybrid | 0.367 | 0.303 |
 | 191,995 works, same targets | Lexical | 0.317 | 0.170 |
 | 191,995 works, same targets | Hybrid | 0.367 | 0.250 |
 
@@ -252,11 +256,14 @@ The separate [German question set](../backend/evals/scholar_de.json) has 26 ques
 | 1,008 works | BM25 | 5 / 26 | 0.1731 | 0.1687 |
 | 1,008 works | Hybrid | 6 / 26 | 0.2115 | 0.1938 |
 | 1,008 works | E5 | 24 / 26 | 0.9103 | 0.8773 |
+| 26,000 works | BM25 | 0 / 26 | 0.0000 | 0.0000 |
+| 26,000 works | Hybrid | 2 / 26 | 0.0577 | 0.0344 |
+| 26,000 works | E5 | 17 / 26 | 0.5128 | 0.4000 |
 | 603,095 works | BM25 | 0 / 26 | 0.0000 | 0.0000 |
 | 603,095 works | Hybrid | 0 / 26 | 0.0000 | 0.0000 |
 | 603,095 works | E5 | 9 / 26 | 0.2628 | 0.2037 |
 
-All 41 targets are present in both collections. A question counts as a hit if any of its designated targets occurs in the first five. Recall averages the fraction retrieved per question. Matching isolated German words with English-oriented tokenization and stemming can promote unrelated German titles. On larger collections, more plausible alternatives also compete for a slot. The next comparison directly inspects those alternatives.
+All 41 targets are present in all three collections. A question counts as a hit if any of its designated targets occurs in the first five. Recall averages the fraction retrieved per question. Matching isolated German words with English-oriented tokenization and stemming can promote unrelated German titles. On larger collections, more plausible alternatives also compete for a slot. The next comparison directly inspects those alternatives.
 
 ### Pooled title relevance
 

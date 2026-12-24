@@ -68,7 +68,7 @@ def coverage(path: Path, fields: list[str]) -> list[Coverage]:
     by_id: dict[str, Coverage] = {}
     incoming: set[str] = set()
     no_local_targets: dict[str, bool] = {}
-    with path.open("rb") as stream:
+    with audit_corpus.open_export(path) as stream:
         for line in stream:
             work = json.loads(line)
             doi = "present" if work["doi"] else "absent"
