@@ -1,6 +1,6 @@
 /** Small standards-oriented SSE decoder for fetch response streams. */
 
-import { RESEARCH_STAGES, type ResearchEvent } from './types'
+import { RESEARCH_STAGES, type ResearchEvent, type ResearchEventData } from './types'
 
 // Every event name is listed, so TypeScript reports a missing one.
 const EVENT_TYPES: Record<ResearchEvent['type'], true> = {
@@ -25,19 +25,22 @@ const EVENT_TYPES: Record<ResearchEvent['type'], true> = {
   'report.completed': true,
 }
 
+/** Keep a gap count only if the review succeeded. Zero must not stand for an unknown result. */
+function gapReview({ gap_count, gap_review_failed: failed, ...data }: ResearchEventData): ResearchEventData {
+  if (failed === true) return { ...data, gap_review_failed: true }
+  const counted = typeof gap_count === 'number' && Number.isSafeInteger(gap_count) && gap_count >= 0
+  // Older servers send the count without an outcome.
+  if (!counted || (failed !== undefined && failed !== false)) return data
+  return { ...data, gap_count, ...(failed === false ? { gap_review_failed: false } : {}) }
+}
+
 /** Return null for events of a newer server. An unknown stage keeps the current one visible. */
 export function parseResearchEvent(data: string): ResearchEvent | null {
   const event: unknown = JSON.parse(data)
   if (typeof event !== 'object' || event === null || !('type' in event)) return null
   const { type, stage, ...rest } = event as ResearchEvent
   if (!Object.hasOwn(EVENT_TYPES, type)) return null
-  const failed: unknown = rest.data?.gap_review_failed
-  if (rest.data && failed !== undefined && typeof failed !== 'boolean') {
-    // Without a readable outcome, a count of zero must not pass for "no gaps".
-    rest.data = { ...rest.data }
-    delete rest.data.gap_review_failed
-    delete rest.data.gap_count
-  }
+  if (type === 'review.completed' && rest.data) rest.data = gapReview(rest.data)
   return { ...rest, type, ...(stage && RESEARCH_STAGES.includes(stage) ? { stage } : {}) }
 }
 

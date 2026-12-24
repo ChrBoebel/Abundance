@@ -632,13 +632,23 @@ describe('recorded run', () => {
     const extended = {
       ...recording,
       tracks: [{ ...recording.tracks[0], read_count: 1, cited_count: 1 }],
-      rounds: [{ ...recording.rounds[0], gapReviewFailed: true }],
+      rounds: [
+        { ...recording.rounds[0], gapReviewFailed: false },
+        { round: 1, leads: 0, opened: 0, followUps: 0, gapReviewFailed: true },
+        { round: 2, leads: 0, opened: 0, followUps: 0 },
+      ],
       sources: recording.sources.map(source => ({
         ...source, cited: true, secondary: !source.used, read: source.used,
       })),
       claims: [{ ...claim, counterVerdicts: { S2: 'not_checked' } }],
     }
     expect(recordedRunFromUnknown(extended)).toEqual(extended)
+    // A zero next to a failed review is not a count.
+    const [failed] = recordedRunFromUnknown({
+      ...recording,
+      rounds: [{ ...recording.rounds[0], gapReviewFailed: true }],
+    })!.rounds
+    expect(failed).toEqual({ round: 1, leads: 0, opened: 0, followUps: 0, gapReviewFailed: true })
     const statement = { ...recording, claims: [{ ...claim, statement: 'Sentence.' }] }
     expect(recordedRunFromUnknown(statement)?.claims[0].statement).toBe('Sentence.')
   })
@@ -695,6 +705,9 @@ describe('recorded run', () => {
       { rounds: [{ ...recording.rounds[0], gapReviewFailed: 'PRIVATE' }] },
       { rounds: [{ ...recording.rounds[0], gapReviewFailed: null }] },
       { rounds: [{ ...recording.rounds[0], gaps: 1, gapReviewFailed: true }] },
+      { rounds: [{ ...recording.rounds[0], gaps: undefined, gapReviewFailed: false }] },
+      { rounds: [{ ...recording.rounds[0], gaps: null }] },
+      { rounds: [{ ...recording.rounds[0], followUps: undefined }] },
       { sources: [source, source] },
       { sources: [{ ...source, url: 'https://user:key@example.org/' }, recording.sources[1]] },
       { claims: [{ ...claim, counter: ['S9'] }] },

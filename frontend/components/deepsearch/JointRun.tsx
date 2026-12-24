@@ -202,7 +202,7 @@ export default function JointRun({ run }: { run: RecordedRunTrace }) {
               geöffnet
               {r.gapReviewFailed
                 ? ', Lückenprüfung fehlgeschlagen'
-                : r.gaps > 0
+                : r.gaps !== undefined && r.gaps > 0
                   ? `, ${plural(r.gaps, 'Lücke', 'Lücken')} gefunden`
                   : // Without this value nobody knows whether the check ran at all.
                     r.gapReviewFailed === false && ', keine Lücke gefunden'}

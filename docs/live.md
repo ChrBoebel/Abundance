@@ -98,6 +98,14 @@ a person must still compare the quotes with the originals. The
 [source review](joint-eval.md) show how accepted individual claims can
 leave part of the question unanswered.
 
+Read the round counts alongside their status. A successful gap review can
+report zero gaps. A failed review sets `gapReviewFailed` and omits the count.
+A skipped review omits both fields. Older records can lack a status. The
+exporter checks the operation log before retaining an older zero. It also
+distinguishes selected sources from completed readings. The private file can
+include per-question counts under `trace.synthesis`. These counts stay out
+of the [public replay](../frontend/lib/recorded-run.json).
+
 On 24 December 2026, we ran the same Trip.com question three times with
 DeepSeek V4.1 Flash 1214, the separate DeepSeek V4 Flash 0731 verifier,
 OpenRouter E5-large and Tavily. All three [recorded runs](quality/hybrid-work-v13.json)

@@ -208,6 +208,23 @@ def test_failed_reads_are_selected_but_not_assessed():
     assert summary["criteria"]["no_failed_check_in_any_run"] is True
 
 
+def test_new_track_and_round_fields_reach_the_summary():
+    runs = series()
+    runs[0]["report"]["tracks"][0]["read_count"] = 0
+    runs[0]["trace"]["rounds"][0]["gaps"] = 0
+    operations = runs[0]["metrics"]["operations"]
+    operations.append(
+        operations[0] | {"operation": "evidence.gaps", "outcome": "failed"}
+    )
+    first, second, _ = joint_series.summarize(runs)["runs"]
+    assert first["tracks"][0]["read_count"] == 0
+    assert first["rounds"][0]["gapReviewFailed"] is True
+    assert "gaps" not in first["rounds"][0]
+    # Older runs do not know these fields, and nothing is made up for them.
+    assert "read_count" not in second["tracks"][0]
+    assert "gapReviewFailed" not in second["rounds"][0]
+
+
 def test_every_known_failure_code_keeps_its_name():
     result = joint_result()
     result["report"] |= {"evidence": [], "tracks": []}
@@ -280,6 +297,7 @@ def test_extra_fields_never_reach_the_output(monkeypatch, tmp_path, capsys):
         "evaluation.evidence_assessment.assessed_count",
         "report.tracks.0.status",
         "report.tracks.0.cited_count",
+        "report.tracks.0.read_count",
         "trace.rounds.0.opened",
     ],
 )

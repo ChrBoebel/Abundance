@@ -124,14 +124,14 @@
           "round": 1,
           "leads": 3,
           "opened": 0,
+          "followUps": 6,
           "gaps": 2,
-          "followUps": 6
+          "gapReviewFailed": false
         },
         {
           "round": 2,
           "leads": 1,
           "opened": 1,
-          "gaps": 0,
           "followUps": 0
         }
       ],
@@ -231,14 +231,14 @@
           "round": 1,
           "leads": 3,
           "opened": 3,
+          "followUps": 6,
           "gaps": 2,
-          "followUps": 6
+          "gapReviewFailed": false
         },
         {
           "round": 2,
           "leads": 1,
           "opened": 1,
-          "gaps": 0,
           "followUps": 0
         }
       ],
@@ -336,14 +336,14 @@
           "round": 1,
           "leads": 3,
           "opened": 2,
+          "followUps": 6,
           "gaps": 2,
-          "followUps": 6
+          "gapReviewFailed": false
         },
         {
           "round": 2,
           "leads": 1,
           "opened": 1,
-          "gaps": 0,
           "followUps": 0
         }
       ],

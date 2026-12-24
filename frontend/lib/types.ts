@@ -111,8 +111,9 @@ export interface ResearchEventData {
   hit_count?: number
   lead_count?: number
   opened_count?: number
+  /** Missing if the review failed or did not run. Then nothing is known about gaps. */
   gap_count?: number
-  /** If true, a gap_count of zero does not mean that nothing is missing. */
+  /** Missing if no review ran, or if an older server does not report it. */
   gap_review_failed?: boolean
   follow_up_count?: number
   evidence?: DiscoveredEvidence
@@ -357,9 +358,10 @@ export interface RecordedRunTrace {
     round: number
     leads: number
     opened: number
-    gaps: number
+    /** Missing if the gap review failed or did not run. */
+    gaps?: number
     followUps: number
-    /** Missing if no gap review ran in this round. Then `gaps` proves nothing. */
+    /** Missing if no gap review ran, and in older recordings. */
     gapReviewFailed?: boolean
   }[]
   sources: {

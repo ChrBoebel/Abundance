@@ -523,12 +523,14 @@ export function recordedRunFromUnknown(value: unknown): RecordedRunTrace | undef
       failed: row.failed, ...counts }
   })
   const rounds = allRows(value.rounds, row => {
-    const counts = countsFromUnknown(row, ['round', 'leads', 'opened', 'gaps', 'followUps'])
-    const { gapReviewFailed } = row
-    if (!counts || gapReviewFailed === undefined) return counts
-    // A failed review cannot have found a gap.
-    if (typeof gapReviewFailed !== 'boolean' || (gapReviewFailed && counts.gaps)) return undefined
-    return { ...counts, gapReviewFailed }
+    const counts = countsFromUnknown(row, ['round', 'leads', 'opened', 'followUps'])
+    const { gaps, gapReviewFailed: failed } = row
+    if (!counts || (gaps !== undefined && !isCount(gaps)) ||
+      (failed !== undefined && typeof failed !== 'boolean')) return undefined
+    // A failed review cannot have found a gap, and a successful one always has a count.
+    if (failed ? gaps : failed === false && gaps === undefined) return undefined
+    return { ...counts, ...(gaps === undefined || failed ? {} : { gaps }),
+      ...(failed === undefined ? {} : { gapReviewFailed: failed }) }
   })
   const sources = allRows(value.sources, row => {
     const source = sourceFromUnknown(row)

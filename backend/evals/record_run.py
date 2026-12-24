@@ -14,7 +14,7 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -77,7 +77,7 @@ VERIFICATION = (
 )
 TRACK = ("origin", "status", "query_count", "hit_count", "opened_count", "used_count")
 SEARCH = ("origin", "round", "relation", "hits", "leads", "failed")
-ROUND = ("round", "leads", "opened", "gaps", "followUps")
+ROUND = ("round", "leads", "opened", "followUps")
 # The only results that a report publishes for an objection.
 COUNTER_VERDICTS = {"supports", "not_checked"}
 PASSAGE = ("text_basis", "document_id", "start", "end")
@@ -187,9 +187,40 @@ def _objections(claim: Mapping[str, Any], names: Mapping[str, str]) -> dict[str,
     return {"counter": list(counter), **({"counterVerdicts": verdicts} if verdicts else {})}
 
 
-def _optional(row: Mapping[str, Any], *keys: str) -> dict[str, Any]:
+def _optional(row: Mapping[str, Any], kind: type, *keys: str) -> dict[str, Any]:
     """Copy fields of newer reports. A missing value stays unknown."""
-    return {key: row[key] for key in keys if row.get(key) is not None}
+    values = {key: row[key] for key in keys if row.get(key) is not None}
+    # `type` keeps True from passing as a count.
+    if {type(value) for value in values.values()} - {kind} or min(values.values(), default=0) < 0:
+        raise ValueError("An optional field has a wrong type.")
+    return values
+
+
+def _track(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy the counts of one search track."""
+    track = {**_pick(row, TRACK), **_optional(row, int, "read_count", "cited_count")}
+    if "read_count" in track and track["read_count"] > track["opened_count"]:
+        raise ValueError("A search track has more evaluated than opened works.")
+    return track
+
+
+def _round(row: Mapping[str, Any], operations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Tell a failed or skipped gap review from one that found nothing.
+
+    A failed review has no count. A skipped one has neither field.
+    """
+    counts = _pick(row, ROUND)
+    gaps = _optional(row, int, "gaps")
+    review = _optional(row, bool, "gapReviewFailed")
+    # Older results always hold a count. Their operations tell whether a review ran.
+    outcomes = [item["outcome"] for item in operations if item["operation"] == "evidence.gaps"]
+    if not review and counts["round"] == 1 and outcomes:
+        review = {"gapReviewFailed": "succeeded" not in outcomes}
+    failed = review.get("gapReviewFailed")
+    if (failed and gaps.get("gaps")) or (failed is False and not gaps):
+        raise ValueError("The gap count does not match the outcome of the gap review.")
+    # Without a successful review, a zero proves nothing.
+    return {**counts, **(gaps if failed is False or gaps.get("gaps") else {}), **review}
 
 
 def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, Any]:
@@ -213,7 +244,7 @@ def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, 
             "url": public_url(item["url"]),
             "origins": list(item["origins"]),
             "used": item["used"],
-            **_optional(item, "cited", "secondary"),
+            **_optional(item, bool, "cited", "secondary", "read"),
             **({"passage": _pick(item["passage"], PASSAGE)} if item.get("passage") else {}),
         }
         for item in report["evidence"]
@@ -256,11 +287,9 @@ def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, 
             "abstracts": encoder_name(origin["corpus_vectors"]),
             "notes": encoder_name(origin["vectors"]),
         },
-        "tracks": [
-            {**_pick(row, TRACK), **_optional(row, "cited_count")} for row in report["tracks"]
-        ],
+        "tracks": [_track(row) for row in report["tracks"]],
         "searches": [_pick(row, SEARCH) for row in result["trace"]["searches"]],
-        "rounds": [_pick(row, ROUND) for row in result["trace"]["rounds"]],
+        "rounds": [_round(row, metrics["operations"]) for row in result["trace"]["rounds"]],
         "sources": sources,
         "claims": claims,
     }

@@ -378,6 +378,50 @@ def test_joint_stream_keeps_the_evidence_trail_without_internal_ids():
     assert "private_quotes_exposed" not in result["failed_checks"]
 
 
+@pytest.mark.parametrize(
+    "review, expected",
+    [
+        ({"gap_count": 0, "gap_review_failed": False}, {"gaps": 0, "gapReviewFailed": False}),
+        ({"gap_review_failed": True}, {"gapReviewFailed": True}),
+        ({}, {}),
+        # Older servers only send the count.
+        ({"gap_count": 0}, {"gaps": 0}),
+    ],
+)
+def test_gap_review_keeps_missing_numbers_missing(review, expected):
+    lines = joint_stream(joint_result())
+    [index] = [number for number, line in enumerate(lines) if "review.completed" in line]
+    lines[index] = event("review.completed", round=1, follow_up_count=0, **review)
+    [row] = runner.score_stream(lines, runner.HYBRID_WORK)["trace"]["rounds"]
+    assert row == {"round": 1, "leads": 4, "opened": 1, "followUps": 0, **expected}
+
+
+def test_synthesis_keeps_only_the_agreed_counts():
+    def synthesis(**data):
+        lines = [event("synthesis.started", **data), *joint_stream(joint_result())]
+        return runner.score_stream(lines, runner.HYBRID_WORK)["trace"].get("synthesis")
+
+    row = dict.fromkeys(runner.COVERAGE, 1)
+    counts = {
+        **dict.fromkeys(runner.SYNTHESIS, 0),
+        "dropped_findings": {"invalid_range": 1},
+        "coverage": [row, row | {"facet": 2, "own_results": 0}],
+    }
+    assert synthesis(**counts, run_id="PRIVATE") == counts
+    assert synthesis(weakened_finding_count=2) == {"weakened_finding_count": 2}
+    assert synthesis(coverage=[{**row, "question": "PRIVATE"}]) == {"coverage": [row]}
+    # Older servers only send the number of findings, or nothing.
+    assert synthesis(finding_count=3) == {"finding_count": 3}
+    assert synthesis() is None
+    for damaged in ("PRIVATE", None, True, -1, 1.5):
+        assert synthesis(finding_count=damaged, coverage=damaged, dropped_findings=damaged) is None
+        assert synthesis(weakened_finding_count=damaged) is None
+        assert synthesis(coverage=[row, row | {"limits": damaged}]) is None
+        assert synthesis(dropped_findings={"over_limit": damaged}) is None
+    # Leaving out an unknown reason would understate the total.
+    assert synthesis(dropped_findings={"over_limit": 1, "PRIVATE": 1}) is None
+
+
 def test_unanswered_search_counts_as_failed():
     lines = joint_stream(joint_result())
     del lines[1]

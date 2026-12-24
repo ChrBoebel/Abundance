@@ -83,7 +83,9 @@ def _code(value: object) -> str:
 
 def _field(key: str, value: Any) -> Any:
     """Return a known word or a plain number, and refuse everything else."""
-    if key in _WORDS:
+    if key == "gapReviewFailed":
+        valid = type(value) is bool
+    elif key in _WORDS:
         valid = isinstance(value, str) and value in _WORDS[key]
     elif key in {"cost_usd", "credits"}:
         # Only a price may be unknown.

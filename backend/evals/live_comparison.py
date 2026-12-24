@@ -8,7 +8,7 @@ import logging
 import os
 import secrets
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -120,6 +120,28 @@ def score_stream(lines: Iterable[str], case: EvalCase) -> dict[str, Any]:
     return result
 
 
+# Counts of the synthesis for this comparison only. `record_run` does not publish them.
+SYNTHESIS = (
+    "finding_count",
+    "withheld_finding_count",
+    "unassigned_finding_count",
+    "weakened_finding_count",
+)
+DROPPED = ("invalid_range", "unusable_quote", "not_reported", "over_limit")
+COVERAGE = (
+    "facet",
+    "round",
+    "challenge",
+    "works",
+    "findings",
+    "own_results",
+    "subgroup_results",
+    "reported_results",
+    "limits",
+    "unit_issues",
+)
+
+
 class JointTrace:
     """Keep counts and queries of the search tracks, but no text and no internal IDs."""
 
@@ -127,6 +149,7 @@ class JointTrace:
         """Start without searches or rounds."""
         self.searches: dict[str, dict[str, Any]] = {}
         self.rounds: dict[int, dict[str, int]] = {}
+        self.synthesis: dict[str, Any] = {}
 
     def add(self, kind: str, data: dict[str, Any]) -> None:
         """Read one event. Events from before the joint search have no origin."""
@@ -144,10 +167,17 @@ class JointTrace:
         elif kind == "evidence.opening.completed":
             self._round(data).update(leads=data["lead_count"], opened=data["opened_count"])
         elif kind == "review.completed":
-            self._round(data).update(gaps=data["gap_count"], followUps=data["follow_up_count"])
+            row = self._round(data)
+            row["followUps"] = data["follow_up_count"]
+            # A failed review has no count, and a skipped one has neither field.
+            for source, target in (("gap_count", "gaps"), ("gap_review_failed", "gapReviewFailed")):
+                if data.get(source) is not None:
+                    row[target] = data[source]
+        elif kind == "synthesis.started":
+            self.synthesis = synthesis_counts(data)
 
     def _round(self, data: dict[str, Any]) -> dict[str, int]:
-        empty = {"leads": 0, "opened": 0, "gaps": 0, "followUps": 0}
+        empty = {"leads": 0, "opened": 0, "followUps": 0}
         return self.rounds.setdefault(data["round"], empty)
 
     def payload(self) -> dict[str, Any]:
@@ -155,7 +185,27 @@ class JointTrace:
         return {
             "searches": list(self.searches.values()),
             "rounds": [{"round": key, **self.rounds[key]} for key in sorted(self.rounds)],
+            **({"synthesis": self.synthesis} if self.synthesis else {}),
         }
+
+
+def _counts(value: object, keys: Sequence[str]) -> dict[str, int]:
+    """Copy named counts and leave out everything else."""
+    row = value if isinstance(value, dict) else {}
+    return {key: row[key] for key in keys if type(row.get(key)) is int and row[key] >= 0}
+
+
+def synthesis_counts(data: dict[str, Any]) -> dict[str, Any]:
+    """Copy the agreed counts. A list or group with an unreadable part stays missing."""
+    result: dict[str, Any] = _counts(data, SYNTHESIS)
+    dropped, coverage = data.get("dropped_findings"), data.get("coverage")
+    if isinstance(dropped, dict) and len(reasons := _counts(dropped, DROPPED)) == len(dropped):
+        result["dropped_findings"] = reasons
+    if isinstance(coverage, list):
+        rows = [_counts(row, COVERAGE) for row in coverage]
+        if all(len(row) == len(COVERAGE) for row in rows):
+            result["coverage"] = rows
+    return result
 
 
 def drop_quotes(report: dict[str, Any]) -> bool:

@@ -58,8 +58,21 @@ describe('parseResearchEvent', () => {
 
   it('never presents a failed or unreadable gap review as a result', () => {
     const review = (data: object) => parse({ type: 'review.completed', data })?.data
-    for (const gap_review_failed of [true, false])
-      expect(review({ gap_count: 0, gap_review_failed })).toEqual({ gap_count: 0, gap_review_failed })
+    const follow_up_count = 0
+    expect(review({ gap_count: 0, gap_review_failed: false, follow_up_count })).toEqual({
+      gap_count: 0,
+      gap_review_failed: false,
+      follow_up_count,
+    })
+    for (const data of [{}, { gap_count: 0 }])
+      expect(review({ ...data, gap_review_failed: true, follow_up_count })).toEqual({
+        gap_review_failed: true,
+        follow_up_count,
+      })
+    // Neither field means that no review ran.
+    expect(review({ round: 2, follow_up_count })).toEqual({ round: 2, follow_up_count })
+    for (const gap_count of [undefined, null, -1, 'PRIVATE'])
+      expect(review({ round: 1, gap_count, gap_review_failed: false })).toEqual({ round: 1 })
     // Older servers do not send the field.
     expect(review({ round: 1, gap_count: 0 })).toEqual({ round: 1, gap_count: 0 })
     for (const gap_review_failed of [null, 0, 'PRIVATE'])

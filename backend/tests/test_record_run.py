@@ -51,6 +51,65 @@ def test_older_reports_leave_the_new_fields_unknown():
     assert not any(name in text for name in ("cited", "secondary", "counterVerdicts"))
 
 
+def with_gap_review(outcome):
+    """Return an older run, which always counted gaps, with this review outcome."""
+    result = joint_result()
+    operations = result["metrics"]["operations"]
+    operations.append(operations[0] | {"operation": "evidence.gaps", "outcome": outcome})
+    rounds = result["trace"]["rounds"]
+    rounds[0]["gaps"] = 0
+    rounds.append(rounds[0] | {"round": 2})
+    return result
+
+
+def test_found_and_evaluated_works_stay_separate():
+    result = joint_result()
+    for item in result["report"]["evidence"]:
+        item["read"] = item["used"]
+    result["report"]["tracks"][0] |= {"opened_count": 4, "read_count": 3}
+    trace = recorder.record(result)
+    assert [item["read"] for item in trace["sources"]] == [True, True, True, False]
+    assert (trace["tracks"][0]["opened_count"], trace["tracks"][0]["read_count"]) == (4, 3)
+    assert "read_count" not in trace["tracks"][1]
+
+
+@pytest.mark.parametrize("outcome, failed", [("failed", True), ("succeeded", False)])
+def test_failed_gap_review_differs_from_one_without_gaps(outcome, failed):
+    first, second = recorder.record(with_gap_review(outcome))["rounds"]
+    assert first["gapReviewFailed"] is failed
+    assert first.get("gaps") == (None if failed else 0)
+    # The second round has no gap review, so its zero proves nothing.
+    assert not {"gaps", "gapReviewFailed"} & second.keys()
+    [older] = recorder.record(joint_result())["rounds"]
+    assert older["gaps"] == 1 and "gapReviewFailed" not in older
+
+
+@pytest.mark.parametrize(
+    "review", [{"gaps": 0, "gapReviewFailed": False}, {"gapReviewFailed": True}, {}]
+)
+def test_gap_review_is_published_as_the_server_reported_it(review):
+    result = joint_result()
+    counts = {"round": 1, "leads": 4, "opened": 1, "followUps": 0}
+    result["trace"]["rounds"] = [{**counts, **review}]
+    result["trace"]["synthesis"] = {"coverage": [{"facet": 1, "findings": 2}]}
+    trace = recorder.record(result)
+    assert trace["rounds"] == [{**counts, **review}]
+    assert "synthesis" not in trace and "facet" not in json.dumps(trace)
+
+
+@pytest.mark.parametrize("value", [PRIVATE, [PRIVATE], {PRIVATE: 1}, 1.5, -1, 9])
+@pytest.mark.parametrize("field", ["read", "cited", "secondary", "read_count", "cited_count"])
+def test_optional_fields_never_carry_unchecked_content(field, value):
+    if (field, value) == ("cited_count", 9):
+        return  # A plausible count.
+    result = joint_result()
+    row = result["report"]["tracks" if field.endswith("_count") else "evidence"][0]
+    row[field] = value
+    with pytest.raises(ValueError) as exc:
+        recorder.record(result)
+    assert PRIVATE not in str(exc.value)
+
+
 def test_source_of_an_unchecked_objection_is_never_reported_as_checked():
     result = joint_result()
     objections = result["report"]["claims"][2]["counter_evidence"]
@@ -154,6 +213,12 @@ def test_links_must_be_public():
         lambda item: item["claim_checks"][0].update(verdict="insufficient"),
         lambda item: item["claim_checks"][0].update(has_exact_quote=False),
         lambda item: item["report"]["evidence"][0]["passage"].update(end=9000),
+        lambda item: item["trace"]["rounds"][0].update(gapReviewFailed=True),
+        lambda item: item["trace"]["rounds"][0].update(gapReviewFailed=PRIVATE),
+        lambda item: item["trace"]["rounds"][0].update(gaps=None, gapReviewFailed=False),
+        lambda item: item["metrics"]["operations"][0].update(
+            operation="evidence.gaps", outcome="failed"
+        ),
     ],
 )
 def test_unproven_results_are_refused(change):
