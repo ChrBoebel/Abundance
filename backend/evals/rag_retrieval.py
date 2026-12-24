@@ -24,6 +24,7 @@ PER_FIELD = 10
 LIMIT = 5
 PROTOCOL = "title-to-abstract-v1"
 QUESTION_PROTOCOL = "german-question-to-abstract-v1"
+TRANSFER_PROTOCOL = "german-question-corpus-transfer-v1"
 
 Case = tuple[str, str, str]  # Field, document id and query.
 
@@ -34,6 +35,10 @@ class MissingVectorsError(RuntimeError):
 
 class QuestionFileError(ValueError):
     """The questions do not fit the fixed selection for this corpus."""
+
+
+class TransferError(ValueError):
+    """The reference corpus cannot anchor the fixed questions."""
 
 
 def select(documents: Iterable[dict[str, Any]]) -> list[Case]:
@@ -83,6 +88,55 @@ def load_questions(path: Path, selected: Sequence[Case]) -> tuple[list[Case], st
     return sorted(cases), sha256(content).hexdigest()
 
 
+def load_reference(
+    path: Path, questions: Path
+) -> tuple[list[Case], set[str], str, str]:
+    """Check the questions against their own corpus and fingerprint the expected works."""
+    prints: dict[str, str] = {}
+
+    def documents() -> Iterable[dict[str, Any]]:
+        for row in reference._documents():
+            prints[row["id"]] = fingerprint(row)
+            yield row
+
+    try:
+        reference = LocalCorpusEvidenceSource(path)
+        selected = select(documents())
+    except (OSError, ValueError, ResearchFailure) as exc:
+        raise TransferError("The reference corpus is missing or invalid.") from exc
+    cases, version = load_questions(questions, selected)
+    return cases, {prints[case[1]] for case in cases}, version, reference._digest
+
+
+def fingerprint(row: dict[str, Any]) -> str:
+    """Identify a work by its id, field and exact text."""
+    content = [row["id"], row["field"] or "Unassigned", row["text"]]
+    return sha256(json.dumps(content).encode()).hexdigest()
+
+
+def transfer(
+    documents: Iterable[dict[str, Any]], cases: Sequence[Case], expected: set[str]
+) -> tuple[list[Case], dict[str, int]]:
+    """Keep every question, but let only unchanged works count as found."""
+    wanted = {document_id for _, document_id, _ in cases}
+    present = {
+        row["id"]: fingerprint(row) in expected
+        for row in documents
+        if row["id"] in wanted
+    }
+    verified = sum(present.values())
+    # Document ids are never empty, so an empty one cannot match a result.
+    return [
+        (field, document_id if present.get(document_id) else "", query)
+        for field, document_id, query in cases
+    ], {
+        "works": len(cases),
+        "verified": verified,
+        "missing": len(wanted - present.keys()),
+        "changed": len(present) - verified,
+    }
+
+
 def measure(
     source: LocalCorpusEvidenceSource, cases: Sequence[Case]
 ) -> dict[str, dict[str, int]]:
@@ -105,15 +159,29 @@ def measure(
 
 
 def compare(
-    source: LocalCorpusEvidenceSource, questions: Path | None = None
+    source: LocalCorpusEvidenceSource,
+    questions: Path | None = None,
+    reference: Path | None = None,
 ) -> dict[str, Any]:
     """Run the same queries through one index with and without its vectors."""
-    with source._lock:
-        source._index()
-        cases = select(source._documents())
     protocol, per_field = PROTOCOL, PER_FIELD
     versions: dict[str, str] = {}
-    if questions is not None:
+    extra: dict[str, Any] = {}
+    if reference is not None:
+        if questions is None:
+            raise TransferError("A transfer needs a question file.")
+        # Finish these checks before indexing a possibly much larger corpus.
+        cases, expected, versions["questions"], versions["reference-corpus"] = (
+            load_reference(reference, questions)
+        )
+        protocol, per_field = TRANSFER_PROTOCOL, 1
+    with source._lock:
+        source._index()
+        if reference is None:
+            cases = select(source._documents())
+        else:
+            cases, extra["transfer"] = transfer(source._documents(), cases, expected)
+    if questions is not None and reference is None:
         cases, versions["questions"] = load_questions(questions, cases)
         protocol, per_field = QUESTION_PROTOCOL, 1
     vectors = source._vectors
@@ -149,6 +217,7 @@ def compare(
         "fields": {
             field: group(field) for field in sorted({case[0] for case in cases})
         },
+        **extra,
     }
 
 
@@ -159,10 +228,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--questions", type=Path, help="JSON file that replaces the titles"
     )
+    parser.add_argument(
+        "--transfer-from",
+        type=Path,
+        metavar="REFERENCE",
+        help="JSONL corpus the questions were written for, requires --questions",
+    )
     args = parser.parse_args(argv)
     try:
-        report = compare(LocalCorpusEvidenceSource(args.corpus), args.questions)
-    except (MissingVectorsError, QuestionFileError, ResearchFailure) as exc:
+        report = compare(
+            LocalCorpusEvidenceSource(args.corpus), args.questions, args.transfer_from
+        )
+    except (
+        MissingVectorsError,
+        QuestionFileError,
+        TransferError,
+        ResearchFailure,
+    ) as exc:
         sys.stderr.write(f"{exc}\n")
         return 1
     sys.stdout.write(

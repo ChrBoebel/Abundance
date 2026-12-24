@@ -149,6 +149,25 @@ The [question file](../backend/evals/rag_questions_de.json) and each
 report's version identifiers make the two tasks distinguishable. Neither
 task tests the faithfulness of a generated answer.
 
+### Carry the same questions to a larger corpus
+
+Changing the corpus changes which works have the smallest ID hashes.
+Use `--transfer-from` to hold the original targets fixed while searching
+the [Atlas abstract export](atlas.md). Only the target needs vectors.
+
+```bash
+python -m evals.rag_retrieval data/rag/atlas.jsonl \
+  --questions evals/rag_questions_de.json \
+  --transfer-from data/rag/abstracts.jsonl
+```
+
+The evaluator validates the questions against the original corpus first.
+It then checks the target ID, field and exact text in the new corpus.
+The `transfer` block reports how many works survived unchanged. Missing
+or changed records count as misses even if an equivalent work ranks first.
+Every question stays in the denominator. This distinguishes a loss of
+coverage in the underlying dataset from a change in retrieval quality.
+
 ## Limits
 
 - Six negative controls cannot establish a false positive rate.
