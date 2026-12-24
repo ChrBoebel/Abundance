@@ -103,6 +103,34 @@ A silent `cmp` with exit code zero confirms a byte-for-byte match.
 
 ## Repeat the same queries on Atlas
 
+The [replay on 24 December 2026](quality/atlas-hints.json) used
+[one revision](https://github.com/ChrBoebel/Abundance/commit/cbb567502e2357b4cf875dedb3f8eb50ad1fd717)
+for both sizes. All three methods reproduced the original top result
+and target rank on all 780 queries in the 603,095-work collection.
+We then searched 6,808,154 works with the same queries and targets.
+
+| Method | First, extended → Atlas | Top ten, extended → Atlas | MRR@10, extended → Atlas | Paired 95% interval for MRR change |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 | 634 → 495 | 760 → 693 | 0.8735 → 0.7198 | [−0.1720, −0.1366] |
+| Hybrid without vector neighbors | 682 → 589 | 769 → 728 | 0.9192 → 0.8165 | [−0.1182, −0.0866] |
+| Hybrid | 684 → 586 | 769 → 727 | 0.9186 → 0.8140 | [−0.1201, −0.0890] |
+
+On Atlas, hybrid retained **727 of 780 targets in the first ten results**
+(93.2%). All 98 lost first places went to newly added works. In one case
+the new winner had the same title words as the target under a different
+work ID. First places fell in each publication period, from 235 to 207
+through 2019, 217 to 186 in 2020–2023 and 232 to 193 in 2024–2026.
+Each period has 260 queries.
+
+Hybrid improved MRR@10 by 0.0942 over BM25 on Atlas. Removing just the
+SVD neighbors left title reranking intact and slightly improved MRR@10.
+With neighbors, hybrid won one comparison, tied 771 and lost eight
+(difference −0.0024, paired 95% interval [−0.0049, −0.0005]).
+The [separate citation test](atlas-citations.md) samples across the
+larger catalog and measures a different retrieval task.
+
+### Reproduction
+
 The [Atlas comparison](../backend/evals/atlas_hints.py) keeps the 780
 targets and their three-word hints fixed. Prepare the SQLite and SVD
 indexes of both [exports](atlas.md#steps) first. From `backend/`, run

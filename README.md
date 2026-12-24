@@ -84,6 +84,7 @@ and opens the indexes before accepting the first question.
 | Task | Result | Interpretation |
 | --- | --- | --- |
 | [Recover a paper from three title words](docs/title-hints.md) | Hybrid **717/780** first, BM25 **680/780** on the bundled catalog | Known-paper lookup. Title reranking explains much of the gain in the larger test. |
+| [Repeat fixed searches as the catalog grows](docs/title-hints.md#repeat-the-same-queries-on-atlas) | Hybrid found **727/780** targets in the first ten on Atlas, down from **769/780** on 603,095 works | More titles compete for each query. The targets all come from the earlier collection. |
 | [Find a cited paper in BEIR SCIDOCS](docs/scidocs.md) | E5 **487/1,000** in the top ten, BM25 **431**, hybrid **401** | The ranking order changes on a citation task. Titles only, with possible pretraining overlap. |
 | [Retrieve a study note for a German question](docs/embeddings.md) | Hosted E5-large **8/10** first, local E5-small **7/10**, FTS5 **5/10** on a second set | Small comparison over 16 notes. All three still returned results for two of six negative controls. |
 | [Follow new German questions into a reading list](docs/lesepfad.md#transfer-to-52-new-questions) | Both topics appeared in a top-five title for **22/52** questions | Word overlap is a rough signal. A reader still needs to judge relevance. |

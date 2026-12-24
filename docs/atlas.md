@@ -135,8 +135,9 @@ python -m abundance_research.adapters.passage_vectors data/rag/atlas.jsonl --wor
 
 ## Search the larger export
 
-We use two different checks. The [title queries](title-hints.md) ask whether
-known works remain easy to find as the catalog grows. The
+On [780 fixed title queries](title-hints.md#repeat-the-same-queries-on-atlas),
+hybrid search put the target first 586 times on Atlas, down from 684 on the
+earlier catalog. Another 141 targets still made the first ten on Atlas. The
 [citation test](atlas-citations.md) samples across the larger catalog and
 asks whether a second search can add relevant references to a short list.
 
