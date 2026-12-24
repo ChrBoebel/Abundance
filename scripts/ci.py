@@ -151,6 +151,7 @@ def frontend_checks(root: Path, env: dict[str, str], browser_workers: int = 3) -
         check("npm", "run", script)
     check("npm", "run", "test:e2e", "--", f"--workers={browser_workers}")
     check("node", "scripts/workspace-smoke.mjs")
+    check("node", "scripts/workspace-smoke.mjs", "--standalone")
     check("npm", "audit", "--audit-level=high")
 
 

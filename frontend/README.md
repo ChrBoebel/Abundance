@@ -88,8 +88,11 @@ Production adds the following requirements.
 - `UPSTASH_REDIS_REST_TOKEN`
 - `RATE_LIMIT_KEY_SECRET` independent of the session secret.
 
-Without a shared rate-limit store production requests fail closed. Development
-uses a bounded in-process limiter.
+In production, login and paid research require a successful check of the
+shared rate limit. Missing configuration or the SDK's timeout response
+returns 503. A reached limit returns 429 with `Retry-After`. The client
+can also raise a transport error. That prevents the operation as well.
+Development without a shared store uses a bounded in-process limiter.
 
 ## Run and verify
 
@@ -104,6 +107,7 @@ npm run typecheck
 npm run build
 npm run test:e2e
 node scripts/workspace-smoke.mjs
+node scripts/workspace-smoke.mjs --standalone
 npm audit --audit-level=high
 ```
 
@@ -111,11 +115,18 @@ The Playwright tests use installed Google Chrome with desktop and mobile
 viewports. They start a standalone production build on port 4292. Set
 `E2E_BASE_URL` to test an existing server instead.
 
-The [workspace smoke test](scripts/workspace-smoke.mjs) starts a separate
-temporary development server and random credentials on loopback. It tests
-a real browser login and a local SSE fixture, comparison, draft reset and
-logout without loading existing credentials or sending a paid request.
-It uses substitute fonts for isolation.
+The [workspace smoke test](scripts/workspace-smoke.mjs) uses a temporary
+server, random credentials and a local SSE fixture. It exercises browser
+login, report comparison, draft reset and logout without sending a paid
+request. Run it in both modes.
+
+- The development server uses substitute fonts. It checks early typing on
+  a separate page after the main flow because hot reload can refresh other tabs.
+- With `--standalone`, the script runs a copy of the production build and
+  checks that opening a second tab leaves the first draft intact. Its
+  [Upstash fixture](scripts/upstash-fixture.mjs) confirms that the app
+  called the login, research and reset operations on loopback. It simulates
+  the SDK responses without running Redis or connecting to a provider.
 
 Behind a reverse proxy set `APP_ORIGIN` to the exact browser origin, including
 the scheme and any non-default port, with no trailing slash. This also supplies

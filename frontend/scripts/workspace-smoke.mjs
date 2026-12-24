@@ -1,4 +1,7 @@
-/** Run from frontend with node scripts/workspace-smoke.mjs. Requires installed Chrome. */
+/**
+ * Run from frontend with node scripts/workspace-smoke.mjs. Requires installed Chrome.
+ * With --standalone it checks a copy of the finished build in .next/standalone instead of next dev.
+ */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -10,7 +13,9 @@ import { basename, join } from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { firstEditable, holdFrames } from '../e2e/late-frames.mjs'
 import { checkJointRuns } from './joint-smoke.mjs'
+import { startUpstash } from './upstash-fixture.mjs'
 
+const standalone = process.argv.includes('--standalone')
 const host = '127.0.0.1'
 const root = await mkdtemp(join(tmpdir(), 'abundance-workspace-'))
 const password = randomBytes(32).toString('hex')
@@ -108,15 +113,23 @@ async function listen(server) {
   return server.address().port
 }
 
+// Next.js copies .env files into the standalone build. They must not reach the test server.
+const copy = (from, to = from) =>
+  cp(from, join(root, to), { recursive: true, filter: (path) => !basename(path).startsWith('.env') })
+
 async function prepare() {
+  if (standalone) {
+    await copy('.next/standalone', '.')
+    await copy('public')
+    await copy('.next/static')
+    return
+  }
   // Allowlist application sources. Never copy .env files, build output or browser state.
   const files = [
     'app', 'components', 'lib', 'public', 'package.json', 'tsconfig.json',
     'proxy.ts', 'next.config.js', 'postcss.config.js', 'tailwind.config.js',
   ]
-  for (const file of files) {
-    await cp(file, join(root, file), { recursive: true, filter: (path) => !basename(path).startsWith('.env') })
-  }
+  for (const file of files) await copy(file)
   await symlink(join(process.cwd(), 'node_modules'), join(root, 'node_modules'), 'junction')
   await writeFile(
     join(root, 'fonts.cjs'),
@@ -190,6 +203,11 @@ async function checkWorkspace(browser, baseURL, width) {
   assert.equal(submissions, 0)
   await button('DeepSearch vorbereiten').click()
   await openDraft(question)
+  if (standalone) {
+    // A second tab must leave the draft in the first one alone.
+    await checkEarlyDraft(context)
+    await expect(field).toHaveValue(question)
+  }
   const start = page.locator('.startResearch')
   await expect(start).toContainText(mobile
     ? 'in einer kuratierten Auswahl von Studiennotizen (RAG). Die Websuche ist aus.'
@@ -289,42 +307,70 @@ async function checkWorkspace(browser, baseURL, width) {
   await field.fill('Geänderte Forschungsfrage')
   await expect(field).toHaveValue('Geänderte Forschungsfrage')
   assert.equal(submissions, 1, 'Opening or editing a paper draft must not submit another research run')
-  // Loading a new page in next dev can trigger a full refresh in a previously
-  // open tab. Finish this flow first, then test the first paint in isolation.
-  await page.close()
-  await checkEarlyDraft(context)
+  if (!standalone) {
+    // In next dev a second tab can reload the first one through hot reloading, which would clear its draft.
+    await page.close()
+    await checkEarlyDraft(context)
+  }
   await context.close()
   console.log(`Workspace smoke passed at ${width}px`)
 }
 
-let dev
-let browser
-try {
-  await prepare()
-  const backendURL = `http://${host}:${await listen(backend)}`
-  const probe = createServer()
-  const port = await listen(probe)
-  probe.close()
-  await once(probe, 'close')
-  const baseURL = `http://${host}:${port}`
-  const env = { PATH: process.env.PATH, HOME: root }
-  dev = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', host, '-p', String(port)], {
+/** The server as in production. Its secrets are random and end with this process. */
+function startStandalone(env) {
+  const secret = () => randomBytes(32).toString('hex')
+  return spawn(process.execPath, ['server.js'], {
     cwd: root,
     stdio: 'ignore',
     env: {
       ...env,
-      APP_ORIGIN: baseURL,
-      APP_PASSWORD: password,
-      SESSION_SECRET: randomBytes(32).toString('hex'),
-      RESEARCH_BACKEND_URL: backendURL,
-      CI: '1',
-      NEXT_TELEMETRY_DISABLED: '1',
-      NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root, 'fonts.cjs'),
-      npm_config_registry: backendURL,
+      ...upstash.env,
+      NODE_ENV: 'production',
+      HOSTNAME: host,
+      RATE_LIMIT_KEY_SECRET: secret(),
+      RESEARCH_BACKEND_TOKEN: secret(),
     },
   })
+}
+
+function startDev(env, port) {
+  return spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', host, '-p', port], {
+    cwd: root,
+    stdio: 'ignore',
+    env: {
+      ...env,
+      CI: '1',
+      NEXT_FONT_GOOGLE_MOCKED_RESPONSES: join(root, 'fonts.cjs'),
+      npm_config_registry: env.RESEARCH_BACKEND_URL,
+    },
+  })
+}
+
+let app
+let browser
+let upstash
+try {
+  await prepare()
+  const backendURL = `http://${host}:${await listen(backend)}`
+  if (standalone) upstash = await startUpstash()
+  const probe = createServer()
+  const port = String(await listen(probe))
+  probe.close()
+  await once(probe, 'close')
+  const baseURL = `http://${host}:${port}`
+  const env = { PATH: process.env.PATH, HOME: root }
+  const settings = {
+    ...env,
+    PORT: port,
+    APP_ORIGIN: baseURL,
+    APP_PASSWORD: password,
+    SESSION_SECRET: randomBytes(32).toString('hex'),
+    RESEARCH_BACKEND_URL: backendURL,
+    NEXT_TELEMETRY_DISABLED: '1',
+  }
+  app = standalone ? startStandalone(settings) : startDev(settings, port)
   await expect.poll(async () => {
-    if (dev.exitCode !== null) throw new Error('Temporary Next.js server exited during startup')
+    if (app.exitCode !== null) throw new Error('Temporary Next.js server exited during startup')
     return fetch(baseURL).then((response) => response.status, () => 0)
   }, { timeout: 90000 }).toBe(200)
   browser = await chromium.launch({
@@ -335,16 +381,21 @@ try {
     await checkWorkspace(browser, baseURL, width)
     await checkJointRuns({ browser, baseURL, width, password, service, frame })
   }
+  upstash?.check()
 } catch (error) {
   console.error(error.message.replaceAll(password, '[redacted]'))
   process.exitCode = 1
 } finally {
-  await browser?.close()
-  if (dev && dev.exitCode === null && dev.signalCode === null) {
-    dev.kill('SIGTERM')
-    await once(dev, 'exit')
-  }
+  // A failed step must not leave the later ones undone.
+  await browser?.close().catch(() => undefined)
   backend.close()
   backend.closeAllConnections()
+  if (app && app.exitCode === null && app.signalCode === null) {
+    const force = setTimeout(() => app.kill('SIGKILL'), 5000)
+    app.kill('SIGTERM')
+    await once(app, 'exit')
+    clearTimeout(force)
+  }
+  await upstash?.close().catch(() => undefined)
   await rm(root, { recursive: true, force: true })
 }

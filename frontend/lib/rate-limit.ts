@@ -10,6 +10,7 @@ export interface RateLimitDecision {
   limit: number
   remaining: number
   reset: number
+  /** `configuration` means that no limit was checked. Callers answer it with 503 and not 429. */
   reason?: 'configuration' | 'local'
 }
 
@@ -93,6 +94,17 @@ function getSharedLimiters(): Record<RateLimitKind, Ratelimit> | null {
   return sharedLimiters
 }
 
+function unchecked(): RateLimitDecision {
+  return {
+    success: false,
+    limit: 0,
+    remaining: 0,
+    reset: Date.now() + 60_000,
+    reason: 'configuration',
+  }
+}
+
+/** Allow a request only after a real check. Errors of the shared store are thrown to the caller. */
 export async function checkRateLimit(
   kind: RateLimitKind,
   identifier: string,
@@ -100,6 +112,9 @@ export async function checkRateLimit(
   const shared = getSharedLimiters()
   if (shared) {
     const result = await shared[kind].limit(identifier)
+    // Without an answer in time the SDK reports success with the reason `timeout`. A counted
+    // success has no reason, so any reason here means that nothing was counted.
+    if (result.success && result.reason !== undefined) return unchecked()
     return {
       success: result.success,
       limit: result.limit,
@@ -107,15 +122,7 @@ export async function checkRateLimit(
       reset: result.reset,
     }
   }
-  if (process.env.NODE_ENV === 'production') {
-    return {
-      success: false,
-      limit: 0,
-      remaining: 0,
-      reset: Date.now() + 60_000,
-      reason: 'configuration',
-    }
-  }
+  if (process.env.NODE_ENV === 'production') return unchecked()
   return localLimiters[kind].consume(identifier)
 }
 
