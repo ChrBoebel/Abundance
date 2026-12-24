@@ -173,6 +173,8 @@ export interface ModelUsage {
   input_tokens: number
   output_tokens: number
   total_tokens: number
+  model_calls?: number
+  priced_calls?: number
   cost_usd?: number | null
 }
 

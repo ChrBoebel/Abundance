@@ -123,9 +123,11 @@ with its cited excerpt, including the direction of change, units, sample and
 scope. Check whether each study measured the same outcome before drawing
 conclusions about other projects.
 
-The `metrics.usage.cost_usd` field includes model charges reported by
-OpenRouter. Tavily usage is separate. A missing charge means the price is
-unknown. Use the [evaluation baseline gate](../backend/README.md#evaluation-baseline-gate)
+The costs in these historical traces sum reported OpenRouter amounts.
+They exclude Tavily and lack per-call price coverage. Starting with run
+metrics v1.1, the adapter counts model invocations and calls with prices.
+A missing price makes the run cost unknown. Use the
+[evaluation baseline gate](../backend/README.md#evaluation-baseline-gate)
 for comparisons across a broader set of questions.
 
 ## Observations on 23 December 2026

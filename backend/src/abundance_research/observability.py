@@ -11,12 +11,12 @@ from enum import Enum
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from abundance_research import __version__
 from abundance_research.events import ResearchEvent
 
-OBSERVABILITY_SCHEMA_VERSION = "1.0"
+OBSERVABILITY_SCHEMA_VERSION = "1.1"
 OPERATION_SIGNAL_TYPE = "observability.operation"
 
 
@@ -108,16 +108,33 @@ class ModelUsage(BaseModel):
     input_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(default=0, ge=0)
     total_tokens: int = Field(default=0, ge=0)
-    cost_usd: float | None = Field(default=None, ge=0)
+    model_calls: int = Field(default=0, ge=0)
+    priced_calls: int = Field(default=0, ge=0)
+    cost_usd: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_coverage(self) -> ModelUsage:
+        """Do not label a subtotal as the total for a run."""
+        if self.priced_calls > self.model_calls:
+            raise ValueError("More prices than model calls")
+        if self.model_calls and (self.cost_usd is not None) != (
+            self.priced_calls == self.model_calls
+        ):
+            raise ValueError("Model cost requires a price for every call")
+        return self
 
     def add(self, other: ModelUsage) -> ModelUsage:
-        """Return a combined usage value."""
+        """Retain token counts even when a model call lacks a price."""
+        calls = self.model_calls + other.model_calls
+        priced = self.priced_calls + other.priced_calls
         costs = [value for value in (self.cost_usd, other.cost_usd) if value is not None]
         return ModelUsage(
             input_tokens=self.input_tokens + other.input_tokens,
             output_tokens=self.output_tokens + other.output_tokens,
             total_tokens=self.total_tokens + other.total_tokens,
-            cost_usd=sum(costs) if costs else None,
+            model_calls=calls,
+            priced_calls=priced,
+            cost_usd=sum(costs) if costs and calls == priced else None,
         )
 
 

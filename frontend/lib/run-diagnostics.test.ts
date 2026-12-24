@@ -10,6 +10,17 @@ const review = evaluation.claim_verification
 const parsed = metricsFromUnknown(metrics)!
 
 describe('measured DeepSearch trace', () => {
+  it('distinguishes partial cost reporting from a measured zero and accepts legacy traces', () => {
+    const read = (model_calls: number, priced_calls: number, cost_usd: number | null) =>
+      metricsFromUnknown({ ...metrics, usage: { ...metrics.usage, model_calls, priced_calls, cost_usd } })
+    expect(read(3, 2, null)?.usage).toMatchObject({ model_calls: 3, priced_calls: 2, cost_usd: null })
+    expect(read(3, 3, 0)?.usage.cost_usd).toBe(0)
+    expect(read(0, 0, null)?.usage.model_calls).toBe(0)
+    expect(read(3, 2, 0.1)).toBeUndefined()
+    expect(read(2, 3, 0.1)).toBeUndefined()
+    expect(read(1, 1, null)).toBeUndefined()
+    expect(parsed.usage.cost_usd).toBe(metrics.usage.cost_usd)
+  })
   it('distinguishes partial verification from a successful stream in the second study', () => {
     const second = metricsFromUnknown(hybrid.metrics)!
     expect(second).toEqual(hybrid.metrics)

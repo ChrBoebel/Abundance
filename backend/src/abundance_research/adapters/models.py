@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from typing import Any, NoReturn, TypeVar
@@ -471,16 +472,21 @@ class OpenRouterResearchModel:
                 include_raw=True,
                 **structured_options,
             )
-            response = await structured_model.ainvoke(
-                [
-                    SystemMessage(content=system),
-                    HumanMessage(content=json.dumps(payload, ensure_ascii=False)),
-                ]
-            )
+            messages = [
+                SystemMessage(content=system),
+                HumanMessage(content=json.dumps(payload, ensure_ascii=False)),
+            ]
+            raw = None
+            try:
+                response = await structured_model.ainvoke(messages)
+                if isinstance(response, dict):
+                    raw = response.get("raw")
+            finally:
+                # A timeout or cancelled invocation has unknown charges. It
+                # must not disappear behind the successful calls in a run.
+                self._record_usage(usage_key, raw)
             if isinstance(response, dict) and "parsed" in response:
                 parsed = response["parsed"]
-                raw = response.get("raw")
-                self._record_usage(usage_key, raw)
                 # The LangChain JSON parser can close a truncated object. A
                 # parseable prefix can omit claims or whole opposing sources.
                 metadata = getattr(raw, "response_metadata", None) or {}
@@ -883,12 +889,23 @@ class OpenRouterResearchModel:
         # ChatOpenRouter surfaces usage.cost directly on the message.
         cost = response_metadata.get("cost")
         if cost is None:
-            cost = (response_metadata.get("token_usage") or {}).get("cost")
+            nested = response_metadata.get("token_usage")
+            cost = nested.get("cost") if isinstance(nested, Mapping) else None
+        price = (
+            float(cost)
+            if isinstance(cost, int | float)
+            and not isinstance(cost, bool)
+            and math.isfinite(cost)
+            and cost >= 0
+            else None
+        )
         usage = ModelUsage(
             input_tokens=int(raw_usage.get("input_tokens", 0) or 0),
             output_tokens=int(raw_usage.get("output_tokens", 0) or 0),
             total_tokens=int(raw_usage.get("total_tokens", 0) or 0),
-            cost_usd=float(cost) if isinstance(cost, int | float) and cost >= 0 else None,
+            model_calls=1,
+            priced_calls=int(price is not None),
+            cost_usd=price,
         )
         current = self._usage_by_inquiry.get(inquiry_id, ModelUsage())
         self._usage_by_inquiry[inquiry_id] = current.add(usage)

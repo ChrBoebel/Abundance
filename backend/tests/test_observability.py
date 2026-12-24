@@ -17,6 +17,24 @@ from abundance_research.observability import (
 )
 
 
+def test_missing_price_is_not_zero_and_stays_unknown_across_aggregations() -> None:
+    known = ModelUsage(model_calls=1, priced_calls=1, cost_usd=0.01, total_tokens=11)
+    free = ModelUsage(model_calls=1, priced_calls=1, cost_usd=0, total_tokens=9)
+    missing = ModelUsage(model_calls=1, total_tokens=5)
+    assert ModelUsage().add(known) == known
+    assert free.add(known).cost_usd == 0.01
+    assert free.add(free).cost_usd == 0
+    for total in (free.add(missing).add(known), missing.add(known.add(free))):
+        assert total.model_calls == 3
+        assert total.priced_calls == 2
+        assert total.total_tokens == 25
+        assert total.cost_usd is None
+    with pytest.raises(ValueError):
+        ModelUsage(model_calls=1, priced_calls=2)
+    with pytest.raises(ValueError):
+        ModelUsage(model_calls=3, priced_calls=2, cost_usd=0.01)
+
+
 def test_run_telemetry_builds_privacy_safe_reproducibility_manifest() -> None:
     monotonic_values = iter([10.0, 11.0, 13.0, 15.0, 18.0])
     utc_values = iter(

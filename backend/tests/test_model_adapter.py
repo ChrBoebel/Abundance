@@ -734,8 +734,43 @@ async def test_model_adapter_aggregates_usage_without_message_content() -> None:
     usage = model.drain_usage(inquiry.id)
 
     assert usage.total_tokens == 15
+    assert usage.model_calls == usage.priced_calls == 1
     assert usage.cost_usd == pytest.approx(0.001)
     assert "private completion" not in usage.model_dump_json()
+
+
+@pytest.mark.parametrize("price", [None, False, -1.0, float("inf"), float("nan")])
+async def test_partial_or_malformed_prices_do_not_hide_missing_costs(price):
+    class Chat:
+        def with_structured_output(self, schema, **kwargs):
+            return self
+
+        async def ainvoke(self, messages):
+            value = next(prices)
+            if isinstance(value, Exception):
+                raise value
+            return {
+                "parsed": {
+                    "objective": "Measure the proposition",
+                    "research_questions": ["What supports it?"],
+                    "falsification_questions": ["What contradicts it?"],
+                },
+                "raw": AIMessage(content="private", response_metadata={"cost": value}),
+            }
+
+    prices = iter([0.01, price, 0, TimeoutError()])
+    model = OpenRouterResearchModel("test-key", chat_model_factory=lambda *_: Chat())
+    inquiry = Inquiry(question="How costly is this research?")
+    for _ in range(2):
+        await model.create_plan(inquiry, model=ModelCatalog.DEFAULT_ALIAS)
+    partial = model.drain_usage(inquiry.id)
+    assert (partial.model_calls, partial.priced_calls, partial.cost_usd) == (2, 1, None)
+    await model.create_plan(inquiry, model=ModelCatalog.DEFAULT_ALIAS)
+    with pytest.raises(ResearchFailure):
+        await model.create_plan(inquiry, model=ModelCatalog.DEFAULT_ALIAS)
+    timeout = model.drain_usage(inquiry.id)
+    assert (timeout.model_calls, timeout.priced_calls, timeout.cost_usd) == (2, 1, None)
+    assert model.drain_usage(inquiry.id).model_calls == 0
 
 
 @pytest.mark.asyncio

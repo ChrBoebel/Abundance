@@ -104,6 +104,31 @@ class EvalResult(BaseModel):
     metrics: dict[str, Any] = Field(default_factory=dict)
 
 
+def _measured_cost(metrics: dict[str, Any]) -> float | None:
+    """Only compare complete prices. Legacy files can report a case total alone."""
+    usage = metrics.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    if "model_calls" in usage or "priced_calls" in usage:
+        calls, priced = usage.get("model_calls"), usage.get("priced_calls")
+        if type(calls) is not int or type(priced) is not int or calls < 1 or calls != priced:
+            return None
+    cost = usage.get("cost_usd")
+    if (
+        not isinstance(cost, int | float)
+        or isinstance(cost, bool)
+        or not math.isfinite(cost)
+        or cost < 0
+    ):
+        return None
+    return float(cost)
+
+
+def _measured_duration(metrics: dict[str, Any]) -> int | None:
+    duration = metrics.get("duration_ms")
+    return duration if type(duration) is int and duration >= 0 else None
+
+
 class EvalRunReport(BaseModel):
     """Machine-readable comparison report for one or more model aliases."""
 
@@ -148,17 +173,12 @@ class EvalRunReport(BaseModel):
         durations = sorted(
             duration
             for result in results
-            if isinstance((duration := result.metrics.get("duration_ms")), int)
-            and not isinstance(duration, bool)
-            and duration >= 0
+            if (duration := _measured_duration(result.metrics)) is not None
         )
         costs = [
-            float(cost)
+            cost
             for result in results
-            if isinstance((usage := result.metrics.get("usage")), dict)
-            and isinstance((cost := usage.get("cost_usd")), int | float)
-            and not isinstance(cost, bool)
-            and cost >= 0
+            if (cost := _measured_cost(result.metrics)) is not None
         ]
         failures = Counter(
             failure
@@ -170,9 +190,19 @@ class EvalRunReport(BaseModel):
             sample_count=len(results),
             passed_count=sum(result.passed for result in results),
             pass_rate=self.pass_rate(model),
-            average_duration_ms=(sum(durations) / len(durations) if durations else None),
-            p95_duration_ms=durations[p95_index] if durations else None,
-            total_cost_usd=sum(costs) if costs else None,
+            timed_cases=len(durations),
+            priced_cases=len(costs),
+            average_duration_ms=(
+                sum(durations) / len(durations)
+                if durations and len(durations) == len(results)
+                else None
+            ),
+            p95_duration_ms=(
+                durations[p95_index]
+                if durations and len(durations) == len(results)
+                else None
+            ),
+            total_cost_usd=sum(costs) if costs and len(costs) == len(results) else None,
             failure_counts=dict(sorted(failures.items())),
         )
 
@@ -182,6 +212,8 @@ class EvalModelSummary(BaseModel):
 
     sample_count: int = Field(ge=0)
     passed_count: int = Field(ge=0)
+    timed_cases: int = Field(ge=0)
+    priced_cases: int = Field(ge=0)
     pass_rate: float = Field(ge=0, le=1)
     average_duration_ms: float | None = Field(default=None, ge=0)
     p95_duration_ms: int | None = Field(default=None, ge=0)
@@ -199,6 +231,7 @@ class EvalModelComparison(BaseModel):
     duration_increase_ratio: float | None = None
     cost_increase_ratio: float | None = None
     regressions: list[str] = Field(default_factory=list)
+    unavailable_checks: list[str] = Field(default_factory=list)
     passed: bool
 
 
@@ -248,15 +281,20 @@ def compare_eval_reports(
             baseline_summary.total_cost_usd,
         )
         regressions: list[str] = []
+        unavailable: list[str] = []
         if -pass_rate_delta > max_pass_rate_drop:
             regressions.append("pass_rate_regression")
-        if (
-            duration_increase is not None
-            and duration_increase > max_duration_increase_ratio
+        for metric, current, previous, budget in (
+            ("duration", candidate_summary.average_duration_ms,
+             baseline_summary.average_duration_ms, max_duration_increase_ratio),
+            ("cost", candidate_summary.total_cost_usd,
+             baseline_summary.total_cost_usd, max_cost_increase_ratio),
         ):
-            regressions.append("duration_regression")
-        if cost_increase is not None and cost_increase > max_cost_increase_ratio:
-            regressions.append("cost_regression")
+            if current is None or previous is None:
+                unavailable.append(metric)
+            # A zero baseline permits zero. Its increase ratio is undefined.
+            elif current > previous * (1 + budget):
+                regressions.append(metric + "_regression")
         comparisons[model] = EvalModelComparison(
             model=model,
             baseline=baseline_summary,
@@ -265,7 +303,8 @@ def compare_eval_reports(
             duration_increase_ratio=duration_increase,
             cost_increase_ratio=cost_increase,
             regressions=regressions,
-            passed=not regressions,
+            unavailable_checks=unavailable,
+            passed=not regressions and not unavailable,
         )
     return EvalComparisonReport(
         dataset_version=candidate.dataset_version,
@@ -371,27 +410,26 @@ def score_observation(case: EvalCase, observation: EvalObservation) -> EvalResul
             "insufficient_topic_focus",
         ),
     ]
-    duration = observation.metrics.get("duration_ms")
+    duration = _measured_duration(observation.metrics)
     if expectation.max_duration_ms is not None:
         checks.append(
             evaluate_threshold(
                 "duration_ms",
-                duration if isinstance(duration, int | float) else None,
+                duration,
                 MetricComparator.AT_MOST,
                 expectation.max_duration_ms,
-                "duration_budget_exceeded",
+                "duration_budget_exceeded" if duration is not None else "duration_unavailable",
             )
         )
-    usage = observation.metrics.get("usage")
-    cost = usage.get("cost_usd") if isinstance(usage, dict) else None
+    cost = _measured_cost(observation.metrics)
     if expectation.max_cost_usd is not None:
         checks.append(
             evaluate_threshold(
                 "cost_usd",
-                cost if isinstance(cost, int | float) else None,
+                cost,
                 MetricComparator.AT_MOST,
                 expectation.max_cost_usd,
-                "cost_budget_exceeded",
+                "cost_budget_exceeded" if cost is not None else "cost_unavailable",
             )
         )
     failures = [check.failure_code for check in checks if not check.passed]
@@ -528,6 +566,10 @@ async def _main() -> int:
                 baseline.require_compatible(
                     dataset.version, FOCUS_SCOPE, {model: ids for model in args.models}
                 )
+                for model in args.models:
+                    summary = baseline.summarize(model)
+                    if summary.total_cost_usd is None or summary.average_duration_ms is None:
+                        parser.error("baseline requires a price and duration for every case")
             if args.validate_only:
                 return 0
     except (OSError, ValueError) as exc:

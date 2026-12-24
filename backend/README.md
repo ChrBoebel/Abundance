@@ -221,6 +221,19 @@ changes. Invalid inputs exit with status 2. Dataset versions, model aliases,
 case IDs and scoring scope must match. Keep the case definitions and model
 revisions fixed when comparing changes to the engine.
 
+The comparison reports `priced_cases` and `timed_cases`. Missing charges or
+durations leave the corresponding totals or averages unset. A comparison
+with incomplete coverage fails and names its `unavailable_checks`. A live
+comparison rejects an incomplete baseline before the first model call.
+A measured zero baseline allows only zero for that metric. The relative
+change is undefined in that case.
+
+Run metrics v1.1 include `usage.model_calls` and `usage.priced_calls`. These
+count invocations of the structured model adapter, including interrupted
+ones. A missing provider charge makes `usage.cost_usd` unknown for that run.
+This does not count retries hidden inside a provider or Tavily charges.
+Older artifacts can establish coverage at the case level only.
+
 New runs score topic focus on the summary and claim statements only.
 Older reports without a `focus_scope` field counted the full Markdown,
 including the bibliography. You can compare two such reports offline.

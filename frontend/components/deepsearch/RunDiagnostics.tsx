@@ -147,7 +147,9 @@ export function RunDiagnostics({
         <span>
           Modellkosten ohne Tavily ·{' '}
           {usage.cost_usd == null
-            ? 'unbekannt'
+            ? usage.model_calls && usage.priced_calls != null
+              ? `unbekannt (Preise für ${usage.priced_calls} von ${usage.model_calls} Aufrufen)`
+              : 'unbekannt'
             : usage.cost_usd.toLocaleString('de-DE', { maximumFractionDigits: 6 }) + ' USD'}
         </span>
       </div>

@@ -235,6 +235,13 @@ export function metricsFromUnknown(value: unknown): RunMetrics | undefined {
     !isRecord(value.usage)
   ) return undefined
   const usage = value.usage
+  const { model_calls, priced_calls } = usage
+  const hasCoverage = model_calls !== undefined || priced_calls !== undefined
+  if (hasCoverage && (
+    !isCount(model_calls) || !isCount(priced_calls) ||
+    priced_calls > model_calls ||
+    (usage.cost_usd != null) !== (model_calls > 0 && model_calls === priced_calls)
+  )) return undefined
   if (
     !isCount(usage.input_tokens) ||
     !isCount(usage.output_tokens) ||
@@ -257,6 +264,7 @@ export function metricsFromUnknown(value: unknown): RunMetrics | undefined {
       input_tokens: usage.input_tokens,
       output_tokens: usage.output_tokens,
       total_tokens: usage.total_tokens,
+      ...(hasCoverage ? { model_calls: model_calls as number, priced_calls: priced_calls as number } : {}),
       cost_usd: usage.cost_usd as number | null | undefined,
     },
   }

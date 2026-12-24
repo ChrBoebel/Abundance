@@ -190,7 +190,7 @@ async def test_engine_emits_domain_events_and_enforces_evidence_boundary() -> No
     assert events[-2].data["metrics"]["duration_ms"] >= 0
     assert events[-2].data["metrics"]["evidence_count"] == 4
     manifest = events[-2].data["metrics"]["manifest"]
-    assert manifest["schema_version"] == "1.0"
+    assert manifest["schema_version"] == "1.1"
     assert manifest["graph_version"] == "research-graph-v10"
     assert manifest["outcome"] == "completed"
     assert manifest["requested_model"] == "mercury"

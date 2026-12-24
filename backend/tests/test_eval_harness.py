@@ -165,6 +165,53 @@ def test_eval_report_rejects_non_comparable_case_sets() -> None:
         raise AssertionError("comparison accepted mismatched eval cases")
 
 
+@pytest.mark.parametrize("field", ["cost", "duration"])
+def test_comparison_refuses_partial_measurements_in_either_run(field):
+    full = EvalRunReport(dataset_version="1", results_by_model={MODEL: [
+        _result(name, passed=True, duration_ms=100, cost_usd=1) for name in ("a", "b")
+    ]})
+    partial = full.model_copy(deep=True)
+    metrics = partial.results_by_model[MODEL][0].metrics
+    if field == "cost":
+        metrics["usage"].update(model_calls=2, priced_calls=1)
+        assert partial.summarize(MODEL).priced_cases == 1
+        assert partial.summarize(MODEL).total_cost_usd is None
+    else:
+        del metrics["duration_ms"]
+        assert partial.summarize(MODEL).timed_cases == 1
+        assert partial.summarize(MODEL).average_duration_ms is None
+    for a, b in ((full, partial), (partial, full)):
+        comparison = compare_eval_reports(a, b)
+        assert not comparison.passed
+        assert comparison.comparisons[MODEL].unavailable_checks == [field]
+        assert not comparison.comparisons[MODEL].regressions
+
+
+def test_zero_baseline_permits_only_a_zero_candidate():
+    free = EvalRunReport(dataset_version="1", results_by_model={MODEL: [
+        _result("a", passed=True, duration_ms=0, cost_usd=0)
+    ]})
+    assert compare_eval_reports(free, free).passed
+    paid = free.model_copy(deep=True)
+    paid.results_by_model[MODEL][0].metrics["usage"]["cost_usd"] = 0.001
+    comparison = compare_eval_reports(paid, free).comparisons[MODEL]
+    assert not comparison.passed
+    assert comparison.cost_increase_ratio is None
+    assert comparison.regressions == ["cost_regression"]
+
+
+@pytest.mark.parametrize("charge", [None, True, float("nan"), -1, "free"])
+def test_absolute_budget_requires_a_valid_price(charge):
+    observation = EvalObservation(
+        report=FocusReport(summary="Example", claims=[]),
+        evaluation=ReportEvaluation(),
+        metrics={"usage": {"cost_usd": charge}},
+    )
+    result = score_observation(load_dataset(DATASET).cases[0], observation)
+    assert "cost_unavailable" in result.failures
+    assert "cost_budget_exceeded" not in result.failures
+
+
 async def test_live_case_ignores_focus_terms_outside_summary_and_claims(monkeypatch):
     class Engine:
         async def stream(self, command):
@@ -199,7 +246,7 @@ def _saved_run():
 
 @pytest.mark.parametrize(
     "problem",
-    ["missing", "malformed", "version", "model", "cases", "duplicate", "legacy", "overlap"],
+    ["missing", "malformed", "version", "model", "cases", "duplicate", "legacy", "overlap", "unpriced"],
 )
 async def test_preflight_rejects_unusable_baseline_before_live_calls(
     problem, tmp_path, monkeypatch, capsys
@@ -218,6 +265,8 @@ async def test_preflight_rejects_unusable_baseline_before_live_calls(
         rows[MODEL] *= 2
     elif problem == "legacy":
         del data["focus_scope"]
+    elif problem == "unpriced":
+        del rows[MODEL][0]["metrics"]["usage"]
     elif problem == "overlap":
         output = baseline
     if problem != "missing":
