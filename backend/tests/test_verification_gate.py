@@ -9,7 +9,6 @@ import httpx
 import pytest
 
 from abundance_research import verification_gate as gate
-from abundance_research.adapters.openrouter_client import OpenRouterClient
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.observability import ModelUsage
 
@@ -338,18 +337,19 @@ async def test_cancelled_measurement_keeps_all_pairs():
     gate.check_result(result, CASES, MODEL)
 
 
-@pytest.mark.parametrize(("kind", "single"), [(gate.SingleRequestClient, True), (OpenRouterClient, False)])
-async def test_server_errors_are_not_repeated_by_the_sdk(kind, single):
+async def test_server_errors_are_not_repeated_by_the_sdk(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     requests = []
 
     def handle(request):
         requests.append(request)
         return httpx.Response(503, json={"error": {"message": "busy", "code": 503}})
 
-    chat_model = kind("test-key", max_retries=0)._build_chat_model("test/model", 10)
+    client = gate.live_client()
+    assert client._max_retries == 0
+    chat_model = client._build_chat_model("test/model", 10)
     transport = httpx.MockTransport(handle)
     chat_model.client.sdk_configuration.async_client = httpx.AsyncClient(transport=transport)
     with pytest.raises(Exception):  # noqa: B017
         await asyncio.wait_for(chat_model.ainvoke("test"), timeout=2)
-    # The second case documents why the gate cannot rely on max_retries=0.
-    assert (len(requests) == 1) is single
+    assert len(requests) == 1

@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 from collections.abc import Callable, Mapping
+from itertools import count
 from typing import Any, NoReturn, TypeVar
 
+import httpx
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.utils.function_calling import convert_to_json_schema
 from langchain_openrouter import ChatOpenRouter
 from pydantic import BaseModel, SecretStr, ValidationError
 
 from abundance_research.application.errors import FailureCode, ResearchFailure
-from abundance_research.observability import ModelUsage
+from abundance_research.observability import ArtifactKind, ArtifactRevision, ModelUsage
 
 StructuredOutput = TypeVar("StructuredOutput", bound=BaseModel)
 ChatModelFactory = Callable[[str, int], Any]
@@ -48,6 +51,15 @@ class ModelCatalog:
         return model
 
     @classmethod
+    def artifact(cls, alias: str) -> ArtifactRevision:
+        """Record which provider model an alias stood for during a run."""
+        try:
+            version = cls.resolve(alias)
+        except ResearchFailure:
+            version = "unresolved"
+        return ArtifactRevision(kind=ArtifactKind.MODEL, name=alias, version=version)
+
+    @classmethod
     def aliases(cls) -> tuple[str, ...]:
         """Return stable model aliases in display order."""
         return tuple(cls._MODELS)
@@ -74,6 +86,18 @@ def _strict_schema(output_type: type[BaseModel]) -> dict[str, Any]:
     return schema
 
 
+def _was_refused(exc: Exception) -> bool:
+    """Tell whether the provider turned a request away before answering it.
+
+    A timeout while waiting for the answer does not count. That request may
+    still be running and charged, so a repetition could pay for it twice.
+    """
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int):
+        return status == 429 or status >= 500
+    return isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout)
+
+
 class OpenRouterClient:
     """Send bounded requests and account for them. It holds no prompts or tools."""
 
@@ -84,6 +108,7 @@ class OpenRouterClient:
         base_url: str = "https://openrouter.ai/api/v1",
         timeout_seconds: float = 90.0,
         max_retries: int = 2,
+        retry_delay_seconds: float = 1.0,
         chat_model_factory: ChatModelFactory | None = None,
     ) -> None:
         """Initialize provider configuration without exposing credentials."""
@@ -96,13 +121,14 @@ class OpenRouterClient:
         self._base_url = base_url
         self._timeout_seconds = timeout_seconds
         self._max_retries = max_retries
+        self._retry_delay_seconds = retry_delay_seconds
         self._chat_model_factory = chat_model_factory or self._build_chat_model
         self._usage: dict[str, ModelUsage] = {}
 
     def _build_chat_model(self, model_id: str, max_tokens: int) -> ChatOpenRouter:
         """Build the official LangChain OpenRouter integration without tools."""
         is_default = model_id == ModelCatalog.resolve(ModelCatalog.DEFAULT_ALIAS)
-        return ChatOpenRouter(
+        chat_model = ChatOpenRouter(
             model=model_id,
             api_key=self._api_key,
             base_url=self._base_url,
@@ -111,12 +137,17 @@ class OpenRouterClient:
             temperature=None if model_id.startswith(("openai/", "anthropic/")) else 0,
             max_tokens=max_tokens,
             timeout=int(self._timeout_seconds * 1000),
-            max_retries=self._max_retries,
+            max_retries=0,
             openrouter_provider={
                 "require_parameters": True,
                 "sort": "price" if is_default else "throughput",
             },
         )
+        # The SDK retries for a period of time and reports only the last answer.
+        # Zero merely omits the setting, which selects the SDK's own default.
+        # This client counts its retries instead, so that call limits hold.
+        chat_model.client.sdk_configuration.retry_config = None
+        return chat_model
 
     async def complete(
         self,
@@ -159,15 +190,21 @@ class OpenRouterClient:
                 SystemMessage(content=system),
                 HumanMessage(content=json.dumps(payload, ensure_ascii=False)),
             ]
-            raw = None
-            try:
-                response = await structured_model.ainvoke(messages)
-                if isinstance(response, dict):
-                    raw = response.get("raw")
-            finally:
-                # A timeout or cancelled invocation has unknown charges. It
-                # must not disappear behind the successful calls in a run.
-                self._record_usage(usage_key, raw)
+            for attempt in count():
+                raw = None
+                try:
+                    response = await structured_model.ainvoke(messages)
+                    if isinstance(response, dict):
+                        raw = response.get("raw")
+                    break
+                except Exception as exc:
+                    if attempt >= self._max_retries or not _was_refused(exc):
+                        raise
+                finally:
+                    # A timeout or cancelled invocation has unknown charges. It
+                    # must not disappear behind the successful calls in a run.
+                    self._record_usage(usage_key, raw)
+                await asyncio.sleep(self._retry_delay_seconds * 2**attempt)
             if isinstance(response, dict) and "parsed" in response:
                 parsed = response["parsed"]
                 # The LangChain JSON parser can close a truncated object. A

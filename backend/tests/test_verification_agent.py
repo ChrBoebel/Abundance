@@ -314,7 +314,9 @@ async def test_shared_client_errors_stop_new_pairs(status):
             await asyncio.sleep(0)
             raise ProviderError("private provider text")
 
-    client = OpenRouterClient("test-key", chat_model_factory=lambda model, tokens: Chat())
+    client = OpenRouterClient(
+        "test-key", max_retries=0, chat_model_factory=lambda model, tokens: Chat()
+    )
     with pytest.raises(ResearchFailure) as caught:
         await ClaimVerificationAgent(client).verify_claims(
             Inquiry(question="Was sank?"), report_of(10), model="deepseek-v4-flash"

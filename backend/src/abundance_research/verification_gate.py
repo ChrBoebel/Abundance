@@ -21,7 +21,6 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from langchain_openrouter import ChatOpenRouter
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from abundance_research.adapters.openrouter_client import ModelCatalog, OpenRouterClient
@@ -510,20 +509,10 @@ def _select(passing: Sequence[tuple[str, Fraction, float | None]]) -> tuple[str 
     return next(name for name, cost in leaders if cost == min(costs)), "cost"
 
 
-class SingleRequestClient(OpenRouterClient):
-    """Send every call once. The SDK otherwise repeats server errors by default."""
-
-    def _build_chat_model(self, model_id: str, max_tokens: int) -> ChatOpenRouter:
-        chat_model = super()._build_chat_model(model_id, max_tokens)
-        # `max_retries=0` only omits the setting, which selects the SDK default.
-        chat_model.client.sdk_configuration.retry_config = None
-        return chat_model
-
-
-def live_client() -> SingleRequestClient:
+def live_client() -> OpenRouterClient:
     """Use the production endpoint and timeout without transport retries."""
     settings = AbundanceSettings.from_environment()
-    return SingleRequestClient(
+    return OpenRouterClient(
         os.environ.get("OPENROUTER_API_KEY", ""),
         base_url=settings.openrouter_base_url,
         timeout_seconds=settings.provider_timeout_seconds,
