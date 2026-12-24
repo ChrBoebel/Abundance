@@ -100,3 +100,36 @@ cmp evals/title_hints.csv /tmp/title_hints.csv
 The [exporter](../backend/evals/title_hints.py) checks the corpus fingerprints,
 ordered cases, shared hybrid results, overall scores and intervals.
 A silent `cmp` with exit code zero confirms a byte-for-byte match.
+
+## Repeat the same queries on Atlas
+
+The [Atlas comparison](../backend/evals/atlas_hints.py) keeps the 780
+targets and their three-word hints fixed. Prepare the SQLite and SVD
+indexes of both [exports](atlas.md#steps) first. From `backend/`, run
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+python -m evals.atlas_hints --corpus data/atlas.jsonl --base data/extended.jsonl
+```
+
+The evaluator checks the recording, the digest of the complete Atlas file
+and its 603,095-record prefix. It verifies each target's ID, title, field
+and period in both indexes. It runs each of the three methods on both
+catalogs and reports changes in the first result and in rank compared with
+the recorded search. Omitting `--base` compares Atlas directly to the
+recording, mixing changes in data and ranking code.
+
+Each method gets a paired comparison between the two sizes. For a lost
+first place, the output distinguishes a newly added work, an existing
+work and an empty response. `same_title` counts overlapping cases with
+the same title but a different work ID. The multilingual E5 index is
+unused. Keep the two exports and ranking code fixed until the command
+returns. Record the commit alongside the JSON because `ranker_sha256`
+covers only `scholar.py` and `scholar_vectors.py`.
+
+The targets come from the earlier catalog. These queries measure whether
+known papers remain easy to find, with 30 cases per field. They do not
+sample the added works. The larger index changes term weights, vocabulary
+and SVD projections. The original works come first in the file, so a tie
+resolved by row order can favor them. Differences between fields are
+exploratory.

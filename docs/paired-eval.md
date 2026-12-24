@@ -191,6 +191,14 @@ three source links behind supported claims represented **two distinct
 works**. These figures describe a replay of saved metadata. A live run can
 spend the free reading slots on other sources and produce different claims.
 
+As a separate check, we passed every stored title and URL in the
+[6,808,154-work Atlas](atlas.md) through `bare_title` in
+[`d5aeaaf`](https://github.com/ChrBoebel/Abundance/blob/d5aeaaf/backend/src/abundance_research/application/works.py)
+and [`1c708d9`](https://github.com/ChrBoebel/Abundance/blob/1c708d9/backend/src/abundance_research/application/works.py).
+The result was identical for every record. The scan reproduced the
+catalog digest. This checks for unintended changes to stored titles.
+The same papers can appear under different headings in web search.
+
 ## Matched conditions
 
 Run the cases on one checkout, in fresh processes, with the same model,
