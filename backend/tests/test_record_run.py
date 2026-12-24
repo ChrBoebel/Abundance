@@ -16,8 +16,10 @@ def test_export_links_claims_to_sources_without_private_data():
     result["report"]["claims"][2]["counter_evidence"][0]["quotes"] = {"x": PRIVATE}
     result["report"]["evidence"][0]["excerpt"] = PRIVATE
     result["claim_checks"][0]["quote"] = PRIVATE
+    result["trace"]["searches"][0]["query"] = PRIVATE
     trace = recorder.record(result)
     text = json.dumps(trace)
+    assert trace["searches"] and all("query" not in row for row in trace["searches"])
     assert PRIVATE not in text and '"quote' not in text and "Statement" not in text
     assert [item["id"] for item in trace["sources"]] == ["S1", "S2", "S3", "S4"]
     assert trace["sources"][0]["origins"] == ["passages", "catalog"]

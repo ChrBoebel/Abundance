@@ -1,8 +1,9 @@
 """Export one finished live run as compact public evidence.
 
 Reads a result of `evals.live_comparison`, makes no request and prints JSON.
-The file names searches, sources and verdicts, but contains no quotes, summary,
-error text or internal IDs. Pass `--statements` only after reviewing the claims.
+The file includes search counts, sources and verdicts. It omits generated
+queries, quotes, summaries, errors and internal IDs. Pass `--statements`
+only after reviewing the claims.
 
     python -m evals.record_run evals/results/live-….json > recorded-run.json
 """
@@ -75,7 +76,7 @@ VERIFICATION = (
     "not_checked_claim_count",
 )
 TRACK = ("origin", "status", "query_count", "hit_count", "opened_count", "used_count")
-SEARCH = ("origin", "round", "relation", "query", "hits", "leads", "failed")
+SEARCH = ("origin", "round", "relation", "hits", "leads", "failed")
 ROUND = ("round", "leads", "opened", "gaps", "followUps")
 PASSAGE = ("text_basis", "document_id", "start", "end")
 _SECRET_PARAMETER = re.compile(
