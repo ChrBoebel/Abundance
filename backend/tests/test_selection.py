@@ -4,6 +4,7 @@ from itertools import permutations
 
 import pytest
 
+from abundance_research.application.contracts import Screening
 from abundance_research.application.selection import WorkSelection
 from abundance_research.domain import (
     EvidenceRecord,
@@ -128,3 +129,87 @@ def test_likely_originals_are_read_before_other_pages() -> None:
     # The search for counterevidence keeps the order of the search engine.
     units = [*UNITS[:2], UNITS[2].model_copy(update={"relation": EvidenceRelation.CHALLENGES})]
     assert [work.id for work in select(blog, PUBMED, units=units).works_to_read(1)] == ["blog"]
+
+
+ABSTRACT = PUBMED.model_copy(update={"metadata": {"partial": True}})
+LEAD = lead(TITLE, number=7).model_copy(update={"urls": ["https://doi.org/10.1000/7"]})
+
+
+@pytest.mark.parametrize("found", list(permutations([ABSTRACT, LEAD])))
+def test_a_work_known_by_its_abstract_is_still_opened(found) -> None:
+    selection = select(*found)
+    [wanted] = selection.leads_to_open(set(), 4)
+    assert wanted.title.rstrip(".") == TITLE and "https://doi.org/10.1000/7" in wanted.urls
+    full = page("full", TITLE, "https://doi.org/10.1000/7", SourceKind.ACADEMIC)
+    selection.add_opened({wanted.key: full}, [wanted])
+    assert [work.id for work in selection.works_to_read(8)] == ["full"]
+
+
+def test_an_abstract_without_a_lead_is_searched_by_its_bare_title() -> None:
+    [wanted] = select(
+        ABSTRACT.model_copy(update={"title": f"{TITLE} - PubMed"})
+    ).leads_to_open(set(), 4)
+    assert (wanted.title, wanted.urls) == (TITLE, [])
+
+
+def test_a_full_text_is_not_opened_again() -> None:
+    assert select(PUBMED, LEAD).leads_to_open(set(), 4) == []
+
+
+def test_screening_orders_works_and_leaves_places_empty() -> None:
+    pages = [
+        page(f"p{n}", f"Report {n} on hybrid work", f"https://p{n}.example.org/x", SourceKind.OTHER)
+        for n in range(6)
+    ]
+    selection = select(*pages, lead(OFF_TOPIC, number=1), lead("Hybrid work trial", number=2))
+    keys = {item.title: item.key for item in selection.unread()}
+    named = [keys[item.title] for item in pages]
+    selection.screen(
+        Screening(studies=(keys["Hybrid work trial"], named[3], "unknown"), reports=tuple(named[:3]))
+    )
+    assert [item.title for item in selection.leads_to_open(set(), 4)] == ["Hybrid work trial"]
+    # Two of six places at most go to reports, and nobody fills the others.
+    assert [work.id for work in selection.works_to_read(6)] == ["p3", "p0", "p1"]
+    # On a current question, reports may be all there is.
+    selection.screen(Screening(reports=tuple(named[:5])))
+    assert len(selection.works_to_read(8)) == 5
+
+
+COPY = page("copy", TITLE, "https://newsletter.example.com/p/hybrid", SourceKind.OTHER)
+
+
+@pytest.mark.parametrize("found", list(permutations([COPY, LEAD])))
+def test_a_page_with_the_title_of_a_study_does_not_replace_it(found) -> None:
+    selection = select(*found)
+    [candidate] = selection.unread()
+    # The host of the page would make the study itself look like a report.
+    assert candidate.host == ""
+    [wanted] = selection.leads_to_open(set(), 4)
+    assert "https://doi.org/10.1000/7" in wanted.urls and COPY.url not in wanted.urls
+    full = page("full", TITLE, "https://doi.org/10.1000/7", SourceKind.ACADEMIC)
+    selection.add_opened({wanted.key: full}, [wanted])
+    assert [work.id for work in selection.works_to_read(8)] == ["full"]
+    # If the study cannot be opened, the page is still better than nothing.
+    assert [work.id for work in select(*found).works_to_read(8)] == ["copy"]
+
+
+def test_a_report_that_was_read_leaves_room_for_the_study_in_round_two() -> None:
+    known = COPY.model_copy(update={"secondary": True, "work_key": LEAD.key})
+    selection = WorkSelection(UNITS, [known])
+    selection.add_results({"web": TrackResult(leads=[LEAD])})
+    [wanted] = selection.leads_to_open(set(), 4)
+    full = page("full", TITLE, "https://doi.org/10.1000/7", SourceKind.ACADEMIC)
+    selection.add_opened({wanted.key: full}, [wanted])
+    assert [work.id for work in selection.works_to_read(8)] == ["full"]
+    assert [work.id for work in selection.known_works()] == ["copy"]
+
+
+def test_the_same_text_under_two_titles_is_one_work() -> None:
+    text = " ".join(f"word{n} in the abstract of this study" for n in range(30))
+    first = PUBMED.model_copy(update={"excerpt": f"{text} More on one site."})
+    second = page(
+        "other", "A working paper under an earlier name", "https://ssrn.com/9", SourceKind.ACADEMIC
+    ).model_copy(update={"excerpt": f"Posted here. {text}"})
+    assert len(select(first, second).works_to_read(8)) == 1
+    third = second.model_copy(update={"excerpt": "Another text " * 60})
+    assert len(select(first, third).works_to_read(8)) == 2

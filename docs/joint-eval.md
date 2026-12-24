@@ -109,9 +109,114 @@ reported an 8–19% decline in productivity during the pandemic shift to
 working from home. Its comparison is before versus during the shift.
 It cannot isolate the effect of offering two days at home.
 
+## Repeating the test after each change
+
+The follow-up pilots used the same question, models, index sizes and budgets
+for selecting sources. Each one started with a fresh process. The prompts
+and reading policy changed between pilots, and live web results can vary.
+These are development observations on one question. The figures include
+every run, even those that did poorly.
+
+| Three runs per pilot | Assessed / selected | Failed reads | Median time | Model USD, total | Tavily credits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [First pilot](quality/hybrid-work-v14.json) | 22/24 | 2 | 130.878 s | 0.012693 | 39 |
+| [B. Title screening and fuller originals](quality/hybrid-work-screening.json) | 10/18 | 8 | 129.346 s | 0.012573 | 28 |
+| [C. Shorter reading outputs and unit checks](quality/hybrid-work-reader.json) | 24/24 | 0 | 98.448 s | 0.009034 | 33 |
+| [D. Findings by question](quality/hybrid-work-coverage.json) | 23/23 | 0 | 89.186 s | 0.009563 | 34 |
+| [E. Prefer the original over a matching headline](quality/hybrid-work-originals.json) | 23/23 | 0 | 69.950 s | 0.008103 | 33 |
+
+### B. A better source can still yield a worse answer
+
+The first change kept searching for the full article after finding an
+abstract. It also screened titles before reading them. The third run
+recorded three truncated reading responses at the 4,000-token output
+limit. Earlier runs recorded failures without the provider finish reason.
+The [source](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/#Fig2)
+itself describes the drop as 2.4% alongside the two rates. One report
+repeated this wording. Subtracting the rates gives **2.4 percentage
+points**. Dividing that difference by the starting rate gives **33.3%**.
+
+### C. Complete reading still leaves gaps
+
+The next change requested no reasoning for reading, title screening and
+gap review. It also introduced a check for unit conflicts. All 24 reads
+returned an assessment. The verifier accepted 15 of 15 statements. In
+this series, too, no answer gave both requested rates with their units.
+
+1. The first run used 8.59% and 5.33%. The figures are accurate for
+   [non-managers](https://www.nature.com/articles/s41586-024-07500-2).
+   They do not answer the question about the whole sample.
+2. The second run described what was missing in a secondary report, even
+   though the search had also retrieved the original.
+3. The third run gave 7.20 and 4.80 without units. A relative drop of
+   one third later in the same sentence did not supply the missing units.
+
+None of the six reports from B and C included an explicit objection. Several
+mentioned the [Indian IT study](https://doi.org/10.1086/721803) as a
+separate observation. An experiment with optional hybrid work and a
+pandemic switch to full-time remote work address different questions.
+The difference matters when applying the results elsewhere.
+Both pilots failed acceptance.
+
+### D. Source identity changes the interpretation
+
+The reader now assigned findings to subquestions, distinguishing overall
+results from subgroups. The editor could use two of those findings to fill
+missing answers. The verifier supported 14 of 15 statements. Two reports
+included both requested rates. A closer check still found problems.
+
+1. The first run passed the automated report checks. It treated the working
+   paper and journal version of a call-center experiment as separate works.
+   The treatment also got described as entirely remote. Participants worked
+   at home **four days a week** and spent the fifth in the office, as the
+   [NBER account](https://www.nber.org/digest/sep13/evidence-chinese-experiment-working-home)
+   and [published paper](https://doi.org/10.1093/qje/qju032) explain.
+2. The second run selected a page with the title of the main study and
+   missed the original article. It left out both rates.
+3. The third run gave both rates in a statement with extra details. The
+   verifier marked the support insufficient. A change in output per hour
+   at another company also appeared as an objection to a result on formal
+   performance reviews. These outcomes can move independently.
+
+These are development failures. Counting matched citations alone would
+have missed the first one.
+
+### E. An original article still leaves room for mistakes
+
+The next version kept the original lookup open when a second website used
+the same headline. It tightened duplicate and objection checks. All three
+runs read the Nature article itself, once at the publisher and twice at
+PubMed Central. Each cited just two sources for supported claims. None
+identified a qualifying objection. All three missed the acceptance target.
+
+- The first report gave only a relative drop, in a statement the verifier
+  did not check. The second gave **4.80% versus 7.20%** with the correct
+  group labels. The last gave 7.20 and 4.80 and stated that no unit was
+  available. [Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/#Fig2)
+  supplies that context.
+- Two reports repeated the broad claim about long commutes. The
+  [two cutoffs discussed above](#run-1--a-subgroup-needs-its-cutoff)
+  matter when interpreting it.
+- The verifier supported 14 statements out of 15, with one unchecked.
+  Correctly identifying the article did not establish that the answer
+  covered the comparison, units and scope the reader requested.
+
+The next test needs to distinguish an omission during reading from an
+omission when drafting the answer. This is also why a different subject
+is necessary before drawing any conclusion about general performance.
+
+### What the privacy test covers
+
+The series exports omit the source text and prompts. They cannot establish
+whether a private text ever left the system. The separate
+[canary test](../backend/tests/test_joint_canary.py) puts unique markers in
+an unreleased document and checks model and search requests, events and
+logs on the normal path and six failure paths. The test replaces the
+provider transports. It makes no claim about external provider behavior.
+
 ## What this comparison establishes
 
-This series tests one question under one configuration. It exposed omitted
+This comparison tests one question through successive changes. It exposed omitted
 units, gaps in question coverage and multiple accounts of one study.
 It supplies no estimate of the advantage over web search alone. That needs
 a paired evaluation on additional questions.

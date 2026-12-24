@@ -21,7 +21,7 @@ from research_fakes import (
 
 from abundance_research.adapters.openrouter_client import OpenRouterClient
 from abundance_research.adapters.verification import ClaimVerificationAgent
-from abundance_research.application.contracts import ResearchCommand
+from abundance_research.application.contracts import ResearchCommand, Screening
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.policy import ResearchCapabilityPolicy
@@ -33,6 +33,7 @@ from abundance_research.domain import (
     EvidenceRecord,
     Origin,
     ResearchMode,
+    SourceAssessment,
     SourceKind,
     TrackResult,
 )
@@ -122,7 +123,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     metrics = events[-2].data["metrics"]
     assert metrics["manifest"]["graph_version"] == "research-graph-v14"
     assert {item["operation"] for item in metrics["operations"]} == {
-        "plan.create", "evidence.search", "evidence.open", "evidence.read", "evidence.gaps",
+        "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",
     }  # fmt: skip
     assert metrics["failed_operation_count"] == 0
@@ -220,6 +221,7 @@ async def test_copies_of_one_work_take_one_place_and_name_every_finder() -> None
                         title=f"{title} | Nature",
                         url=f"https://example.org/copy/{unit.id}",
                         excerpt="Attrition fell by one third.",
+                        assessment=SourceAssessment(source_kind=SourceKind.ACADEMIC),
                     )
                 ]
             )
@@ -261,7 +263,7 @@ async def test_an_opened_original_replaces_the_editorial_note() -> None:
     assert "passage" not in work
 
     class Closed(FakeOpener):
-        async def open(self, leads, *, max_fallbacks=0):
+        async def open(self, leads, *, max_fallbacks=0, questions=()):
             raise unavailable()
 
     events = await collect(joint(agents=[Notes(Origin.PASSAGES), FailingAgent()], opener=Closed()))
@@ -288,7 +290,10 @@ async def test_gaps_cause_exactly_one_follow_up_round_within_all_limits() -> Non
     assert any("Gap 0" in item["title"] for item in report["evidence"])
     assert model.calls.count("read") == QUICK.max_works
     reviews = [event.data for event in events if event.type == "review.completed"]
-    assert [(row["round"], row["gap_count"]) for row in reviews] == [(1, 2), (2, 0)]
+    assert [(row["round"], row.get("gap_count")) for row in reviews] == [(1, 2), (2, None)]
+    # The second round has no gap review, which is neither zero gaps nor a failure.
+    assert reviews[0]["gap_review_failed"] is False
+    assert "gap_review_failed" not in reviews[1] and reviews[1]["follow_up_count"] == 0
 
 
 @pytest.mark.parametrize("mode", ResearchMode)
@@ -316,8 +321,9 @@ async def test_every_mode_stays_within_its_model_call_budget(mode) -> None:
     assert model.calls.count("read") == limits.max_works
     assert len(agent.units) == limits.max_web_searches
     assert len(verifier.pairs) <= limits.max_pairs
-    assert len(set(model.calls)) == 5  # Nothing was confirmed, so nothing was written.
+    assert len(set(model.calls)) == 6  # Nothing was confirmed, so nothing was written.
     assert all(model.calls.count(role) == 1 for role in ("plan", "gaps", "compose", "repair"))
+    assert model.calls.count("screen") == 2
     # The counter-search is never cut from a full plan.
     assert any(unit.relation.value == "challenges" for unit in agent.units)
 
@@ -867,3 +873,161 @@ async def test_high_confidence_needs_every_confirmed_claim_to_qualify() -> None:
     report = published(await collect(joint(Certain())))["report"]
     # One plain web page per claim is no corroboration.
     assert report["confidence"] == "medium"
+
+
+async def test_works_left_out_by_the_screening_are_neither_opened_nor_read() -> None:
+    class Strict(FakeModel):
+        async def screen_works(self, inquiry, facets, candidates, *, model):
+            self._call("screen", model)
+            return Screening(studies=tuple(c.key for c in candidates if "Question one" in c.title))
+
+    model, opener = Strict(), FakeOpener()
+    events = await collect(joint(model, opener=opener, reading_model_alias="cheap-reader"))
+    titles = [item["title"] for item in published(events)["report"]["evidence"]]
+    assert titles and all("Question one" in title for title in titles)
+    assert all("Question one" in item.title for item in opener.opened)
+    assert model.models["screen"] == "cheap-reader"
+    # Long originals are searched for every question, not only for their own.
+    assert {"Question one", "Question two", "What contradicts it?"} <= set(opener.questions)
+
+
+@pytest.mark.parametrize("fails", [True, False])
+async def test_without_a_usable_screening_the_search_order_applies(fails) -> None:
+    class Unable(FakeModel):
+        async def screen_works(self, inquiry, facets, candidates, *, model):
+            if fails:
+                raise RuntimeError("private provider details")
+            return Screening()
+
+    events = await collect(joint(Unable()))
+    assert published(events)["report"]["claims"]
+    assert "private provider details" not in str(events)
+
+
+WRONG_UNIT = "Attrition was 2.4% lower with hybrid work (means 7.20 vs. 4.80)."
+
+
+class Mislabelling(FakeModel):
+    """Compose one claim that repeats the wrong unit of its source."""
+
+    fixed = "Attrition was 7.2% without and 4.8% with hybrid work."
+
+    async def compose_claims(self, *args, **options):
+        first, *others = await super().compose_claims(*args, **options)
+        return [first.model_copy(update={"statement": WRONG_UNIT}), *others]
+
+    async def repair_claims(self, inquiry, claims, rows, *, model, remarks=None):
+        self._call("units" if remarks else "repair", model)
+        return [claim.model_copy(update={"statement": self.fixed}) for claim in claims]
+
+
+async def test_a_wrong_unit_is_reworded_before_the_verification() -> None:
+    model, verifier = Mislabelling(), FakeVerifier()
+    report = published(await collect(joint(model, verifier=verifier)))["report"]
+    assert model.calls.count("units") == 1 and "repair" not in model.calls
+    assert WRONG_UNIT not in str(report)
+    claims = {claim["statement"]: claim["verdict"] for claim in report["claims"]}
+    assert claims[Mislabelling.fixed] == "supports"
+
+
+async def test_a_wrong_unit_that_remains_is_never_confirmed() -> None:
+    class Stubborn(Mislabelling):
+        fixed = WRONG_UNIT
+
+    seen = []
+
+    def decide(claim):
+        seen.append(claim.statement)
+        return ClaimVerificationVerdict.SUPPORTS
+
+    data = published(await collect(joint(Stubborn(), verifier=FakeVerifier(decide))))
+    [kept] = [claim for claim in data["report"]["claims"] if claim["statement"] == WRONG_UNIT]
+    assert WRONG_UNIT not in seen and WRONG_UNIT not in data["report"]["summary"]
+    assert (kept["verdict"], kept["confidence"]) == ("not_checked", "low")
+    assert any("as their difference" in note for note in kept["uncertainty_notes"])
+    summary = data["evaluation"]["claim_verification"]
+    assert summary["not_checked_claim_count"] == 1 and summary["status"] == "partial"
+
+
+async def test_failed_readings_and_gap_reviews_are_reported_as_such() -> None:
+    class Weak(FakeModel):
+        async def read_work(self, inquiry, record, questions, *, model):
+            if self.calls.count("read"):
+                raise ResearchFailure(FailureCode.MODEL_OUTPUT_INVALID, "public")
+            return await super().read_work(inquiry, record, questions, model=model)
+
+        async def find_gaps(self, *args, **options):
+            raise ResearchFailure(FailureCode.MODEL_OUTPUT_INVALID, "public")
+
+    events = await collect(joint(Weak()))
+    report = published(events)["report"]
+    read = [item["read"] for item in report["evidence"]]
+    assert read.count(True) == 1 and read.count(False) == len(read) - 1 > 0
+    tracks = [track for track in report["tracks"] if track["opened_count"]]
+    assert any(track["read_count"] < track["opened_count"] for track in tracks)
+    message = only(events, "evidence.assessment.completed").message
+    assert message == f"1 von {len(read)} Quellen ausgewertet"
+    review = only(events, "review.completed")
+    assert review.data["gap_review_failed"] is True and "ausgefallen" in review.message
+    assert "gap_count" not in review.data
+    assert "unevaluated sources" in report["open_questions"][-1]["question"]
+
+
+async def test_a_subgroup_never_stands_in_for_the_whole_sample() -> None:
+    class Partial(FakeModel):
+        """Read both results, but let the editor use only the one for a subgroup."""
+
+        async def read_work(self, inquiry, record, questions, *, model):
+            reading = await super().read_work(inquiry, record, questions, model=model)
+            [found] = reading.findings
+            quotes = record.excerpt.split(" evidence ")
+            whole = found.model_copy(
+                update={"question": questions[0], "statement": f"All staff: {record.title}"}
+            )
+            part = whole.model_copy(
+                update={"subgroup": True, "statement": "Managers only", "quote": quotes[0]}
+            )
+            whole = whole.model_copy(update={"quote": quotes[1]})
+            return reading.model_copy(update={"findings": [whole, part], "secondary": False})
+
+        async def compose_claims(self, inquiry, plan, evidence, findings, **options):
+            assert [facet.question for facet in plan.facets][-1] == "Late gap"
+            chosen = [finding for finding in findings if finding.subgroup][:1]
+            return await super().compose_claims(inquiry, plan, evidence, chosen, **options)
+
+    model = Partial(gaps=[facet("Late gap")])
+    events = await collect(joint(model, agents=[FakeAgent()]))
+    statements = [claim["statement"] for claim in published(events)["report"]["claims"]]
+    assert statements[0].startswith("All staff: ") and "Managers only" in statements
+    started = only(events, "synthesis.started").data
+    row = started["coverage"][0]
+    assert row["own_results"] == row["subgroup_results"] == row["works"] > 0
+    assert [item["round"] for item in started["coverage"]] == [1, 1, 1, 2]
+    assert started["unassigned_finding_count"] == started["withheld_finding_count"] == 0
+    # Only counts leave the run at this point.
+    assert "Question one" not in str(started) and "Managers" not in str(started)
+
+
+async def test_details_from_elsewhere_leave_the_sentence_before_the_verification() -> None:
+    class Wordy(FakeModel):
+        shorter = "Attrition fell."
+
+        async def compose_claims(self, *args, **options):
+            first, *others = await super().compose_claims(*args, **options)
+            long = f"In 2024, among 1,612 staff: {first.statement}"
+            return [first.model_copy(update={"statement": long}), *others]
+
+        async def repair_claims(self, inquiry, claims, rows, *, model, remarks=None):
+            self._call("reword", model)
+            assert "does not state 2024, 1,612" in next(iter((remarks or {}).values()))
+            return [claims[0].model_copy(update={"statement": self.shorter})]
+
+    class Unhelpful(Wordy):
+        shorter = "In 2024, attrition fell."
+
+    for model, kept in ((Wordy(), False), (Unhelpful(), True)):
+        report = published(await collect(joint(model)))["report"]
+        assert model.calls.count("reword") == 1
+        # Without a better wording, the claim is verified as it is.
+        assert ("1,612 staff" in str(report["claims"])) is kept
+        assert {claim["verdict"] for claim in report["claims"]} == {"supports"}

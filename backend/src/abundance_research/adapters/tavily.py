@@ -283,7 +283,15 @@ _RETRACTED = re.compile(r"\b(?:retracted|withdrawn|retraction)\b")
 _MAX_QUERY_CHARS = 400
 _MAX_URLS = 20
 _EXTRACT_ROUNDS = 2
-_FALLBACK_RESULTS = 3
+_FALLBACK_RESULTS = 5
+_FULL_TEXT_CHARS = 4000
+# These pages show an abstract, however long their lists of related work are.
+_ABSTRACT_PAGE = re.compile(
+    r"https?://(?:pubmed\.ncbi\.nlm\.nih\.gov/\d+|(?:papers\.)?ssrn\.com/(?:abstract|sol3/papers)"
+    r"|(?:export\.)?arxiv\.org/abs/|(?:www\.)?nber\.org/papers/w\d+/?$)",
+    re.IGNORECASE,
+)
+_NATURE_DOI = re.compile(r"10\.1038/(s\d{5}-\d{3}-\d{5}-[0-9x])")
 _OPENING_CHARS = 6000
 _MAX_ACCOUNTS = 1024
 
@@ -434,8 +442,17 @@ def _candidate_urls(lead: Lead) -> list[str]:
         if parts.hostname == "arxiv.org" and parts.path.startswith("/abs/"):
             # The abstract page omits the results. The PDF names the same work.
             urls.append(url.replace("/abs/", "/pdf/", 1))
+        doi = normalize_doi(url)
+        if doi and (match := _NATURE_DOI.fullmatch(doi)):
+            # The resolver often returns no text. The article link is part of the DOI.
+            urls.append(f"https://www.nature.com/articles/{match[1]}")
         urls.append(url)
     return list(dict.fromkeys(urls))
+
+
+def _is_partial(url: str, text: str) -> bool:
+    """Tell whether a page can hold only an abstract or a short part of the work."""
+    return len(text) < _FULL_TEXT_CHARS or bool(_ABSTRACT_PAGE.match(url))
 
 
 def _link_key(url: str) -> tuple[str, str, str]:
@@ -567,14 +584,22 @@ class TavilyWebAgent:
                 research_unit_id=unit.id,
                 origins=[Origin.WEB],
                 work_key=work_key(url=url, title=title),
-                metadata={"provider": self.name, "query": unit.question, "score": item.get("score")},
+                metadata={
+                    "provider": self.name,
+                    "query": unit.question,
+                    "score": item.get("score"),
+                    "partial": name == "content" or _is_partial(url, text),
+                },
             )
         return None
 
     async def open(
-        self, leads: Sequence[Lead], *, max_fallbacks: int = 0
+        self, leads: Sequence[Lead], *, max_fallbacks: int = 0, questions: Sequence[str] = ()
     ) -> dict[str, EvidenceRecord]:
         """Open known works by link, then search for at most `max_fallbacks` titles.
+
+        A link that yields only an abstract does not end the search for the full text.
+        `questions` select passages here and are never sent.
 
         The account of the first lead's unit receives the usage of the whole call.
         """
@@ -609,35 +634,70 @@ class TavilyWebAgent:
                 link, candidates = batch.get(_link_key(url), ("", [])) if url else ("", [])
                 account.urls_extracted += bool(link)
                 for lead in candidates:
-                    record = await asyncio.to_thread(self._opened_record, lead, link, item, "link")
+                    record = await asyncio.to_thread(
+                        self._opened_record, lead, link, item, "link", questions
+                    )
                     if record is not None:
-                        opened.setdefault(lead.key, record)
+                        self._prefer_full_text(opened, lead.key, record)
         stopped = failure is not None and (
             failure.code is FailureCode.RATE_LIMITED or not failure.retryable
         )
-        remaining = [lead for key, lead in pending.items() if key not in opened]
+        remaining = [lead for key, lead in pending.items() if self._incomplete(opened, key)]
         for lead in remaining[: 0 if stopped else max(0, max_fallbacks)]:
             account.fallback_searches += 1
             author = lead.authors[0] if lead.authors else ""
             try:
                 items = await self._find(
-                    account, f"{lead.title} {author}", _FALLBACK_RESULTS, search_depth="basic"
+                    account,
+                    f"{lead.title} {author}",
+                    _FALLBACK_RESULTS,
+                    search_depth="basic",
+                    include_domains=list(_ACADEMIC_HOSTS),
+                    include_domains_mode="prefer",
                 )
             except ResearchFailure as exc:
                 failure = exc
                 break
             answered = True
             for item in items:
-                record = await asyncio.to_thread(self._fallback_record, lead, item)
+                record = await asyncio.to_thread(self._fallback_record, lead, item, questions)
                 if record is not None:
-                    opened[lead.key] = record
+                    self._prefer_full_text(opened, lead.key, record)
+                if not self._incomplete(opened, lead.key):
                     break
         if failure is not None and not answered:
             raise failure
         return opened
 
+    @classmethod
+    def _incomplete(cls, opened: Mapping[str, EvidenceRecord], key: str) -> bool:
+        return key not in opened or cls._rank(opened[key]) < (True, True)
+
     @staticmethod
+    def _rank(record: EvidenceRecord) -> tuple[bool, bool]:
+        """Prefer the study over a page of the same title, then its full text.
+
+        A link of the lead names the study. A search by title also finds reports.
+        """
+        study = (
+            record.metadata.get("opened_via") == "link"
+            or record.assessment.source_kind in {SourceKind.ACADEMIC, SourceKind.PRIMARY}
+            or publication_id(record.url) is not None
+            # Repositories offer papers as files. News and blogs are web pages.
+            or urlsplit(record.url).path.casefold().endswith(".pdf")
+        )
+        return study, not record.partial
+
+    @classmethod
+    def _prefer_full_text(
+        cls, opened: dict[str, EvidenceRecord], key: str, record: EvidenceRecord
+    ) -> None:
+        if key not in opened or cls._rank(record) > cls._rank(opened[key]):
+            opened[key] = record
+
+    @classmethod
     def _next_links(
+        cls,
         pending: Mapping[str, Lead],
         queues: Mapping[str, Iterator[str]],
         opened: Mapping[str, EvidenceRecord],
@@ -645,12 +705,14 @@ class TavilyWebAgent:
         """Take the next untried link of every work that is still closed."""
         batch: dict[tuple[str, str, str], tuple[str, list[Lead]]] = {}
         for key, lead in pending.items():
-            url = next(queues[key], None) if key not in opened else None
+            url = next(queues[key], None) if cls._incomplete(opened, key) else None
             if url is not None:
                 batch.setdefault(_link_key(url), (url, []))[1].append(lead)
         return batch
 
-    def _fallback_record(self, lead: Lead, item: Mapping[str, Any]) -> EvidenceRecord | None:
+    def _fallback_record(
+        self, lead: Lead, item: Mapping[str, Any], questions: Sequence[str]
+    ) -> EvidenceRecord | None:
         """Accept a found page only as the work itself, not as a report about it."""
         url = _public_url(item.get("url"))
         if url is None or _under_domain(urlsplit(url).hostname or "", _METADATA_HOSTS):
@@ -659,10 +721,10 @@ class TavilyWebAgent:
         found = f"{_words(title)} " if isinstance(title, str) else ""
         if publication_id(url) != lead.key and not found.startswith(_words(lead.title) + " "):
             return None
-        return self._opened_record(lead, url, item, "title_search")
+        return self._opened_record(lead, url, item, "title_search", questions)
 
     def _opened_record(
-        self, lead: Lead, url: str, item: Mapping[str, Any], via: str
+        self, lead: Lead, url: str, item: Mapping[str, Any], via: str, questions: Sequence[str]
     ) -> EvidenceRecord | None:
         raw = item.get("raw_content")
         if not isinstance(raw, str) or not raw.strip():
@@ -672,11 +734,13 @@ class TavilyWebAgent:
         title = title if isinstance(title, str) else ""
         if not _readable(text) or not _same_work(lead, url, title, text):
             return None
-        selection = focus(text, [lead.question, lead.title], max_chars=self._max_excerpt_chars)
+        subjects = list(dict.fromkeys([lead.question, *questions, lead.title]))
+        selection = focus(text, subjects, max_chars=self._max_excerpt_chars)
         if _prose(selection, lead.title) < 2:
             return None
         limitations = []
-        if len(text) < 4000:
+        partial = _is_partial(url, text)
+        if partial:
             limitations.append("Only an abstract or a short page was available.")
         position = _words(text[:_OPENING_CHARS]).find(_words(lead.title))
         notice = _words(title) + " " + _words(text[:_OPENING_CHARS])[max(0, position - 60) : max(0, position)]
@@ -691,7 +755,7 @@ class TavilyWebAgent:
             research_unit_id=lead.unit_id,
             origins=list(lead.origins),
             work_key=lead.key,
-            metadata={"provider": self.name, "opened_via": via},
+            metadata={"provider": self.name, "opened_via": via, "partial": partial},
         )
         if retracted:
             record.assessment.credibility = Confidence.LOW

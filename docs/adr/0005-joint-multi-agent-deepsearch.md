@@ -1,7 +1,7 @@
 # ADR 0005: Joint multi-agent DeepSearch
 
 - Accepted for implementation. The [v6 verifier passed its component tests](../verification.md).
-  Full workflow acceptance is separate. Verification remains off by default.
+  Full workflow acceptance is separate. Verification uses the selected v6 setting.
 - Date: 2026-12-24
 
 ## Context
@@ -54,6 +54,21 @@ the report names the missing track.
 
 An editorial note is a paraphrase. The graph therefore also asks the web agent to
 open the linked original. If that works, the original replaces the note.
+
+The [first three trials](../joint-eval.md) exposed two gaps. Some passages came
+from an abstract even when there was a full article. Other results repeated a
+study through a news story. An abstract or short excerpt now keeps the lead
+eligible for a full-text lookup. The web agent prefers a longer original for
+the same work and looks across the questions of the current run when selecting
+passages. Partial text carries a warning. URL patterns and length are heuristics.
+
+Before reading, the low-cost model screens titles for relevance, dividing them
+into studies and accounts of research. A title can be omitted from both lists.
+Where studies are available, reports receive at most a third of the reading
+slots, rounded down with a minimum of one. If screening fails or would leave
+the first round empty, the search ranking is used. A report alone can support
+only a low-confidence finding. Multiple accounts of a study do not establish
+independence.
 
 ### Contracts
 
@@ -134,29 +149,37 @@ class OpenRouterClient:             # adapters/openrouter_client.py
 - `evidence.search.failed`: `unit_id, origin, round` and the public error fields
 - `evidence.opening.completed`: `round, lead_count, opened_count`
 - `evidence.discovered`: existing source fields and `origins`
-- `review.completed`: `round, gap_count, follow_up_count`
+- `review.completed` always contains `round` and `follow_up_count`. A successful
+  review adds `gap_review_failed: false` and `gap_count`, including a real zero.
+  A failed one adds only `gap_review_failed: true`. A skipped review has neither
+  field. Older recordings can have a count without a status.
+- `synthesis.started` counts findings by subquestion and type in `coverage`.
+  The internal measurement also retains counts of dropped, withheld, weakened
+  and unassigned findings. The public recording omits this diagnostic data.
 - `claim.verification.started`, `claim.verification.completed`: as before. Both are
   absent while verification is off
 - `report.writing.started`: `confirmed_claim_count`
 - `report.completed`: existing fields and `report.tracks`
 
 `report.tracks` contains one row per origin. Each row gives the status
-(`ok`, `empty` or `unavailable`), query and hit counts, and three counts of works.
+(`ok`, `empty` or `unavailable`), query and hit counts, and four counts of works.
 A single work can contribute to multiple tracks.
 
-- `opened_count` counts the works read that this track found.
+- `opened_count` counts the works from this track selected for reading.
+- `read_count` counts those for which the reader returned an assessment.
+  A failed read consumes a slot and contributes only to `opened_count`.
 - `cited_count` includes every work linked to a published claim or objection.
 - `used_count` counts works in confirmed claims and their confirmed objections.
   Without verification this count is zero even when several works are cited.
 
-`report.evidence[]` carries `origins`, `cited` and `used`. The reader can identify
+`report.evidence[]` carries `origins`, `read`, `cited` and `used`. The reader can identify
 a secondary account of an existing study with `secondary`. Such an account
 does not add an independent primary source. `report.claims[]` gains
 `verdict` and never contains `quotes`. Private `claim_checks` keep their four
 keys. Clients must accept records without the new fields.
 
-Operation names: `plan.create`, `evidence.search`, `evidence.open`,
-`evidence.read`, `evidence.gaps`, `claims.compose`, `claim.verify`,
+Operation names include `plan.create`, `evidence.search`, `evidence.open`, `works.screen`,
+`evidence.read`, `evidence.gaps`, `claims.compose`, `claims.units`, `claim.verify`,
 `claims.repair`, `report.write`. Older runs contain `evidence.assess` and
 `report.synthesize`.
 
@@ -173,10 +196,10 @@ credit sum is incomplete. Web cost never appears as model cost.
 | Web searches in both rounds | 5 | 8 | 12 |
 | Leads opened | 4 | 8 | 14 |
 | Title searches for leads without usable text, both rounds | 2 | 4 | 6 |
-| Works read | 8 | 14 | 24 |
+| Works selected for reading | 8 | 14 | 24 |
 | Claims | 5 | 8 | 12 |
 | Verified pairs, including rechecks | 8 | 16 | 26 |
-| Logical model calls at most | 29 | 51 | 81 |
+| Logical model calls, including title screening and unit correction | 32 | 54 | 84 |
 | Soft stop on measured cost (USD) | 0.05 | 0.15 | 0.40 |
 | Soft stop on elapsed time (s) | 150 | 240 | 420 |
 
@@ -194,6 +217,33 @@ is never repeated by the client.
 Separate gates bound local searches (2), web requests (4) and model calls (6),
 so a slow provider cannot block the local tracks. Reading always uses the default
 flash model. The chosen model plans, finds gaps, composes, repairs and writes.
+
+On DeepSeek V4 the client requests no reasoning for title screening, reading
+and gap review, with output limits of 1,000, 2,000 and 1,800 tokens respectively.
+The limits include any hidden reasoning. A truncated result counts as a failed
+call. The change follows the [reading failures in the second pilot](../joint-eval.md).
+
+### Answering the whole question
+
+The reader tags first-hand results, subgroup results and study limitations by
+subquestion. The editor gets the original finding in preference to a secondary
+account of the same result. A secondary article with a matching title cannot
+close the search for the original. Author suffixes on repository titles and
+substantially overlapping texts provide extra evidence of duplicate works.
+The same experiment reported in different words can still count twice.
+
+If a draft misses an answer that the reader found, the graph can carry over
+at most two of the reader's sentences, within the claim budget. Each sentence
+still goes through verification. An empty draft remains empty. A limitation of
+the main study can explain the scope of an answer even without a counterexample.
+It does not count as a finding from another study.
+
+One pre-verification pass can correct inconsistent units or remove numbers
+from outside the cited passage. A shortened claim must retain its supported
+figures. Unresolved unit conflicts block confirmation. A wording check can
+remove unsupported qualifiers and flag claims of zero effect based on
+equivalence tests. It uses a limited German and English vocabulary.
+An independent [question-by-question audit](../joint-eval.md) is still useful.
 
 ### Claim verification
 
@@ -217,11 +267,12 @@ no claim is confirmed, the report says so.
 
 #### Release gate
 
-`ABUNDANCE_CLAIM_VERIFICATION_MODE` is `off` or `on`, and `off` is the default. The
-former value `shadow` counts as `off`. While it is off, every claim is published as
-`not_checked` with low confidence, no model writes a summary, and the report states
-that nothing was verified. No verifier version can therefore confirm claims before it
-passes.
+The application defaults to `ABUNDANCE_CLAIM_VERIFICATION_MODE=on` following
+the [v6 component gate](../verification.md). The live comparison CLI still
+requires an explicit `--verify-claims` for these extra calls. The former value
+`shadow` counts as `off`. While verification is off, every claim is published as
+`not_checked` with low confidence, no model writes a summary, and the report
+states that nothing was verified.
 
 These thresholds were fixed before the first result of v5. Each applies to three
 runs with the production configuration.

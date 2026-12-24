@@ -149,12 +149,21 @@ def render_report(report: ResearchReport, *, language: str = "en") -> str:
         for number, record in enumerate(report.evidence, start=1)
     }
     lines.extend(entry for ref, entry in entries.items() if ref in cited)
-    unused = [entry for ref, entry in entries.items() if ref not in cited]
-    if unused:
-        if len(unused) < len(entries):
-            lines.append("")
-        lines.extend(["### Gelesen, nicht zitiert" if german else "### Read but not cited", ""])
-        lines.extend(unused)
+    failed = {record.id for record in report.evidence if record.read is False}
+    listed = bool(cited & entries.keys())
+    for heading, unused in (
+        (
+            "### Gelesen, nicht zitiert" if german else "### Read but not cited",
+            [entry for ref, entry in entries.items() if ref not in cited | failed],
+        ),
+        (
+            "### Gefunden, nicht ausgewertet" if german else "### Found but not evaluated",
+            [entry for ref, entry in entries.items() if ref in failed - cited],
+        ),
+    ):
+        if unused:
+            lines.extend([*([""] if listed else []), heading, "", *unused])
+            listed = True
 
     return "\n".join(lines).strip() + "\n"
 
@@ -181,6 +190,7 @@ def _public_claim(claim: Claim) -> dict[str, Any]:
     payload = claim.model_dump(mode="json", exclude={"quotes", "verdict"})
     for counter in payload["counter_evidence"]:
         counter.pop("quotes", None)
+        counter.pop("narrows", None)
         if counter["verdict"] is None:
             del counter["verdict"]
     return payload | ({"verdict": claim.verdict.value} if claim.verdict else {})
@@ -216,6 +226,7 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
                 "cited": record.id in cited,
                 "used": record.id in used,
                 **({} if record.secondary is None else {"secondary": record.secondary}),
+                **({} if record.read is None else {"read": record.read}),
                 # A location in the corpus, never the passage itself.
                 **(
                     {

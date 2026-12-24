@@ -79,12 +79,12 @@ def test_each_track_gets_its_own_bounded_query_and_falls_back_to_the_facet() -> 
 @pytest.mark.parametrize("mode", ResearchMode)
 def test_call_budget_matches_the_documented_limits(mode) -> None:
     limits = ResearchCapabilityPolicy(mode).limits
-    # Plan, gaps, compose, repair and write. Each pair may need two attempts.
-    calls = 5 + limits.max_works + 2 * limits.max_pairs
+    # Plan, two screenings, gaps, compose, unit check, repair and write. Each pair may need two attempts.
+    calls = 8 + limits.max_works + 2 * limits.max_pairs
     assert (calls, limits.max_web_searches) == {
-        ResearchMode.QUICK: (29, 5),
-        ResearchMode.BALANCED: (51, 8),
-        ResearchMode.THOROUGH: (81, 12),
+        ResearchMode.QUICK: (32, 5),
+        ResearchMode.BALANCED: (54, 8),
+        ResearchMode.THOROUGH: (84, 12),
     }[mode]
 
 

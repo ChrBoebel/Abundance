@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from abundance_research.adapters.verification import PROMPT_VERSION
 from abundance_research.settings import AbundanceSettings
 
 
@@ -17,10 +18,12 @@ def test_settings_load_only_prefixed_environment_values() -> None:
     assert settings.cors_origins == ["https://app.example.org", "http://localhost:4290"]
 
 
-def test_every_run_uses_all_tracks_and_confirms_nothing_until_verification_is_approved() -> None:
+def test_every_run_uses_all_tracks_and_the_approved_verification() -> None:
     settings = AbundanceSettings.from_environment({})
     assert settings.retrieval_mode == "hybrid"
-    assert settings.claim_verification_mode == "off"
+    assert settings.claim_verification_mode == "on"
+    # The gate released exactly this version. Repeat it before changing either line.
+    assert PROMPT_VERSION == "claim-verification-v6"
     # The former mode measured verdicts without trusting them.
     for value, expected in (("shadow", "off"), ("off", "off"), ("on", "on")):
         environment = {"ABUNDANCE_CLAIM_VERIFICATION_MODE": value}

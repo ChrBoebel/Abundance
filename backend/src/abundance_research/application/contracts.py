@@ -67,6 +67,25 @@ class ReportText:
     open_questions: tuple[OpenQuestion, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class WorkCandidate:
+    """Bibliographic facts for choosing a work before its text is paid for."""
+
+    key: str
+    title: str
+    host: str = ""
+    year: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Screening:
+    """Relevant works by key, best first. Works in neither list are left out."""
+
+    studies: tuple[str, ...] = ()
+    # Pages about research by others. They point to studies and rarely replace them.
+    reports: tuple[str, ...] = ()
+
+
 class PlanningModel(Protocol):
     """Create an inspectable research plan without executing tools."""
 
@@ -93,15 +112,30 @@ class LeadOpener(Protocol):
     """Fetch public originals for works that were found locally."""
 
     async def open(
-        self, leads: Sequence[Lead], *, max_fallbacks: int = 0
+        self, leads: Sequence[Lead], *, max_fallbacks: int = 0, questions: Sequence[str] = ()
     ) -> Mapping[str, EvidenceRecord]:
         """Return opened records by lead key.
 
         `max_fallbacks` limits searches by title for links that did not open.
+        `questions` select passages from long texts and never leave the process.
 
         Omit leads that could not be opened or whose title does not match. Raise
         ResearchFailure only if the whole call failed.
         """
+
+
+class ScreeningModel(Protocol):
+    """Choose works by title before any of them is opened or read."""
+
+    async def screen_works(
+        self,
+        inquiry: Inquiry,
+        facets: Sequence[ResearchFacet],
+        candidates: Sequence[WorkCandidate],
+        *,
+        model: str,
+    ) -> Screening:
+        """Return known keys only. An empty result means that nothing is relevant."""
 
 
 class ReadingModel(Protocol):
@@ -151,8 +185,12 @@ class CompositionModel(Protocol):
         rows: Sequence[ClaimEvidenceVerification],
         *,
         model: str,
+        remarks: Mapping[str, str] | None = None,
     ) -> Sequence[Claim]:
-        """Return narrower statements under the same IDs. Omit hopeless claims."""
+        """Return narrower statements under the same IDs. Omit hopeless claims.
+
+        `remarks` explains by claim ID what the wording has to lose.
+        """
 
 
 class ReportModel(Protocol):
@@ -171,7 +209,13 @@ class ReportModel(Protocol):
 
 
 class ResearchModel(
-    PlanningModel, ReadingModel, GapModel, CompositionModel, ReportModel, Protocol
+    PlanningModel,
+    ScreeningModel,
+    ReadingModel,
+    GapModel,
+    CompositionModel,
+    ReportModel,
+    Protocol,
 ):
     """All model roles of one research run except verification."""
 

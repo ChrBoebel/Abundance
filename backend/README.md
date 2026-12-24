@@ -156,7 +156,9 @@ claim against one source. The model selects a sentence range and describes
 the subject, time period, conflict and missing information. Code derives the
 verdict, binds a short quote to the original sentences and checks units.
 The quotation stays private. A technical failure leaves the pair unchecked.
-Verification is off by default.
+Verification is on by default for the released v6. Set
+`ABUNDANCE_CLAIM_VERIFICATION_MODE=off` to publish every claim as not checked.
+A confirmation covers the bound quote, which may state only part of the claim.
 
 The [gate](src/abundance_research/verification_gate.py) compares two settings
 of `deepseek/deepseek-v4-flash-0731` on 26 development pairs, three times

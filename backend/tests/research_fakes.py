@@ -3,7 +3,11 @@
 import asyncio
 
 from abundance_research.application.claim_verification import claim_content_sha256
-from abundance_research.application.contracts import ReportText, ResearchCommand
+from abundance_research.application.contracts import (
+    ReportText,
+    ResearchCommand,
+    Screening,
+)
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.domain import (
     AssessedEvidenceRelation,
@@ -59,6 +63,10 @@ class FakeModel:
             inquiry_id=inquiry.id, objective="Test the proposition", facets=self.facets
         )
 
+    async def screen_works(self, inquiry, facets, candidates, *, model) -> Screening:
+        self._call("screen", model)
+        return Screening(studies=tuple(item.key for item in candidates))
+
     async def read_work(self, inquiry, record, questions, *, model) -> WorkReading:
         self._call("read", model)
         return WorkReading(
@@ -97,7 +105,7 @@ class FakeModel:
             for index, finding in enumerate(findings)
         ]
 
-    async def repair_claims(self, inquiry, claims, rows, *, model):
+    async def repair_claims(self, inquiry, claims, rows, *, model, remarks=None):
         self._call("repair", model)
         return [
             claim.model_copy(update={"statement": f"Narrower: {claim.statement}"})
@@ -171,14 +179,15 @@ class FakeOpener:
         self.opened: list[Lead] = []
         self.fallbacks: list[int] = []
 
-    async def open(self, leads, *, max_fallbacks: int = 0):
+    async def open(self, leads, *, max_fallbacks: int = 0, questions=()):
         self.opened += leads
+        self.questions = list(questions)
         self.fallbacks.append(max_fallbacks)
         return {
             lead.key: EvidenceRecord(
                 id=f"opened-{lead.key}",
                 title=lead.title,
-                url=lead.urls[0],
+                url=lead.urls[0] if lead.urls else f"https://example.org/{lead.key}",
                 excerpt=f"Public text of {lead.title}.",
             )
             for lead in leads

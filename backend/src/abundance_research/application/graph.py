@@ -30,6 +30,14 @@ from abundance_research.application.contracts import (
     ResearchModel,
     RetrievalAgent,
 )
+from abundance_research.application.coverage import (
+    complete_claims,
+    count_dropped,
+    describe_coverage,
+    original_titles,
+    place_objections,
+    withhold_second_hand,
+)
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.evidence_assessment import (
     evaluate_evidence_assessments,
@@ -38,6 +46,7 @@ from abundance_research.application.policy import (
     ResearchCapabilityPolicy,
     ResearchLimits,
 )
+from abundance_research.application.quantities import foreign_numbers, keeps_core
 from abundance_research.application.rendering import (
     finalize_report,
     public_report_payload,
@@ -47,12 +56,16 @@ from abundance_research.application.settlement import (
     apply_verdicts,
     bind_claims,
     bind_findings,
+    claim_unit_issue,
     confirmed_only,
     counter_claims,
     mark_secondary,
     order_evidence,
     summarize_tracks,
+    unread_question,
 )
+from abundance_research.application.wording import without_unstated_scope
+from abundance_research.application.works import exact_titles
 from abundance_research.domain import (
     AssessedEvidenceRelation,
     Claim,
@@ -560,9 +573,10 @@ class AbundanceResearchGraph:
         if round_number == 1:
             # Keep room for originals that only the follow-up round will find.
             budget -= limits.max_opened // 4
+        await self._screen_works(command, writer, state, selection)
         leads = selection.leads_to_open(attempted, budget) if self._opener else []
         if leads:
-            opened = await self._open_leads(command, writer, leads, round_number)
+            opened = await self._open_leads(command, writer, leads, state)
             selection.add_opened(opened, leads)
             attempted.update(lead.key for lead in leads)
 
@@ -614,22 +628,71 @@ class AbundanceResearchGraph:
             "attempted_leads": sorted(attempted),
         }
 
+    async def _screen_works(
+        self,
+        command: ResearchCommand,
+        writer: StreamWriter,
+        state: ResearchGraphState,
+        selection: WorkSelection,
+    ) -> None:
+        """Leave out unrelated titles before paying for their text.
+
+        If the screening fails, the order by search rank still applies.
+        """
+        candidates = selection.unread()
+        if not candidates or not self._within_soft_limits(command):
+            return
+        model = self._reading_model_alias or command.model
+        async with self._gate(command, "model"):
+            try:
+                screening = await self._observe_operation(
+                    writer,
+                    kind=OperationKind.MODEL,
+                    operation="works.screen",
+                    stage=ResearchStage.EVIDENCE,
+                    component=_component_name(self._model, "research-model"),
+                    model=model,
+                    invoke=lambda: self._model.screen_works(
+                        command.inquiry.model_copy(deep=True),
+                        _validated(state["facets"], ResearchFacet),
+                        candidates,
+                        model=model,
+                    ),
+                    count_results=lambda result: len(result.studies) + len(result.reports),
+                )
+            except Exception:
+                return
+        # A first round without any work could not report what is missing.
+        if screening.studies or screening.reports or state["round"] > 1:
+            selection.screen(screening)
+
     async def _open_leads(
         self,
         command: ResearchCommand,
         writer: StreamWriter,
         leads: Sequence[Lead],
-        round_number: int,
+        state: ResearchGraphState,
     ) -> dict[str, EvidenceRecord]:
         limits = ResearchCapabilityPolicy(command.mode).limits
         opener = self._opener
         assert opener is not None
+        # A long original answers several facets, in the language of its text.
+        questions = list(
+            dict.fromkeys(
+                text
+                for unit in _validated(state["units"], ResearchUnit)
+                if unit.origin is not Origin.CATALOG
+                for text in (unit.question, unit.intent)
+                if text
+            )
+        )
 
         async def open_originals() -> dict[str, EvidenceRecord]:
             found = await opener.open(
                 [lead.model_copy(deep=True) for lead in leads],
                 # Both rounds share this budget equally.
                 max_fallbacks=limits.max_title_searches // 2,
+                questions=questions,
             )
             keys = [lead.key for lead in leads if lead.key in found]
             return dict(zip(keys, _validated([found[key] for key in keys], EvidenceRecord), strict=True))
@@ -657,7 +720,7 @@ class AbundanceResearchGraph:
                 message="Originale zu lokalen Funden geöffnet",
                 data={
                     "run_id": command.run_id,
-                    "round": round_number,
+                    "round": state["round"],
                     "lead_count": len(leads),
                     "opened_count": len(opened),
                 },
@@ -755,25 +818,34 @@ class AbundanceResearchGraph:
         assessments, summary = evaluate_evidence_assessments(
             evidence, [reading.assessment for reading in readings]
         )
-        evidence = mark_secondary(evidence, assessments)
+        read = {assessment.evidence_id for assessment in assessments}
+        evidence = [
+            record.model_copy(update={"read": record.id in read})
+            for record in mark_secondary(evidence, readings)
+        ]
         if failures and summary.failure_code is None:
             summary = summary.model_copy(update={"failure_code": failures[0]["failure_code"]})
 
         round_number = state["round"]
         facets = _validated(state["facets"], ResearchFacet)
         follow_up: list[ResearchFacet] = []
+        # Both fields stay out if no review ran, because nothing is known then.
+        review: dict[str, Any] = {}
         # Repeating a search in the same offline corpus cannot close a gap.
         if round_number == 1 and Origin.WEB in self._agents and self._within_soft_limits(command):
-            follow_up = policy.authorize_gaps(
-                await self._request_gaps(command, writer, state, evidence, policy.limits.max_gaps),
-                facets,
+            gaps = await self._request_gaps(
+                command, writer, state, evidence, policy.limits.max_gaps
             )
+            review = {"gap_review_failed": gaps is None}
+            follow_up = policy.authorize_gaps(gaps or [], facets)
+            if gaps is not None:
+                review["gap_count"] = len(follow_up)
         _emit(
             writer,
             ResearchEvent(
                 type="evidence.assessment.completed",
                 stage=ResearchStage.REVIEW,
-                message="Quellen ausgewertet",
+                message=f"{summary.assessed_count} von {summary.evidence_count} Quellen ausgewertet",
                 data={"run_id": command.run_id, "summary": summary.model_dump(mode="json")},
             ),
         )
@@ -783,12 +855,16 @@ class AbundanceResearchGraph:
                 type="review.completed",
                 stage=ResearchStage.REVIEW,
                 message=(
-                    "Fehlende Belege benannt" if follow_up else "Auswertung der Quellen abgeschlossen"
+                    "Fehlende Belege benannt"
+                    if follow_up
+                    else "Auswertung der Quellen abgeschlossen"
+                    if not review.get("gap_review_failed")
+                    else "Die Suche nach Beleglücken ist ausgefallen"
                 ),
                 data={
                     "run_id": command.run_id,
                     "round": round_number,
-                    "gap_count": len(follow_up),
+                    **review,
                     "follow_up_count": len(follow_up) * len(self._agents),
                 },
             ),
@@ -816,13 +892,15 @@ class AbundanceResearchGraph:
         state: ResearchGraphState,
         evidence: Sequence[EvidenceRecord],
         max_gaps: int,
-    ) -> list[ResearchFacet]:
+    ) -> list[ResearchFacet] | None:
+        facets = _validated(state["facets"], ResearchFacet)
+
         async def find() -> list[ResearchFacet]:
             gaps = await self._model.find_gaps(
                 command.inquiry.model_copy(deep=True),
                 ResearchPlan.model_validate(state["plan"]),
                 [record.model_copy(deep=True) for record in evidence],
-                self._findings(state),
+                withhold_second_hand(self._findings(state), evidence, facets),
                 max_gaps=max_gaps,
                 model=command.model,
             )
@@ -841,7 +919,7 @@ class AbundanceResearchGraph:
             )
         except Exception:
             # The evidence at hand still supports a report without this review.
-            return []
+            return None
 
     def _continue_research(self, state: ResearchGraphState) -> list[Send] | str:
         searched = {row["unit_id"] for row in state["unit_results"]}
@@ -874,14 +952,32 @@ class AbundanceResearchGraph:
         command = ResearchCommand.from_payload(state["command"])
         policy = ResearchCapabilityPolicy(command.mode)
         evidence = _validated(state["evidence"], EvidenceRecord)
-        findings = self._findings(state)
+        facets = _validated(state["facets"], ResearchFacet)
+        found = self._findings(state)
+        findings = withhold_second_hand(found, evidence, facets)
         _emit(
             writer,
             ResearchEvent(
                 type="synthesis.started",
                 stage=ResearchStage.SYNTHESIS,
                 message="Formuliere Aussagen aus den Befunden",
-                data={"run_id": command.run_id, "finding_count": len(findings)},
+                data={
+                    "run_id": command.run_id,
+                    "finding_count": len(findings),
+                    # It shows whether an answer was already missing before the editor.
+                    "coverage": describe_coverage(
+                        findings, evidence, facets, len(state["plan"]["facets"])
+                    ),
+                    "withheld_finding_count": len(found) - len(findings),
+                    "unassigned_finding_count": sum(
+                        finding.question not in {facet.question for facet in facets}
+                        for finding in findings
+                    ),
+                    "dropped_findings": count_dropped(self._readings(state)),
+                    "weakened_finding_count": sum(
+                        reading.weakened for reading in self._readings(state)
+                    ),
+                },
             ),
         )
         if not findings:
@@ -890,13 +986,14 @@ class AbundanceResearchGraph:
         async def compose() -> list[Claim]:
             claims = await self._model.compose_claims(
                 command.inquiry.model_copy(deep=True),
-                ResearchPlan.model_validate(state["plan"]),
+                # Follow-up questions count as much as those of the first plan.
+                ResearchPlan.model_validate({**state["plan"], "facets": state["facets"]}),
                 [record.model_copy(deep=True) for record in evidence],
                 [finding.model_copy(deep=True) for finding in findings],
                 max_claims=policy.limits.max_claims,
                 model=command.model,
             )
-            return policy.bound_claims(bind_claims(_validated(claims, Claim), evidence))
+            return bind_claims(_validated(claims, Claim), evidence)
 
         claims = await self._observe_operation(
             writer,
@@ -908,7 +1005,105 @@ class AbundanceResearchGraph:
             invoke=compose,
             count_results=len,
         )
-        return {"claims": _dump(claims)}
+        titles = original_titles(evidence)
+        claims = policy.bound_claims(
+            [
+                self._plain_wording(claim, exact_titles(claim.statement, titles), evidence)
+                for claim in complete_claims(
+                    claims, findings, evidence, facets, policy.limits.max_claims
+                )
+            ]
+        )
+        claims = await self._settle_units(command, writer, claims, evidence)
+        # Last, because an objection may repeat the final wording of a claim.
+        return {"claims": _dump(place_objections(claims, findings, facets))}
+
+    @staticmethod
+    def _plain_wording(
+        claim: Claim, statement: str, evidence: Sequence[EvidenceRecord]
+    ) -> Claim:
+        """Set a statement without qualifiers that no cited source uses."""
+        source = " ".join(
+            f"{record.title}. {record.excerpt}"
+            for record in evidence
+            if record.id in claim.evidence_ids
+        )
+        return claim.model_copy(update={"statement": without_unstated_scope(statement, source)})
+
+    async def _settle_units(
+        self,
+        command: ResearchCommand,
+        writer: StreamWriter,
+        claims: list[Claim],
+        evidence: Sequence[EvidenceRecord],
+    ) -> list[Claim]:
+        """Ask once for a wording without wrong units and without details from elsewhere.
+
+        A claim that keeps a wrong unit is published with a note and never verified,
+        because the source can contain the same mistake and would seem to confirm it.
+        A claim that keeps its extra details is verified as it is.
+        """
+        remarks: dict[str, str] = {}
+        overloaded: dict[str, str] = {}
+        for claim in claims:
+            if issue := claim_unit_issue(claim.statement, claim.evidence_ids, evidence):
+                remarks[claim.id] = issue.explain(german=False)
+            elif len(claim.quotes) == 1:
+                # One passage has to establish the whole sentence. A sample size or a
+                # year from another page has made correct results fail.
+                [passage] = claim.quotes.values()
+                if extra := foreign_numbers(claim.statement, passage):
+                    overloaded[claim.id] = passage
+                    remarks[claim.id] = (
+                        f"The passage does not state {', '.join(extra)}. Leave out these details "
+                        "and keep the result with all its other figures."
+                    )
+        if not remarks or not self._within_soft_limits(command):
+            return claims
+
+        async def reword() -> dict[str, str]:
+            proposed = await self._model.repair_claims(
+                command.inquiry.model_copy(deep=True),
+                [claim.model_copy(deep=True) for claim in claims if claim.id in remarks],
+                [],
+                model=command.model,
+                remarks=remarks,
+            )
+            asked = {claim.id: claim for claim in claims if claim.id in remarks}
+            worded = {
+                claim.id: self._plain_wording(
+                    asked[claim.id], claim.statement.strip(), evidence
+                ).statement
+                for claim in _validated(proposed, Claim)
+                if claim.id in asked and claim.statement.strip()
+            }
+            return {
+                ref: statement
+                for ref, statement in worded.items()
+                if not claim_unit_issue(statement, asked[ref].evidence_ids, evidence)
+                and (
+                    ref not in overloaded
+                    or keeps_core(statement, asked[ref].statement, overloaded[ref])
+                )
+            }
+
+        try:
+            statements = await self._observe_operation(
+                writer,
+                kind=OperationKind.MODEL,
+                operation="claims.units",
+                stage=ResearchStage.SYNTHESIS,
+                component=_component_name(self._model, "research-model"),
+                model=command.model,
+                invoke=reword,
+                count_results=len,
+            )
+        except Exception:
+            return claims
+        return [
+            claim.model_copy(update={"statement": statements.get(claim.id, claim.statement)})
+            for claim in claims
+        ]
 
     async def _verify_claims(
         self, state: ResearchGraphState, writer: StreamWriter
@@ -941,16 +1136,29 @@ class AbundanceResearchGraph:
         )
         rows: list[ClaimEvidenceVerification] = []
         failure: FailureCode | None = None
-        if claims:
-            room = limits.first_pass_pairs - sum(len(claim.evidence_ids) for claim in claims)
-            objections = counter_claims(claims, room)
-            checked = draft.model_copy(update={"claims": [*claims, *objections]})
+        # The source of a wrong unit would confirm it. Such claims stay unchecked.
+        sound = [
+            claim
+            for claim in claims
+            if not claim_unit_issue(claim.statement, claim.evidence_ids, evidence)
+        ]
+        settled_claims = {claim.id: claim for claim in apply_verdicts(draft, [])}
+        if sound:
+            room = limits.first_pass_pairs - sum(len(claim.evidence_ids) for claim in sound)
+            objections = [
+                item
+                for item in counter_claims(sound, room)
+                if not claim_unit_issue(item.statement, item.evidence_ids, evidence)
+            ]
+            checked = draft.model_copy(update={"claims": [*sound, *objections]})
             rows, failure = await self._verify(command, writer, checked)
-            claims = apply_verdicts(checked, rows)[: len(claims)]
-            spent = sum(len(claim.evidence_ids) for claim in [*draft.claims, *objections])
-            claims, rows, failure = await self._repair(
-                command, writer, draft, claims, rows, failure, limits.max_pairs - spent
+            answered = apply_verdicts(checked, rows)[: len(sound)]
+            spent = sum(len(claim.evidence_ids) for claim in [*sound, *objections])
+            answered, rows, failure = await self._repair(
+                command, writer, draft, answered, rows, failure, limits.max_pairs - spent
             )
+            settled_claims |= {claim.id: claim for claim in answered}
+        claims = [settled_claims[claim.id] for claim in claims]
         # Report exactly the pairs that remain in the published claims.
         settled = draft.model_copy(update={"claims": claims})
         if claims and not rows and failure is not None:
@@ -1038,8 +1246,13 @@ class AbundanceResearchGraph:
                 [row.model_copy(deep=True) for row in rows if row.claim_id in ids],
                 model=command.model,
             )
+            before = {claim.id: claim for claim in weak}
             statements = {
-                claim.id: claim.statement.strip() for claim in _validated(proposed, Claim)
+                claim.id: self._plain_wording(
+                    before[claim.id], claim.statement.strip(), draft.evidence
+                ).statement
+                for claim in _validated(proposed, Claim)
+                if claim.id in before
             }
             # Only the wording may change. Take citations from the checked claim.
             return [
@@ -1050,6 +1263,9 @@ class AbundanceResearchGraph:
                 if claim.evidence_ids
                 and statements.get(claim.id)
                 and statements[claim.id] != claim.statement
+                and not claim_unit_issue(
+                    statements[claim.id], claim.evidence_ids[:1], draft.evidence
+                )
             ][:remaining_pairs]
 
         try:
@@ -1133,10 +1349,15 @@ class AbundanceResearchGraph:
             ResearchReport(
                 inquiry_id=command.inquiry.id,
                 title=text.title,
-                summary=text.summary,
+                summary=exact_titles(
+                    text.summary, original_titles(_validated(state["evidence"], EvidenceRecord))
+                ),
                 claims=[*confirmed, *unconfirmed],
                 evidence=evidence,
-                open_questions=list(text.open_questions),
+                open_questions=[
+                    *text.open_questions,
+                    *unread_question(evidence, german=(command.inquiry.language or "de")[:2] == "de"),
+                ],
                 tracks=summarize_tracks(
                     list(self._agents),
                     _validated(state["units"], ResearchUnit),

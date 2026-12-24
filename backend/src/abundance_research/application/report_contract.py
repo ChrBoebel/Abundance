@@ -7,6 +7,8 @@ from itertools import combinations
 
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.application.measurements import measurement_cautions
+from abundance_research.application.quantities import unit_issue
+from abundance_research.application.wording import null_effect_note
 from abundance_research.application.works import publication_id, title_key
 from abundance_research.domain import (
     Claim,
@@ -85,6 +87,17 @@ def _bind_claim(
             counters.append(
                 counter.model_copy(update={"summary": summary, "evidence_ids": refs})
             )
+            if counter.narrows:
+                notes.append(
+                    "Ein Gegenbefund betrifft eine andere Gruppe, Umgebung oder Form der Maßnahme. "
+                    "Er begrenzt die Übertragbarkeit und widerlegt die Aussage nicht."
+                    if german
+                    else "A counterfinding concerns another group, setting or form of the "
+                    "intervention. It limits how far the claim transfers and does not refute it."
+                )
+            if conflict := unit_issue(summary, [records[ref].excerpt for ref in refs]):
+                prefix = "Zum Gegenbeleg" if german else "On the counterevidence"
+                notes.append(f"{prefix}: {conflict.explain(german=german)}")
         else:
             prefix = "Einwand ohne Quellenbeleg" if german else "Uncited objection"
             notes.append(f"{prefix} — {summary}")
@@ -129,6 +142,23 @@ def _bind_claim(
             else "At least one citation is an editorial paraphrase, not the wording of the linked source."
         )
 
+    if cited and all(record.secondary for record in cited):
+        confidence = Confidence.LOW
+        notes.append(
+            "Beruht nur auf einem Bericht über Forschung. Die Originalarbeit wurde nicht ausgewertet."
+            if german
+            else "Rests only on a report about research. The original work was not evaluated."
+        )
+    opposing = [records[ref] for counter in counters for ref in counter.evidence_ids]
+    if any(record.partial for record in [*cited, *opposing]):
+        notes.append(
+            "Von mindestens einer Quelle lag nur ein Abstract oder kurzer Text vor. "
+            "Bedingungen und Einzelwerte können fehlen."
+            if german
+            else "Only an abstract or a short text of at least one source was available. "
+            "Conditions and exact values may be missing."
+        )
+
     if cited:
         cautions = measurement_cautions(
             claim.statement,
@@ -136,7 +166,16 @@ def _bind_claim(
             german=german,
             check_original=not any(record.assessment.is_primary for record in usable),
         )
+        if note := null_effect_note(
+            claim.statement,
+            [*claim.quotes.values(), *(record.excerpt for record in cited)],
+            german=german,
+        ):
+            cautions = [*cautions, note]
         notes.extend(cautions)
+        if conflict := unit_issue(claim.statement, [record.excerpt for record in cited]):
+            confidence = Confidence.LOW
+            notes.append(conflict.explain(german=german))
         # A concrete measurement warning conflicts with an unqualified high
         # rating. This is independent of the semantic verifier.
         if cautions and confidence is Confidence.HIGH:

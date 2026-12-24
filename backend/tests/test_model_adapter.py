@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from langchain_core.messages import AIMessage
 
 from abundance_research.adapters.models import (
     MAX_FINDINGS,
@@ -15,6 +16,8 @@ from abundance_research.adapters.models import (
 )
 from abundance_research.adapters.openrouter_client import ModelCatalog, OpenRouterClient
 from abundance_research.application.claim_verification import sentence_spans
+from abundance_research.application.contracts import Screening, WorkCandidate
+from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.application.focus import GAP
 from abundance_research.domain import (
@@ -26,8 +29,10 @@ from abundance_research.domain import (
     EvidenceRecord,
     EvidenceRelation,
     Finding,
+    FindingKind,
     Inquiry,
     Origin,
+    ResearchFacet,
     ResearchPlan,
 )
 
@@ -186,6 +191,7 @@ async def test_reading_quotes_the_original_sentences() -> None:
             "relevance": "high",
             "source_kind": "academic",
             "is_primary": True,
+            "reports_others": False,
             "findings": [
                 {
                     "first_sentence": 2,
@@ -215,6 +221,7 @@ def read(text: str, *ranges: tuple[int, int], relation: str = "supports"):
         relevance="high",
         source_kind="academic",
         is_primary=True,
+        reports_others=False,
         findings=[
             FindingDraft(
                 first_sentence=first, last_sentence=last, statement="Result", relation="supports"
@@ -253,7 +260,9 @@ def test_an_irrelevant_source_has_low_relevance() -> None:
 
 
 async def test_gap_review_sees_labels_and_returns_facets() -> None:
-    model, chat = build({"gaps": [facet("Was fehlt?", "challenges")]})
+    model, chat = build(
+        {"gaps": [{**facet("Was fehlt?", "challenges"), "missing": "outcome_without_result"}]}
+    )
     plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung")
     gaps = await model.find_gaps(
         INQUIRY, plan, [record()], [finding("private-id", statement="Attrition fell.")], max_gaps=2, model=ALIAS
@@ -277,23 +286,49 @@ async def test_a_report_about_a_study_is_marked_for_critic_and_editor() -> None:
         assert [item.get("secondary") for item in request["sources"]] == [None, True]
 
 
-def compose(known: list[Finding], **draft) -> list[Claim]:
+def differs(label: str, **answers) -> dict:
+    return {
+        "finding": label,
+        "claim": "C1",
+        "same_outcome": True,
+        "tests_intervention": True,
+        "result": "differs",
+        "comparable": False,
+        **answers,
+    }
+
+
+def compose(known: list[Finding], comparisons=(), **draft) -> list[Claim]:
     item = ClaimDraft(
         **{"statement": "Attrition fell.", "findings": ["F1"], "confidence": "high", **draft}
     )
-    return OpenRouterResearchModel.bind_claims(known, CompositionDraft(claims=[item]))
+    return OpenRouterResearchModel.bind_claims(known, CompositionDraft(claims=[item], comparisons=list(comparisons)))
 
 
 def test_claims_cite_only_known_findings_with_their_quotes() -> None:
-    findings = [finding("a"), finding("b", "ev-2"), finding("c", "ev-3")]
+    findings = [finding("a"), finding("b", "ev-2"), finding("c", "ev-3"), finding("d", "ev-4")]
     (claim,) = compose(
-        findings, findings=["F1", "F9", "F2"], counter_findings=["F3", "F3", "F2", "F8"]
+        findings, findings=["F1", "F9", "F2"],
+        comparisons=[
+            differs("F3", comparable=True),
+            differs("F3"),
+            differs("F2"),
+            differs("F4", same_outcome=False),
+            differs("F4", tests_intervention=False),
+            differs("F4", result="agrees"),
+            {"finding": "F4", "claim": "C1"},
+        ],
     )
     assert claim.evidence_ids == ["ev-1", "ev-2"]
     assert claim.quotes == {"ev-1": "Quote a", "ev-2": "Quote b"}
     assert [
         (item.summary, item.evidence_ids, item.quotes) for item in claim.counter_evidence
     ] == [("Statement c", ["ev-3"], {"ev-3": "Quote c"})]
+    (narrowed,) = compose(findings, comparisons=[differs("F3")])
+    # An effect on a claim that does not exist is not moved to another one.
+    (alone,) = compose(findings, comparisons=[differs("F3", claim="C2")])
+    assert alone.counter_evidence == []
+    assert [item.counter_evidence[0].narrows for item in (claim, narrowed)] == [False, True]
 
 
 def test_one_passage_per_source_has_to_establish_a_claim() -> None:
@@ -399,10 +434,219 @@ def test_every_prompt_version_is_recorded_for_a_run() -> None:
         (item.kind.value, item.name, item.version) for item in model.observability_artifacts(ALIAS)
     } == {
         ("model", ALIAS, "deepseek/deepseek-v4.1-flash-1214"),
-        ("prompt", "planning", "planning-v6"),
-        ("prompt", "evidence-reading", "evidence-reading-v1"),
-        ("prompt", "gap-review", "gap-review-v2"),
-        ("prompt", "claim-composition", "claim-composition-v2"),
-        ("prompt", "claim-repair", "claim-repair-v1"),
+        ("prompt", "planning", "planning-v8"),
+        ("prompt", "title-screening", "title-screening-v2"),
+        ("prompt", "evidence-reading", "evidence-reading-v5"),
+        ("prompt", "gap-review", "gap-review-v5"),
+        ("prompt", "claim-composition", "claim-composition-v6"),
+        ("prompt", "claim-repair", "claim-repair-v4"),
         ("prompt", "report-writing", "report-writing-v1"),
     }
+
+
+async def test_screening_sees_titles_only_and_returns_known_works() -> None:
+    model, chat = build({"studies": ["W2", "W9", "W2"], "reports": ["W1", "W2"]})
+    candidates = [
+        WorkCandidate("private-1", "Campus news on hybrid work", "news.example.org"),
+        WorkCandidate("private-2", "A trial of hybrid work", year=2024),
+        WorkCandidate("private-3", "School travel in Norway"),
+    ]
+    facets = [ResearchFacet(question="Was ist gemessen?", queries={})]
+    screening = await model.screen_works(INQUIRY, facets, candidates, model=ALIAS)
+
+    assert screening == Screening(studies=("private-2",), reports=("private-1",))
+    assert chat.requests[0]["titles"]["W2"] == {"title": "A trial of hybrid work", "year": 2024}
+    assert "private-" not in json.dumps(chat.requests[0])
+
+
+def test_a_rate_without_its_unit_is_kept_for_a_remark_but_not_as_wording() -> None:
+    bare = "Attrition rates were 7.20 and 4.80."
+    spans = dict(enumerate(sentence_spans(TEXT), start=1))
+    draft = ReadingDraft(
+        relation="supports",
+        relevance="high",
+        source_kind="academic",
+        is_primary=False,
+        reports_others=True,
+        findings=[
+            {"first_sentence": 2, "last_sentence": 2, "statement": text, "relation": "supports"}
+            for text in (bare, "Attrition rates were 7.20 and 4.80 percent.")
+        ],
+    )
+    reading = OpenRouterResearchModel.bind_reading(record(), draft, spans)
+    # Dropping it here once hid the main result of a study from the editor.
+    assert [item.statement for item in reading.findings] == [
+        item.statement for item in draft.findings
+    ]
+    assert reading.secondary is True
+
+    (claim,) = compose([finding("a")], statement=bare)
+    assert claim.statement == "Statement a"
+
+
+DIFFERENCE = "Attrition was 2.4% lower with hybrid work (means 7.20 vs. 4.80)."
+
+
+@pytest.mark.parametrize(
+    ("alias", "reading", "review"),
+    [
+        (ALIAS, (2000, {"effort": "none"}), (1800, {"effort": "none"})),
+        ("gpt-6.1-terra", (4000, {"effort": "low", "exclude": True}), (3000, {"effort": "low", "exclude": True})),
+    ],
+)
+async def test_closed_answers_need_no_hidden_reasoning(alias, reading, review) -> None:
+    requests = []
+
+    class Recorder(Chat):
+        def with_structured_output(self, schema, **options):
+            requests.append(options["reasoning"])
+            return self
+
+    chat = Recorder(
+        {
+            "findings": [], "relation": "context", "relevance": "low", "source_kind": "other",
+            "is_primary": False, "reports_others": False, "limitations": [],
+        },
+        {"gaps": []},
+    )  # fmt: skip
+    limits = []
+
+    def factory(model, tokens):
+        limits.append(tokens)
+        return chat
+
+    model = OpenRouterResearchModel(OpenRouterClient("test-key", chat_model_factory=factory))
+    await model.read_work(INQUIRY, record(), ["Was?"], model=alias)
+    plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung")
+    await model.find_gaps(INQUIRY, plan, [record(read=False)], [], max_gaps=2, model=alias)
+    assert list(zip(limits, requests, strict=True)) == [reading, review]
+    # The critic must not take a failed reading for a source without results.
+    assert chat.requests[1]["sources"][0]["unread"] is True
+
+
+async def test_a_truncated_reading_fails_after_one_request() -> None:
+    class Truncated(Chat):
+        async def ainvoke(self, messages):
+            self.requests.append({})
+            raw = AIMessage(content="", response_metadata={"finish_reason": "length"})
+            return {"raw": raw, "parsed": {"findings": []}}
+
+    chat = Truncated()
+    client = OpenRouterClient("test-key", chat_model_factory=lambda model, tokens: chat)
+    with pytest.raises(ResearchFailure) as caught:
+        await OpenRouterResearchModel(client).read_work(INQUIRY, record(), ["Was?"], model=ALIAS)
+    assert caught.value.code is FailureCode.MODEL_OUTPUT_INVALID
+    assert len(chat.requests) == 1
+
+
+async def test_a_wrong_unit_is_named_to_the_editor_and_never_replaced_by_a_new_number() -> None:
+    known = finding("a", statement=DIFFERENCE, quote=DIFFERENCE)
+    good = "Attrition was 4.8 percent with hybrid work and 7.2 percent without."
+    model, chat = build(
+        {"claims": []},
+        {"claims": [{"claim": "C1", "statement": "It fell by 33 percent."}]},
+        {"claims": [{"claim": "C1", "statement": good}]},
+    )
+    plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung")
+    await model.compose_claims(INQUIRY, plan, [record()], [known], max_claims=2, model=ALIAS)
+    assert "as their difference" in chat.requests[0]["sources"][0]["findings"][0]["unit_check"]
+
+    claim = Claim(id="x", statement=DIFFERENCE, evidence_ids=["ev-1"], quotes={"ev-1": DIFFERENCE})
+    checks = {"x": "private remark"}
+    assert await model.repair_claims(INQUIRY, [claim], [], model=ALIAS, remarks=checks) == []
+    [fixed] = await model.repair_claims(INQUIRY, [claim], [], model=ALIAS, remarks=checks)
+    assert fixed.statement == good
+    assert chat.requests[1]["claims"][0]["remark"] == "private remark"
+
+
+async def test_labels_of_the_reader_reach_the_editor_and_losses_are_counted() -> None:
+    def item(first: int, last: int, statement: str, **labels) -> dict:
+        return {
+            "first_sentence": first, "last_sentence": last, "statement": statement,
+            "relation": "context", "question": "Q2", "kind": "result", "own_work": True,
+            "subgroup": False, **labels,
+        }  # fmt: skip
+
+    model, chat = build(
+        {
+            "findings": [
+                item(2, 2, "Attrition fell by 33 percent."),
+                item(3, 3, "Grades did not differ among engineers.", subgroup=True),
+                item(4, 4, "Another study found less.", own_work=False),
+                item(1, 1, "The source gives no rates.", kind="not_reported"),
+                item(9, 9, "Out of range."),
+            ],
+            "relation": "supports", "relevance": "high", "source_kind": "academic",
+            "is_primary": True, "reports_others": False, "limitations": [],
+        },
+        {"claims": [], "comparisons": []},
+    )  # fmt: skip
+    source = record(read=True, secondary=False)
+    facets = [ResearchFacet(question=text, queries={}) for text in ("Wer?", "Wie viel?")]
+    reading = await model.read_work(INQUIRY, source, [f.question for f in facets], model=ALIAS)
+    assert chat.requests[0]["questions"] == {"Q1": "Wer?", "Q2": "Wie viel?"}
+    assert reading.dropped == {"not_reported": 1, "invalid_range": 1}
+    assert {found.question for found in reading.findings} == {"Wie viel?"}
+
+    other = finding("b", "ev-2", statement="Output fell.")
+    plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung", facets=facets)
+    sources = [source, record(id="ev-2")]
+    await model.compose_claims(
+        INQUIRY, plan, sources, [*reading.findings, other], max_claims=3, model=ALIAS
+    )
+    sent = chat.requests[1]
+    whole, part, cited = sent["sources"][0]["findings"]
+    assert (whole["question"], whole["kind"], whole.get("subgroup")) == ("Q2", "result", None)
+    assert part["subgroup"] is True and cited["second_hand"] is True
+    # Only what a study found itself can speak for or against another one.
+    assert sent["compare"] == ["F1", "F2", "F4"]
+
+
+async def test_the_critic_learns_which_questions_lack_an_original_result() -> None:
+    model, chat = build({"gaps": []})
+    facets = [ResearchFacet(question=text, queries={}) for text in ("Wer?", "Wie viel?")]
+    plan = ResearchPlan(inquiry_id=INQUIRY.id, objective="Wirkung", facets=facets)
+    part = finding("a").model_copy(update={"question": "Wer?", "subgroup": True})
+    whole = finding("b").model_copy(update={"question": "Wie viel?", "kind": FindingKind.RESULT})
+    await model.find_gaps(INQUIRY, plan, [record()], [part, whole], max_gaps=2, model=ALIAS)
+    assert chat.requests[0]["questions_without_own_result"] == ["Wer?"]
+
+
+async def test_a_finding_claims_no_extent_that_the_source_leaves_open() -> None:
+    model, _ = build(
+        {
+            "findings": [
+                {
+                    "first_sentence": 2, "last_sentence": 2, "relation": "context",
+                    "statement": "Vollständiges Homeoffice senkte die Kündigungen um 33 Prozent.",
+                }
+            ],
+            "relation": "supports", "relevance": "high", "source_kind": "academic",
+            "is_primary": True, "reports_others": False, "limitations": [],
+        }
+    )  # fmt: skip
+    reading = await model.read_work(INQUIRY, record(), ["Was?"], model=ALIAS)
+    assert reading.findings[0].statement == "Homeoffice senkte die Kündigungen um 33 Prozent."
+    assert reading.weakened == 1
+
+
+def test_a_range_that_is_too_long_is_cut_to_its_figures() -> None:
+    text = " ".join(f"Sentence {name} says little." for name in "abcde") + " It fell to 5 percent."
+    spans = dict(enumerate(sentence_spans(text), start=1))
+
+    def bind(statement: str):
+        draft = ReadingDraft(
+            relation="supports", relevance="high", source_kind="academic", is_primary=True,
+            reports_others=False,
+            findings=[
+                {
+                    "first_sentence": 1, "last_sentence": 6, "statement": statement,
+                    "relation": "supports",
+                }
+            ],
+        )  # fmt: skip
+        return OpenRouterResearchModel.bind_reading(record(excerpt=text), draft, spans)
+
+    assert [item.quote for item in bind("Er sank auf 5 Prozent.").findings] == ["It fell to 5 percent."]
+    for statement in ("Er sank.", "Er sank auf 6 Prozent."):
+        assert bind(statement).dropped == {"invalid_range": 1}

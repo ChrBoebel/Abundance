@@ -23,9 +23,10 @@ class AbundanceSettings(BaseModel):
     # Reading makes most model calls. Keep it on the evaluated low-cost model,
     # whichever model the user selects for planning and writing.
     reading_model_alias: Literal["deepseek-v4.1-flash-1214"] = "deepseek-v4.1-flash-1214"
-    # Turn this on only for a verifier version that passed its quality gate. While
-    # it is off, every claim is published as not checked and none as confirmed.
-    claim_verification_mode: Literal["off", "on"] = "off"
+    # The default holds only for a verifier version that passed its release gate. A
+    # test pins that version. While verification is off, every claim is published as
+    # not checked and none as confirmed.
+    claim_verification_mode: Literal["off", "on"] = "on"
     verification_model_alias: Literal["deepseek-v4-flash"] = "deepseek-v4-flash"
     verification_timeout_seconds: float = Field(default=45.0, ge=5.0, le=120.0)
     provider_timeout_seconds: float = Field(default=90.0, ge=5.0, le=300.0)

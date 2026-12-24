@@ -204,12 +204,20 @@ class EvidenceRecord(BaseModel):
     # A press or summary page about research by others, as judged by the reader.
     # None means that no reader judged it. It never raises a source's standing.
     secondary: bool | None = None
+    # Whether a reader evaluated the text. False if every attempt failed, so that
+    # an opened source is never presented as a read one. None in older reports.
+    read: bool | None = None
 
     @property
     def text_basis(self) -> str | None:
         """Return what a corpus passage was taken from, if its adapter declared it."""
         value = self.metadata.get("text_basis")
         return value if value in {"abstract", "paraphrase"} else None
+
+    @property
+    def partial(self) -> bool:
+        """Tell whether only an abstract or a short part of the work was available."""
+        return self.metadata.get("partial") is True
 
     @property
     def source_host(self) -> str:
@@ -258,6 +266,15 @@ class EvidenceAssessmentSummary(BaseModel):
     failure_code: str | None = Field(default=None, max_length=120)
 
 
+class FindingKind(str, Enum):
+    """What a finding tells about a study."""
+
+    RESULT = "result"
+    DESIGN = "design"
+    LIMIT = "limit"
+    IDENTITY = "identity"
+
+
 class Finding(BaseModel):
     """One observation from one work, bound to a verbatim passage."""
 
@@ -266,6 +283,13 @@ class Finding(BaseModel):
     statement: str = Field(min_length=3, max_length=1000)
     quote: str = Field(min_length=1, max_length=2000)
     relation: EvidenceRelation = EvidenceRelation.CONTEXT
+    # The question of the run that it answers. Empty if the reader named none.
+    question: str = ""
+    kind: FindingKind = FindingKind.RESULT
+    # False if the source passes on what others found. None was not judged.
+    own: bool | None = None
+    # Whether it covers only a part of the study's sample.
+    subgroup: bool = False
 
 
 class WorkReading(BaseModel):
@@ -273,6 +297,12 @@ class WorkReading(BaseModel):
 
     assessment: EvidenceAssessment
     findings: list[Finding] = Field(default_factory=list, max_length=8)
+    # Whether the page mainly passes on research by others. None was not judged.
+    secondary: bool | None = None
+    # Proposed findings that were not accepted, counted by reason.
+    dropped: dict[str, int] = Field(default_factory=dict)
+    # Findings that lost a qualifier the source never uses.
+    weakened: int = Field(default=0, ge=0)
 
 
 class CounterEvidence(BaseModel):
@@ -283,6 +313,9 @@ class CounterEvidence(BaseModel):
     impact: Confidence = Confidence.MEDIUM
     # Private verbatim passages by evidence ID, removed from public reports.
     quotes: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)
+    # Private: the finding concerns another group, setting or form of the
+    # intervention. The report states this as a note on the claim.
+    narrows: SkipJsonSchema[bool] = False
     # Published objections are `supports` or `not_checked`. None is an older report.
     verdict: SkipJsonSchema[ClaimVerdict | None] = None
 
@@ -353,6 +386,8 @@ class TrackSummary(BaseModel):
     query_count: int = Field(default=0, ge=0)
     hit_count: int = Field(default=0, ge=0)
     opened_count: int = Field(default=0, ge=0)
+    # The part of the opened works that a reader could evaluate.
+    read_count: int | None = Field(default=None, ge=0)
     # Works cited by any published claim or objection, whatever its verdict.
     # None only in reports made before this count existed.
     cited_count: int | None = Field(default=None, ge=0)

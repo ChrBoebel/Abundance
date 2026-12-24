@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
 from urllib.parse import unquote, urlsplit
 
 _DOI = re.compile(r"10\.\d{4,9}/[^\s\"<>]+")
@@ -90,15 +91,81 @@ def _is_site_name(tail: str, url: str) -> bool:
     )
 
 
+_NAME = r"[A-ZÀ-Þ][\w.'’-]*(?:\s+(?:(?:van|von|de|der|den|di|da|la|le|del|bin|al)\s+)*[A-ZÀ-Þ][\w.'’-]*){1,4}"
+# At least two full names, because a title itself may end in `by Jane Austen`.
+_BYLINE = re.compile(
+    rf"\s+(?:by|von)\s+{_NAME}(?:\s*(?:,|;|&|\band\b|\bund\b)\s*(?:and\s+|und\s+)?{_NAME})+"
+    r"(?:\s*,?\s*et al\.?)?\s*$"
+)
+
+
+def bare_title(title: str, url: str = "") -> str:
+    """Cut format tags, a list of authors and the site that shows the page."""
+    text = _TITLE_TAG.sub("", unicodedata.normalize("NFKC", title)).strip()
+    while (match := _TITLE_TAIL.search(text)) and _is_site_name(match["tail"], url):
+        text = text[: match.start()]
+    return _BYLINE.sub("", text)
+
+
+def _shingles(text: str) -> set[tuple[str, ...]]:
+    words = re.findall(r"\w+", text.casefold())
+    return {tuple(words[index : index + 6]) for index in range(len(words) - 5)}
+
+
+def is_same_text(first: str, second: str) -> bool:
+    """Tell whether most of the shorter text occurs word for word in the other one.
+
+    It recognizes an abstract on two sites and a reprinted press release, even
+    under different titles. A few shared quotations are not enough.
+    """
+    small, large = sorted((_shingles(first), _shingles(second)), key=len)
+    return len(small) >= 40 and len(small & large) >= 0.6 * len(small)
+
+
+_QUOTED = re.compile(r"(?<!\w)[„“”\"«»‚‘'](?P<title>[^„“”\"«»\n]{20,300}?)[“”\"«»’‘'](?!\w)")
+
+
+def _title_words(title: str) -> list[str]:
+    return re.findall(r"\w+", title.casefold())
+
+
+def _is_near(words: Sequence[str], other: Sequence[str]) -> bool:
+    """Accept one wrong word in eight. A different number names a different work."""
+    if len(words) < 6 or len(words) != len(other):
+        return False
+    wrong = [pair for pair in zip(words, other, strict=True) if pair[0] != pair[1]]
+    return len(wrong) <= max(1, len(words) // 8) and not any(
+        char.isdigit() for pair in wrong for word in pair for char in word
+    )
+
+
+def near_titles(text: str, titles: Sequence[str]) -> list[tuple[str, str]]:
+    """Pair every title quoted in a text with the known title that it means."""
+    known = [bare_title(title).rstrip(". ") for title in titles]
+    pairs = []
+    for match in _QUOTED.finditer(text):
+        words = _title_words(match["title"])
+        close = [title for title in known if _is_near(words, _title_words(title))]
+        exact = [title for title in close if _title_words(title) == words]
+        if chosen := next(iter([*exact, *close]), None):
+            pairs.append((match["title"], chosen))
+    return pairs
+
+
+def exact_titles(text: str, titles: Sequence[str]) -> str:
+    """Correct a quoted title that differs in a word from a study that was read."""
+    for quoted, title in near_titles(text, titles):
+        if _title_words(quoted) != _title_words(title):
+            text = text.replace(quoted, title)
+    return text
+
+
 def title_key(title: str, url: str = "") -> str | None:
     """Return a comparable form of a specific title, or None for a short one.
 
     With the link of the page, its own site name is cut as well.
     """
-    text = _TITLE_TAG.sub("", unicodedata.normalize("NFKC", title)).strip()
-    while (match := _TITLE_TAIL.search(text)) and _is_site_name(match["tail"], url):
-        text = text[: match.start()]
-    terms = re.findall(r"\w+", text.casefold())
+    terms = re.findall(r"\w+", bare_title(title, url).casefold())
     return " ".join(terms) if len(terms) >= 6 else None
 
 
@@ -137,3 +204,9 @@ class WorkIndex:
         for alias in known:
             self._keys.setdefault(alias, chosen)
         return chosen
+
+    def join(self, key: str, target: str) -> None:
+        """Treat two known keys as one work from now on."""
+        self._keys = {
+            alias: target if chosen == key else chosen for alias, chosen in self._keys.items()
+        }

@@ -23,6 +23,7 @@ BODY = (
     "The difference disappeared after new lights were installed at the quay."
 )
 PAGE = f"{TITLE}\n\n{BODY}"
+FULL_TEXT = PAGE + "\n\nEvery crew kept a log of each shift. " * 120
 OPEN = "https://repo.example.org/fog"
 
 
@@ -211,7 +212,10 @@ async def test_open_batches_links_and_binds_each_page_to_its_work():
         title=None,
         raw_content=f"{second.title}\n\n{BODY}",
     )
-    client = FakeClient(extract=[[other, page(), page(url="https://stray.example.org/x")]])
+    other["raw_content"] += FULL_TEXT.removeprefix(PAGE)
+    client = FakeClient(
+        extract=[[other, page(raw_content=FULL_TEXT), page(url="https://stray.example.org/x")]]
+    )
     agent = TavilyWebAgent(client=client)
     records = await agent.open([lead(), second], max_fallbacks=2)
     assert client.calls[0][1] == [OPEN, "https://arxiv.org/pdf/2401.00001"] and len(client.calls) == 1
@@ -261,8 +265,13 @@ async def test_retracted_original_is_marked():
 async def test_second_link_and_title_search_stay_within_the_budget():
     others = [lead(key=f"openalex:W{i}", doi=None, urls=[], authors=[]) for i in (1, 2)]
     client = FakeClient(
-        extract=[[page(raw_content="Access denied.")], [page(url="https://doi.org/10.1234/fog")]],
-        search=[[page(title="News: fog slows harbours"), page(url="https://uni.example.org/fog")]],
+        extract=[[page(raw_content="Access denied.")], [page(url="https://doi.org/10.1234/fog", raw_content=FULL_TEXT)]],
+        search=[
+            [
+                page(title="News: fog slows harbours"),
+                page(url="https://uni.example.org/fog", raw_content=FULL_TEXT),
+            ]
+        ],
     )
     agent = TavilyWebAgent(client=client)
     records = await agent.open([lead(), *others], max_fallbacks=1)
@@ -301,3 +310,52 @@ def test_missing_key_is_a_configuration_failure():
     with pytest.raises(ResearchFailure) as caught:
         TavilyWebAgent()
     assert caught.value.code is FailureCode.CONFIGURATION
+
+
+async def test_an_abstract_does_not_end_the_search_for_the_full_text():
+    client = FakeClient(
+        extract=[[page()], [page(url="https://doi.org/10.1234/fog")]],
+        search=[
+            [
+                page(url="https://pubmed.ncbi.nlm.nih.gov/123", raw_content=FULL_TEXT),
+                page(url="https://uni.example.org/fog.pdf", raw_content=FULL_TEXT),
+            ]
+        ],
+    )
+    agent = TavilyWebAgent(client=client)
+    records = await agent.open([lead()], max_fallbacks=1, questions=["private question"])
+    [record] = records.values()
+    assert (record.url, record.partial) == ("https://uni.example.org/fog.pdf", False)
+    # Questions choose passages here and are not part of any request.
+    assert "private question" not in repr(client.calls)
+
+    client = FakeClient(extract=[[page()], []], search=[[]])
+    [record] = (await TavilyWebAgent(client=client).open([lead()], max_fallbacks=1)).values()
+    assert (record.url, record.partial) == (OPEN, True)
+
+
+async def test_an_original_is_excerpted_for_every_question_of_the_run():
+    filler = "Every crew kept a log of each shift at the northern quay. " * 60
+    text = f"{TITLE}\n\n{BODY}\n\n{filler}\n\nCrane salaries rose by 9 % after the retrofit.\n\n{filler}"
+    client = FakeClient(extract=[[page(raw_content=text)]])
+    agent = TavilyWebAgent(client=client, max_excerpt_chars=1500)
+    [record] = (await agent.open([lead()], questions=["crane salaries after the retrofit"])).values()
+    assert "Crane salaries rose by 9 %" in record.excerpt
+
+
+async def test_a_nature_doi_is_also_opened_at_the_publisher():
+    link = "https://doi.org/10.1038/s41586-024-07500-2"
+    client = FakeClient(extract=[[], []])
+    await TavilyWebAgent(client=client).open([lead(doi=None, urls=[link])])
+    assert "https://www.nature.com/articles/s41586-024-07500-2" in [
+        url for _, urls, _ in client.calls for url in urls
+    ]
+
+
+async def test_a_page_that_only_shares_the_title_is_the_last_choice():
+    copy = page(url="https://newsletter.example.com/fog", raw_content=FULL_TEXT)
+    study = page(url="https://pmc.ncbi.nlm.nih.gov/articles/PMC1", raw_content=FULL_TEXT)
+    for found, expected in (([copy, study], study), ([study, copy], study), ([copy], copy)):
+        client = FakeClient(extract=[[], []], search=[found])
+        [record] = (await TavilyWebAgent(client=client).open([lead()], max_fallbacks=1)).values()
+        assert record.url == expected["url"]

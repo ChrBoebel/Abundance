@@ -8,9 +8,16 @@ from dataclasses import dataclass, field
 from itertools import zip_longest
 from typing import TypeVar
 
+from abundance_research.application.contracts import Screening, WorkCandidate
 from abundance_research.application.focus import terms
 from abundance_research.application.policy import ResearchCapabilityPolicy
-from abundance_research.application.works import WorkIndex, publication_id, work_key
+from abundance_research.application.works import (
+    WorkIndex,
+    bare_title,
+    is_same_text,
+    publication_id,
+    work_key,
+)
 from abundance_research.domain import (
     EvidenceRecord,
     EvidenceRelation,
@@ -22,6 +29,7 @@ from abundance_research.domain import (
 )
 
 Item = TypeVar("Item")
+MAX_CANDIDATES = 40
 
 
 @dataclass(slots=True)
@@ -47,11 +55,22 @@ def _is_note(record: EvidenceRecord) -> bool:
 
 
 def _standing(record: EvidenceRecord) -> int:
-    """Rank copies of one work: our note, any page, then a scholarly or official host."""
+    """Rank copies of one work: our note, any page, a scholarly abstract, its full text."""
     if _is_note(record):
         return 0
     scholarly = record.assessment.source_kind in {SourceKind.ACADEMIC, SourceKind.PRIMARY}
-    return 2 if scholarly or publication_id(record.url) else 1
+    if not scholarly and publication_id(record.url) is None:
+        return 1
+    return 2 if record.partial else 3
+
+
+def _wants_full_text(record: EvidenceRecord, lead: Lead | None = None) -> bool:
+    """Keep looking, because an abstract omits exact group values and conditions.
+
+    Any page can carry the title of a study that it reports about. If a lead
+    names the study itself, such a page does not replace it.
+    """
+    return _standing(record) in ({0, 1, 2} if lead else {0, 2})
 
 
 def _admissible(record: EvidenceRecord) -> EvidenceRecord | None:
@@ -77,8 +96,14 @@ class WorkSelection:
         self._index = WorkIndex()
         self._ids = {record.id for record in admitted}
         self.candidates = Candidates()
+        self._screening: Screening | None = None
         for record in admitted:
-            key = self._index.resolve(record.work_key, url=record.url, title=record.title)
+            # A page judged as a report must not stand for the study of the same name.
+            key = (
+                self._index.resolve(f"url:{record.url}", url=record.url)
+                if record.secondary and _standing(record) == 1
+                else self._index.resolve(record.work_key, url=record.url, title=record.title)
+            )
             self.candidates.known[key] = record
 
     def add_results(self, results: Mapping[str, TrackResult]) -> None:
@@ -124,6 +149,9 @@ class WorkSelection:
         )
         pool = self.candidates
         lead = pool.leads.pop(key, None)
+        if key not in pool.known and key not in pool.records and (twin := self._twin(checked)):
+            self._index.join(key, twin)
+            key, lead = twin, lead or pool.leads.pop(twin, None)
         origins = _origins(checked.origins, lead.origins if lead else [])
         for group in (pool.known, pool.records):
             if existing := group.get(key):
@@ -136,25 +164,43 @@ class WorkSelection:
                         self._ids.add(checked.id)
                         existing = checked.model_copy(update={"work_key": key})
                 group[key] = existing.model_copy(update={"origins": merged})
-                if lead is not None and _is_note(existing) and group is pool.records:
-                    pool.leads[key] = lead.model_copy(update={"origins": merged})
+                if group is pool.records:
+                    self._keep_lead(group[key], lead)
                 return
         if checked.id in self._ids:
             return
         self._ids.add(checked.id)
         pool.records[key] = checked.model_copy(update={"origins": origins, "work_key": key})
-        if _is_note(checked):
-            unit = self._units[checked.research_unit_id or ""]
-            pool.leads[key] = Lead(
-                key=key,
-                title=checked.title,
-                urls=[checked.url],
-                origins=origins,
-                unit_id=unit.id,
-                question=unit.intent or unit.question,
-            )
-            if lead is not None:
-                self._add_lead(lead)
+        self._keep_lead(pool.records[key], lead)
+
+    def _twin(self, record: EvidenceRecord) -> str | None:
+        """Find a known work whose text is the same under another title or link."""
+        if _is_note(record):
+            return None
+        for group in (self.candidates.known, self.candidates.records):
+            for key, other in group.items():
+                if other.secondary and _standing(record) > _standing(other):
+                    continue
+                if not _is_note(other) and is_same_text(record.excerpt, other.excerpt):
+                    return key
+        return None
+
+    def _keep_lead(self, record: EvidenceRecord, lead: Lead | None) -> None:
+        """Keep looking for the full text of a work known by note or abstract."""
+        if not _wants_full_text(record, lead):
+            return
+        unit = self._units[record.research_unit_id or ""]
+        self.candidates.leads[record.work_key] = Lead(
+            key=record.work_key,
+            title=lead.title if lead else bare_title(record.title, record.url),
+            # The page with the abstract would only return the same abstract.
+            urls=[record.url] if _is_note(record) else [],
+            origins=record.origins,
+            unit_id=unit.id,
+            question=unit.intent or unit.question,
+        )
+        if lead is not None:
+            self._add_lead(lead)
 
     def _add_lead(self, lead: Lead) -> None:
         url = lead.urls[0] if lead.urls else ""
@@ -165,7 +211,7 @@ class WorkSelection:
                 group[key] = existing.model_copy(
                     update={"origins": _origins(existing.origins, lead.origins)}
                 )
-                if not _is_note(existing):
+                if group is pool.known or not _wants_full_text(existing, lead):
                     return
         known = pool.leads.get(key)
         if known is None and key not in pool.known:
@@ -190,9 +236,40 @@ class WorkSelection:
         unit = self._units.get(unit_id)
         return unit is not None and not terms(title) & self._subjects[unit.facet_id]
 
+    def unread(self) -> list[WorkCandidate]:
+        """Describe every work that could be opened or read, without any text."""
+        pool = self.candidates
+        described = []
+        for key in dict.fromkeys([*pool.records, *pool.leads]):
+            record, lead = pool.records.get(key), pool.leads.get(key)
+            described.append(
+                WorkCandidate(
+                    key=key,
+                    title=record.title if record else lead.title if lead else "",
+                    # With a lead, the study is the candidate and not the page found so far.
+                    host=record.source_host if record and lead is None else "",
+                    year=(
+                        lead.year
+                        if lead and lead.year
+                        else record.published_at.year
+                        if record and record.published_at
+                        else None
+                    ),
+                )
+            )
+        return described[:MAX_CANDIDATES]
+
+    def screen(self, screening: Screening) -> None:
+        """Open and read only the chosen works, in the given order."""
+        self._screening = screening
+
     def leads_to_open(self, attempted: set[str], limit: int) -> list[Lead]:
-        """Choose titles on the subject first, then leads that several tracks found."""
+        """Choose screened studies, or else titles on the subject found most often."""
         waiting = [lead for key, lead in self.candidates.leads.items() if key not in attempted]
+        if self._screening is not None:
+            rank = {key: index for index, key in enumerate(self._screening.studies)}
+            chosen = [lead for lead in waiting if lead.key in rank]
+            return sorted(chosen, key=lambda lead: rank[lead.key])[: max(0, limit)]
         return sorted(
             waiting,
             key=lambda lead: (self._off_topic(lead.title, lead.unit_id), -len(lead.origins)),
@@ -205,7 +282,18 @@ class WorkSelection:
         return self._off_topic(record.title, unit.id), report, -len(record.origins)
 
     def works_to_read(self, limit: int) -> list[EvidenceRecord]:
-        """Alternate between facets and tracks, with likely originals first."""
+        """Take screened studies first. Unused places stay empty.
+
+        Without screening, alternate between facets and tracks.
+        """
+        limit = max(0, limit)
+        if self._screening is not None:
+            pool = self.candidates.records
+            studies = [pool[key] for key in self._screening.studies if key in pool]
+            reports = [pool[key] for key in self._screening.reports if key in pool]
+            # Reports lead to studies in the follow-up round. They must not crowd
+            # out studies, but may be all there is on a current question.
+            return [*studies, *(reports[: max(1, limit // 3)] if studies else reports)][:limit]
         rounds: dict[int, dict[str, dict[Origin, list[EvidenceRecord]]]] = defaultdict(
             lambda: defaultdict(lambda: defaultdict(list))
         )
@@ -221,7 +309,7 @@ class WorkSelection:
                     for tracks in rounds[number].values()
                 ]
             )
-        return selected[: max(0, limit)]
+        return selected[:limit]
 
     def known_works(self) -> list[EvidenceRecord]:
         """Return the works already read, with tracks that found them again."""

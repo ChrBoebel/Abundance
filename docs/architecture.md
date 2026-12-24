@@ -71,12 +71,13 @@ sequenceDiagram
         end
         G->>G: merge copies of a work
         G->>T: open originals of leads
-        G->>L: read each work
+        G->>L: screen titles, then read each selected work
         L-->>G: findings by sentence number
         G->>L: name missing evidence
     end
     G->>L: compose claims from findings
-    G->>L: verify each claim and source (off until its gate passes)
+    G->>G: check units and request a correction on conflicts
+    G->>L: verify each claim and source (enabled by default)
     G->>G: exact claim, evidence ID and quote binding
     G->>L: summarize confirmed claims
     G->>G: report contract and rendering
@@ -128,7 +129,8 @@ flowchart LR
 
 `verify_claims` decides which claims count as confirmed. It cannot add evidence or
 citations. The node binds model output back to exact claim IDs, admitted evidence
-IDs, and verbatim excerpts. While verification is switched off, all claims are
+IDs, and verbatim excerpts. The [v6 evaluation](verification.md) explains
+the default. While verification is switched off, all claims are
 published as not checked. `write_report` applies the report contract and renders
 Markdown. The publication node evaluates the result and removes private quotes.
 

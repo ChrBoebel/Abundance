@@ -68,7 +68,7 @@ follow-up round. A source must be readable before it can support a claim.
 | Engineering decision | Where to inspect it |
 | --- | --- |
 | Keep private abstracts local | [Retrieval agents](docs/rag.md) turn unreleased text into bibliographic leads. Only approved notes and web text can enter model prompts. |
-| Separate a quote from its interpretation | [Sentence binding and claim checks](docs/verification.md) link the model's selection to source text. Unchecked claims remain labeled. Automatic verification defaults to off, so the writer produces no summary in that mode. |
+| Separate a quote from its interpretation | [Sentence binding and claim checks](docs/verification.md) link a model verdict to a passage. The private workspace checks claims by default. Switching verification off labels every claim as unchecked and skips the model summary. |
 | Control cost and partial failure | [Graph budgets](docs/adr/0005-joint-multi-agent-deepsearch.md) limit parallel work, follow-ups and retries. The [run record](docs/live.md) distinguishes model spend, missing prices and web credits. |
 | Make a run inspectable | [FastAPI and Next.js](docs/architecture.md#streaming-contract) stream typed events with cancellation. PostgreSQL stores reports, feedback and checkpoints. Raw evidence quotations stay out of public recordings. |
 
@@ -85,7 +85,7 @@ run. Opening a page, preparing a question and replaying examples are free.
 | [Retrieve a study note for a German question](docs/embeddings.md) | Hosted E5-large **8/10** first, local E5-small **7/10**, FTS5 **5/10** on a second set | Small comparison over 16 notes. All three still returned results for two of six negative controls. |
 | [Follow new German questions into a reading list](docs/lesepfad.md#transfer-to-52-new-questions) | Both topics appeared in a top-five title for **22/52** questions | Word overlap is a rough signal. A reader still needs to judge relevance. |
 | [Check a claim against a source](docs/verification.md) | **129/144** correct verdicts and **0/96** false confirmations | Three repeats on 48 synthetic controls. The 15 errors involved unverifiable claims. |
-| [Answer one research question end to end](docs/joint-eval.md) | The verifier accepted **15/15** claims across three runs. Two answers omitted both requested rates. | A supported statement can still leave part of the question unanswered. The series failed its release criteria. |
+| [Answer one research question end to end](docs/joint-eval.md) | The verifier accepted **15/15** claims in the first three runs. Two answers omitted both requested rates. | Follow-up tests track reading failures, sources and units. Full workflow acceptance is still open. |
 
 **An instructive failure.** One model accepted a citation that confused percent
 and percentage points. The [source review](docs/live-audit.md) compares four

@@ -299,6 +299,8 @@ class ScriptedChat:
                 for number, (question, query) in enumerate(self.facets, start=1)
             ]
             return {"objective": "Test sleep", "facets": facets}
+        if "titles" in payload:
+            return {"studies": list(payload["titles"]), "reports": []}
         if "questions" in payload and "sentences" in payload:
             last = max(map(int, payload["sentences"]))
             return {
@@ -306,6 +308,7 @@ class ScriptedChat:
                 "relevance": "high",
                 "source_kind": "academic",
                 "is_primary": False,
+                "reports_others": False,
                 # A model can only repeat text that reached its payload.
                 "findings": [
                     {

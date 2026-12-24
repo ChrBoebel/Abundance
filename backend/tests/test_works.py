@@ -2,6 +2,7 @@ import pytest
 
 from abundance_research.application.works import (
     WorkIndex,
+    bare_title,
     normalize_doi,
     publication_id,
     title_key,
@@ -91,3 +92,17 @@ def test_index_joins_a_lead_and_a_page_that_share_only_the_title() -> None:
 def test_malformed_links_have_no_identity() -> None:
     assert publication_id("https://[broken") is None
     assert publication_id("https://example.org/abs/2302.06590") is None
+
+
+def test_a_list_of_authors_is_no_part_of_the_title() -> None:
+    title = "Does Fog Slow Work? Evidence from a Northern Harbour"
+    authors = "Ada van Example, Bo Sample, Carl John O'Test"
+    for shown in (
+        f"{title} by {authors} :: SSRN",
+        f"{title} by Ada Example and Bo Sample",
+        f"{title} by {authors} et al.",
+    ):
+        assert title_key(shown, "https://papers.ssrn.com/1") == title_key(title)
+    # A single name or a lower-case continuation can belong to the title.
+    for whole in ("A study of the novels by Jane Austen", "Work accidents by season, place and age"):
+        assert bare_title(whole) == whole

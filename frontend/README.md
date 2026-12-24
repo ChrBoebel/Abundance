@@ -67,8 +67,8 @@ In **Rechercheprotokoll**, the reader can inspect [individual citation checks](.
 from the authenticated stream or the server history. The browser excludes
 these rows from local storage, print, Markdown and public links. To enable
 them, set `RESEARCH_BACKEND_TOKEN` to match the backend service token and
-configure a verifier on the backend. The [release criteria](../docs/verification.md)
-explain why verification defaults to off. Historical reports with only
+leave the backend verifier enabled. The [component evaluation](../docs/verification.md)
+records how the default setting was chosen. Historical reports with only
 aggregate counts continue to display those counts.
 
 For a dedicated public catalog with no sign-in, set `ABUNDANCE_CATALOG_ONLY=1`.
