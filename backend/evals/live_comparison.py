@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,6 @@ from abundance_research.adapters import ModelCatalog
 from abundance_research.domain import ResearchMode
 from abundance_research.eval_harness import EvalCase, EvalObservation, score_observation
 from abundance_research.settings import AbundanceSettings
-from backend_server import create_app
 
 CASE = EvalCase(
     id="coding-assistants",
@@ -29,21 +29,39 @@ CASE = EvalCase(
     mode=ResearchMode.QUICK,
     focus_terms=["Copilot", "Peng", "METR", "2025"],
 )
+HYBRID_WORK = EvalCase(
+    id="hybrid-work",
+    category="workplace",
+    inquiry=(
+        "Was zeigte das randomisierte Experiment zu zwei Tagen Homeoffice bei Trip.com "
+        "von Bloom, Han und Liang (Nature, 2024)? Vergleiche die Kündigungsquoten in "
+        "beiden Gruppen, ordne die Leistungsbewertungen ein und erkläre die Grenzen "
+        "der Übertragbarkeit. Berücksichtige Gegenbelege und nenne die Originalstudie."
+    ),
+    mode=ResearchMode.QUICK,
+    focus_terms=["Trip.com", "Bloom", "Kündigung", "Leistungsbewertung"],
+)
+CASES = {case.id: case for case in (CASE, HYBRID_WORK)}
 OUTPUT = Path(__file__).parent / "results"
 
 
-def collect(client: TestClient, alias: str) -> dict[str, Any]:
+def collect(client: TestClient, alias: str, case: EvalCase = CASE) -> dict[str, Any]:
     """Collect only the public report and metrics from a full stream."""
     response = client.post(
         "/api/v1/research-runs/stream",
-        json={"inquiry": CASE.inquiry, "model": alias, "mode": CASE.mode.value},
+        json={"inquiry": case.inquiry, "model": alias, "mode": case.mode.value},
     )
     if response.status_code != 200:
         return {"error": f"http_{response.status_code}"}
 
-    result: dict[str, Any] = {"searches": 0, "search_failures": 0}
+    return score_stream(response.iter_lines(), case)
+
+
+def score_stream(lines: Iterable[str], case: EvalCase) -> dict[str, Any]:
+    """Score one completed public SSE stream against a preselected case."""
+    result: dict[str, Any] = {"case": case.id, "searches": 0, "search_failures": 0}
     terminal = None
-    for line in response.iter_lines():
+    for line in lines:
         if not line.startswith("data: "):
             continue
         event = json.loads(line[6:])
@@ -71,7 +89,7 @@ def collect(client: TestClient, alias: str) -> dict[str, Any]:
         evaluation=result["evaluation"],
         metrics=result["metrics"],
     )
-    score = score_observation(CASE, observation)
+    score = score_observation(case, observation)
     result["failed_checks"] = score.failures
     return result
 
@@ -88,9 +106,14 @@ def main() -> int:
         choices=ModelCatalog.aliases(),
         default=[ModelCatalog.DEFAULT_ALIAS, "gemini-3.8-flash"],
     )
+    parser.add_argument("--case", choices=CASES, default=CASE.id)
     args = parser.parse_args()
+    case = CASES[args.case]
     if not args.live:
         parser.error("Pass --live to allow paid API requests.")
+    # Import the server only after the explicit opt-in. Its entry point loads .env.
+    from backend_server import create_app
+
     if not all(os.getenv(name) for name in ("OPENROUTER_API_KEY", "TAVILY_API_KEY")):
         parser.error("Configure OpenRouter and Tavily in backend/.env first.")
 
@@ -103,8 +126,9 @@ def main() -> int:
         for model in dict.fromkeys(args.models):
             sys.stdout.write(f"Starting {model}\n")
             sys.stdout.flush()
-            result = collect(client, model)
-            destination = OUTPUT / f"live-{model}.json"
+            result = collect(client, model, case)
+            prefix = "" if case.id == CASE.id else f"{case.id}-"
+            destination = OUTPUT / f"live-{prefix}{model}.json"
             destination.write_text(
                 json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
             )
@@ -112,6 +136,7 @@ def main() -> int:
             sys.stdout.write(
                 json.dumps(
                     {
+                        "case": case.id,
                         "model": model,
                         "duration_ms": metrics.get("duration_ms"),
                         "usage": metrics.get("usage"),

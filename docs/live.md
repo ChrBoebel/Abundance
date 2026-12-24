@@ -22,7 +22,17 @@ plans its own searches in quick mode, with up to three searches and nine
 admitted sources. The models may receive different evidence. The separate
 claim verifier stays pinned to `deepseek-v4-flash` for both runs.
 
-Each run overwrites `backend/evals/results/live-<alias>.json`. Keep these
+The second fixed question asks about the randomized hybrid work trial at
+Trip.com. Use `--case hybrid-work --models deepseek-v4.1-flash-1214` with
+`--live` to run it separately. The same thresholds apply. The test asks
+for the two attrition rates, the performance assessments and limitations.
+The [original study, Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/#Fig2)
+reports 7.2% for the control group and 4.8% for the hybrid group. The
+absolute difference is 2.4 percentage points, about one third in relative
+terms. Other outcomes require their own evidence.
+
+The default question overwrites `backend/evals/results/live-<alias>.json`.
+The hybrid case uses `live-hybrid-work-<alias>.json`. Keep these
 ignored files local. They contain report text, source links and metrics.
 The script exits unsuccessfully on search or stream failures and on failed
 [deterministic checks](../backend/src/abundance_research/eval_harness.py).
@@ -142,6 +152,12 @@ primary status is unknown, the report prompts the reader to check the original.
 These rules have offline regression coverage and were active from synthesis
 v6 onward. They cannot detect an error repeated consistently across sources
 or determine whether a number refers to enrollment or completion.
+
+Graph v8 adds a check on duration versus speed. A quoted time reduction
+of 55.8% cannot directly support a claim of a 55.8% increase in speed.
+A measurement warning also caps a draft claim's confidence at medium.
+The [measurement tests](../backend/tests/test_measurements.py) include
+ambiguous and negated counterexamples. These changes postdate this table.
 
 These are individual development observations on one question. They include
 different source sets, model endpoints and prompt revisions. Failed or

@@ -249,3 +249,47 @@ def test_distinct_preprint_ids_may_corroborate_and_urls_are_not_matched_by_subst
     ):
         report = finalize_report(draft(claim), evidence=[a, source("b", url=other)])
         assert report.confidence is Confidence.HIGH
+
+
+@pytest.mark.parametrize(
+    "statement, excerpt, expected",
+    [
+        (
+            "Completion was 55.8% faster.",
+            "They took 55.8% less time.",
+            Confidence.MEDIUM,
+        ),
+        (
+            "The rate improved by 7%.",
+            "Seven events, up 7 percentage points.",
+            Confidence.MEDIUM,
+        ),
+        (
+            "They found no effect.",
+            "The difference was not significant.",
+            Confidence.MEDIUM,
+        ),
+        ("They took 19% longer.", "They took 19% longer.", Confidence.HIGH),
+    ],
+)
+def test_a_measurement_warning_caps_even_a_primary_source(statement, excerpt, expected):
+    record = source(
+        "a", excerpt=excerpt, assessment={"credibility": "high", "is_primary": True}
+    )
+    claim = Claim(statement=statement, evidence_ids=["a"], confidence=Confidence.HIGH)
+    result = finalize_report(draft(claim), evidence=[record])
+    assert result.confidence is result.claims[0].confidence is expected
+    assert result == finalize_report(result)
+    assert claim.confidence is Confidence.HIGH
+
+
+def test_a_low_quality_primary_record_cannot_clear_a_measurement_warning():
+    claim = Claim(
+        statement="Savings were 10%.",
+        evidence_ids=["a", "b", "c"],
+        confidence=Confidence.HIGH,
+    )
+    weak = source("c", assessment={"is_primary": True, "relevance": "low"})
+    result = finalize_report(draft(claim), evidence=[source("a"), source("b"), weak])
+    assert result.claims[0].confidence is Confidence.MEDIUM
+    assert "primary source" in result.claims[0].uncertainty_notes[0]

@@ -152,16 +152,17 @@ def _bind_claim(
             )
 
     if cited:
-        notes.extend(
-            measurement_cautions(
-                claim.statement,
-                [record.excerpt for record in cited],
-                german=german,
-                check_original=not any(
-                    record.assessment.is_primary for record in cited
-                ),
-            )
+        cautions = measurement_cautions(
+            claim.statement,
+            [record.excerpt for record in cited],
+            german=german,
+            check_original=not any(record.assessment.is_primary for record in usable),
         )
+        notes.extend(cautions)
+        # A concrete measurement warning conflicts with an unqualified high
+        # rating. This is independent of the later shadow verifier.
+        if cautions and confidence is Confidence.HIGH:
+            confidence = Confidence.MEDIUM
 
     return claim.model_copy(
         update={

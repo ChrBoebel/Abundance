@@ -63,10 +63,13 @@ flowchart TD
    only. A complete pass can still find contradictions.
 
 The [measurement checks](../backend/src/abundance_research/application/measurements.py)
-flag a switch between percent and percentage points for the same number, or
-a claim of zero effect paired with a report of statistical non-significance.
-The report adds cautions based on cited excerpts and asks readers to check
-original units when no citation is marked primary. The verifier applies
+flag a switch between percent and percentage points for the same number,
+the same relative change applied to duration and speed, or a claim of zero
+effect paired with a report of statistical non-significance. The time check
+requires an unambiguous single percentage in each text. It leaves mixed
+measures, negations and uncertainty ranges alone. The report asks readers to
+check original units when no usable source is marked primary. Any measurement
+warning caps claim confidence at medium, even on a primary document. The verifier applies
 these checks to its bound quote and changes `supports` to `insufficient`
 when it finds a discrepancy.
 These English and German wording checks can miss paraphrases, conflate
