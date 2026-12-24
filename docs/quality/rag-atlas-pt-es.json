@@ -1,0 +1,378 @@
+{
+  "bytes": 35313220,
+  "characters": {
+    "max": 7286,
+    "median": 1177,
+    "min": 471,
+    "p10": 743,
+    "p90": 1714
+  },
+  "documents": 21897,
+  "duckdb": "1.5.6",
+  "duplicates_removed": {
+    "near_duplicate": 1,
+    "same_title_year": 1,
+    "shared_abstract": 18
+  },
+  "fields": {
+    "Agricultural and Biological Sciences": {
+      "1800-2009": 196,
+      "2010-2019": 618,
+      "2020-2023": 405,
+      "2024-2026": 244,
+      "total": 1463
+    },
+    "Arts and Humanities": {
+      "1800-2009": 198,
+      "2010-2019": 858,
+      "2020-2023": 934,
+      "2024-2026": 723,
+      "total": 2713
+    },
+    "Biochemistry, Genetics and Molecular Biology": {
+      "1800-2009": 36,
+      "2010-2019": 100,
+      "2020-2023": 79,
+      "2024-2026": 78,
+      "total": 293
+    },
+    "Business, Management and Accounting": {
+      "1800-2009": 31,
+      "2010-2019": 281,
+      "2020-2023": 251,
+      "2024-2026": 208,
+      "total": 771
+    },
+    "Chemical Engineering": {
+      "1800-2009": 1,
+      "2010-2019": 4,
+      "2024-2026": 2,
+      "total": 7
+    },
+    "Chemistry": {
+      "1800-2009": 13,
+      "2010-2019": 22,
+      "2020-2023": 6,
+      "2024-2026": 12,
+      "total": 53
+    },
+    "Computer Science": {
+      "1800-2009": 29,
+      "2010-2019": 147,
+      "2020-2023": 168,
+      "2024-2026": 244,
+      "total": 588
+    },
+    "Decision Sciences": {
+      "1800-2009": 20,
+      "2010-2019": 90,
+      "2020-2023": 73,
+      "2024-2026": 60,
+      "total": 243
+    },
+    "Dentistry": {
+      "1800-2009": 18,
+      "2010-2019": 74,
+      "2020-2023": 103,
+      "2024-2026": 58,
+      "total": 253
+    },
+    "Earth and Planetary Sciences": {
+      "1800-2009": 26,
+      "2010-2019": 58,
+      "2020-2023": 26,
+      "2024-2026": 19,
+      "total": 129
+    },
+    "Economics, Econometrics and Finance": {
+      "1800-2009": 25,
+      "2010-2019": 129,
+      "2020-2023": 119,
+      "2024-2026": 107,
+      "total": 380
+    },
+    "Energy": {
+      "1800-2009": 1,
+      "2010-2019": 8,
+      "2020-2023": 18,
+      "2024-2026": 7,
+      "total": 34
+    },
+    "Engineering": {
+      "1800-2009": 100,
+      "2010-2019": 228,
+      "2020-2023": 219,
+      "2024-2026": 128,
+      "total": 675
+    },
+    "Environmental Science": {
+      "1800-2009": 71,
+      "2010-2019": 379,
+      "2020-2023": 352,
+      "2024-2026": 241,
+      "total": 1043
+    },
+    "Health Professions": {
+      "1800-2009": 29,
+      "2010-2019": 363,
+      "2020-2023": 474,
+      "2024-2026": 335,
+      "total": 1201
+    },
+    "Immunology and Microbiology": {
+      "1800-2009": 12,
+      "2010-2019": 31,
+      "2020-2023": 36,
+      "2024-2026": 37,
+      "total": 116
+    },
+    "Materials Science": {
+      "1800-2009": 19,
+      "2010-2019": 38,
+      "2020-2023": 16,
+      "2024-2026": 11,
+      "total": 84
+    },
+    "Mathematics": {
+      "1800-2009": 2,
+      "2010-2019": 39,
+      "2020-2023": 59,
+      "2024-2026": 40,
+      "total": 140
+    },
+    "Medicine": {
+      "1800-2009": 152,
+      "2010-2019": 837,
+      "2020-2023": 1124,
+      "2024-2026": 974,
+      "total": 3087
+    },
+    "Neuroscience": {
+      "1800-2009": 10,
+      "2010-2019": 37,
+      "2020-2023": 77,
+      "2024-2026": 62,
+      "total": 186
+    },
+    "Nursing": {
+      "1800-2009": 14,
+      "2010-2019": 67,
+      "2020-2023": 77,
+      "2024-2026": 36,
+      "total": 194
+    },
+    "Pharmacology, Toxicology and Pharmaceutics": {
+      "1800-2009": 3,
+      "2010-2019": 10,
+      "2020-2023": 17,
+      "2024-2026": 16,
+      "total": 46
+    },
+    "Physics and Astronomy": {
+      "1800-2009": 3,
+      "2010-2019": 17,
+      "2020-2023": 14,
+      "2024-2026": 11,
+      "total": 45
+    },
+    "Psychology": {
+      "1800-2009": 72,
+      "2010-2019": 387,
+      "2020-2023": 472,
+      "2024-2026": 368,
+      "total": 1299
+    },
+    "Social Sciences": {
+      "1800-2009": 321,
+      "2010-2019": 1921,
+      "2020-2023": 2461,
+      "2024-2026": 2074,
+      "total": 6777
+    },
+    "Veterinary": {
+      "1800-2009": 6,
+      "2010-2019": 29,
+      "2020-2023": 22,
+      "2024-2026": 20,
+      "total": 77
+    }
+  },
+  "file": "atlas-pt-es.jsonl",
+  "funnel": {
+    "abstract_index": 3863836,
+    "article_or_review": 6053441,
+    "cc_by_published_oa": 708906,
+    "in_atlas_catalog": 33629,
+    "input": 12342575,
+    "journal_crossref": 659594,
+    "portuguese_label": 20145,
+    "spanish_label": 13665
+  },
+  "inputs": {
+    "base_corpus": {
+      "documents": 499839,
+      "file": "atlas-en-de.jsonl",
+      "sha256": "4e3f96c8814b1f6122608274e5f31eb474554aa3309fa242f934847cc1bf7bf5"
+    },
+    "catalog_sha256": "089d712fc09e23462ae86d6cefcae1fc0574e9edda5f6dd1f2c30ed979ec0af4",
+    "revision": "8eb855a6543d1aff38d1e6bb906f481406e1125b",
+    "shards": {
+      "2026-08-21-0045.parquet": "de0341abe812fccc994679bce0849ee9cbf4c111870f9a9a39af5b478e6b7f8b",
+      "2026-09-21-0004.parquet": "c2a699823152c0a3d4695d56fb28ffa1cba1e27d6f40438364826c3d51fd222a",
+      "2026-09-22-0010.parquet": "50670be0cab961a1c77e5e001a28ea04e55b1992a4fe1b949a61b9a046bf1b3e",
+      "2026-09-22-0025.parquet": "966a03e38fe99931fd35e368fb48b982cbda6528b5320955d9608cea14e6fc5f",
+      "2026-09-25-0018.parquet": "6c51e21aefbcfccd7fd50ce1402bdc18bc27b970bf790aa016210c40116f86ae",
+      "2026-09-26-0010.parquet": "8ebdf11c2f2b6cacabf1ae3002600be76b48e36a268ab2f4eb82811875765ba0",
+      "2026-09-26-0046.parquet": "4b68ca2f04433531a9af8ae5a77a066bf033c062f3fe254d4126be26c9df7180",
+      "2026-09-27-0024.parquet": "ee3bd7ec6693c5672f9e5b4748bafd81dd226c87a10a5655ba602eeedb2b652c",
+      "2026-09-29-0011.parquet": "2044ab2026d237f84846fc2f99b659ed404943a4670780e4bb85ba52eb9b5610",
+      "2026-09-29-0029.parquet": "daea5ff2814ebdce4e49a777b8c527fae3f182bf13cd45a152797b4340ea3107",
+      "2026-10-01-0008.parquet": "47eba73559f2c631bd9438601a8fa41f53ec9204cd6b83d172567e87e5b26c1f",
+      "2026-10-02-0006.parquet": "4023a39a2e982745f31fe42820b1882a2244c79ad722cc741c7b4e00b6390bfe",
+      "2026-10-03-0005.parquet": "acba048f185a1362b8d58349fcb2ebff3f96dcb145c2c0e7f93ffbe32668d7ff",
+      "2026-10-04-0004.parquet": "6952423e74f836998e3c05ea1b91bc1ee22fe16536d2bf88ae62e0ff52e316fc",
+      "2026-10-05-0009.parquet": "ff4588834fcb9ccf66cba9c1f612445ac81a61a609dc16a3f93172482d7f149e",
+      "2026-10-06-0005.parquet": "93579e958520fc437e3d2eddc5f5f666f6833d6ab9b1541bd42f95a37fdaf4d4",
+      "2026-10-07-0005.parquet": "f69f51e0369b7b4cc03e72bf461ac06465ae1089f8d74d026af1d1aef20fe692",
+      "2026-10-08-0016.parquet": "8a7e5d1b63ec8d4bc953a9db26323f9883803a05209f38ec8fbb108f15b215ca",
+      "2026-10-09-0004.parquet": "81b05b4f5c035e4d133f422ae24aa04f70957ab74d1ea5173a8ef3ebfef86da9",
+      "2026-10-10-0002.parquet": "a87a9d08167d354d4651091a7c4ceb5d4c2e54287f564383366b2d9dfed1d06d",
+      "2026-10-10-0046.parquet": "4c80a220a8af308a1fdc1cf1e138acad5b23f60e820f8cacb5baa83d82a156bb",
+      "2026-10-10-0053.parquet": "fbd226223e95098d44f79d308f40a0ddebf4ff6b677eb3bbdd33575f40e50d72",
+      "2026-10-11-0002.parquet": "0caeabd3b9062fdc9596e7917f8f5a3e9b34873bc551a86a3686e0192b9e205d",
+      "2026-10-12-0025.parquet": "02c186cf09589ee6074c1c94bbec2f37cb8e6594d651337f5e4f2d721aa2b683",
+      "2026-10-12-0032.parquet": "95cff3dd9bd57f10a37ee4a9dc4d19825bd7b9a4e1fc26702822a8c36d0ed47b",
+      "2026-10-12-0044.parquet": "27cbcb3ed91c58bd697ff31ea73ee817dbc0a62881826767a82054677f2e04ac",
+      "2026-10-12-0069.parquet": "792e19c84136914fac664a70d287a76ddd930a1726b1ed23589a94c888cfbe73",
+      "2026-10-12-0098.parquet": "a3318f7f7d346481a28bfa45712fb78082548435bd387f407fb2f3a16836afee",
+      "2026-10-12-0109.parquet": "bd793db9cf8ea5c160bd3347a36ebb14c27d2ef5b17b6f34dc920b9562cf1354",
+      "2026-10-13-0010.parquet": "6934d379bb809182fa08b9d7bed8d76fe90c85c4344b6cf2b8c66fedeee3778c",
+      "2026-10-13-0011.parquet": "7e8413bb7cbcca9787286af6816c09951b9ecaa7bdf30379e15047b48ea14bed",
+      "2026-10-14-0017.parquet": "6057ba1bdc974db0be60134b2954f01b967364d9d549ab27d473da692e912fe9",
+      "2026-10-14-0071.parquet": "be4f0aaae9efe066e7c12aa90cd8b308967a49530c104f52ce2ccb12e9b7f36a",
+      "2026-10-14-0077.parquet": "fb7fef420e6934c2079c0bee16a4ced105071a46a34967f4975b38a16200ac8d",
+      "2026-10-14-0087.parquet": "c86f4cddf8f44c2d8c9ff87aa87f5a4b32eb702d7e08fca80561cba7d4c4b25b",
+      "2026-10-14-0091.parquet": "c5ff5b5f082969471f302d8ea5bdf8ee75f8cf365b91796a0d95f3aa1b7f9152",
+      "2026-10-14-0092.parquet": "f7942102f6e5908f969afc9bfcbe6dab0cdd8f094a6673e467f00e5d76010952",
+      "2026-10-14-0136.parquet": "98187aac534754270ccf2ebf5981c26f91261b574c5c53036e1397755e976956",
+      "2026-10-14-0147.parquet": "517ca6e54ff1c65246b0bcd61d4e246121cc2096a205b6fc4ce491d532c71135"
+    }
+  },
+  "language": "pt es",
+  "languages": {
+    "es": {
+      "candidates": 13665,
+      "documents": 7895,
+      "rejected": {
+        "broken_markup": 5,
+        "broken_words": 6,
+        "conflicting_license": 401,
+        "corrupt_characters": 73,
+        "doi_mismatch": 6,
+        "embedded_keywords": 61,
+        "incomplete_ending": 560,
+        "incomplete_start": 44,
+        "invalid_positions": 4,
+        "missing_accents": 11,
+        "mixed_language": 33,
+        "not_spanish": 1642,
+        "page_furniture": 53,
+        "repeated_sentence": 14,
+        "rights_notice": 7,
+        "second_language": 152,
+        "title_mismatch": 65,
+        "title_notice": 86,
+        "too_few_sentences": 594,
+        "too_long": 5,
+        "too_short": 1826,
+        "truncated": 32
+      }
+    },
+    "pt": {
+      "candidates": 20145,
+      "documents": 14002,
+      "rejected": {
+        "broken_markup": 6,
+        "broken_words": 30,
+        "conflicting_license": 431,
+        "corrupt_characters": 81,
+        "doi_mismatch": 15,
+        "embedded_keywords": 299,
+        "incomplete_ending": 504,
+        "incomplete_start": 70,
+        "invalid_positions": 11,
+        "missing_accents": 8,
+        "mixed_language": 24,
+        "not_portuguese": 1723,
+        "page_furniture": 63,
+        "repeated_sentence": 11,
+        "rights_notice": 12,
+        "second_language": 361,
+        "title_mismatch": 90,
+        "title_notice": 76,
+        "too_few_sentences": 486,
+        "too_long": 4,
+        "too_short": 1592,
+        "truncated": 135
+      }
+    }
+  },
+  "licenses": {
+    "cc-by": 21897
+  },
+  "periods": {
+    "1800-2009": 1408,
+    "2010-2019": 6772,
+    "2020-2023": 7602,
+    "2024-2026": 6115
+  },
+  "rejected": {
+    "broken_markup": 11,
+    "broken_words": 36,
+    "conflicting_license": 832,
+    "corrupt_characters": 154,
+    "doi_mismatch": 21,
+    "embedded_keywords": 360,
+    "incomplete_ending": 1064,
+    "incomplete_start": 114,
+    "invalid_positions": 15,
+    "missing_accents": 19,
+    "mixed_language": 57,
+    "not_portuguese": 1723,
+    "not_spanish": 1642,
+    "page_furniture": 116,
+    "repeated_sentence": 25,
+    "rights_notice": 19,
+    "second_language": 513,
+    "title_mismatch": 155,
+    "title_notice": 162,
+    "too_few_sentences": 1080,
+    "too_long": 9,
+    "too_short": 3418,
+    "truncated": 167
+  },
+  "repairs": {
+    "heading": 1954,
+    "invisible": 198,
+    "keywords": 675,
+    "sentence_spacing": 1306
+  },
+  "same_authors_and_year_in_base_corpus": 26,
+  "schema_version": 1,
+  "sha256": "37d76d3becc05e363d6c5e2536eb58270c6748171cd8776d2fabdbfac4ed0d9b",
+  "types": {
+    "article": 21895,
+    "review": 2
+  },
+  "words": {
+    "max": 1130,
+    "median": 175,
+    "min": 72,
+    "p10": 111,
+    "p90": 251
+  },
+  "years": {
+    "max": 2026,
+    "min": 1941
+  }
+}

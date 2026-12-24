@@ -163,6 +163,44 @@
         "without_reliable_doi": 0
       }
     },
+    "data/rag/atlas-en-de-pt-es.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reliable": 521736
+        },
+        "file": "atlas-en-de-pt-es.jsonl",
+        "records": 521736,
+        "sha256": "da02a8d0d3f894e1e122b86c82f5fe4c18ff7c8a449bfd36a55d6521203ef8db"
+      },
+      "matched": {
+        "distinct_dois": 26,
+        "records": 26,
+        "status": {
+          "corrected": 8,
+          "expression_of_concern": 16,
+          "reinstated": 1,
+          "retracted": 1
+        },
+        "uncertain": {
+          "correction_after_expression_of_concern": 1
+        },
+        "uncertain_records": 1,
+        "with_notice_type": {
+          "Correction": 9,
+          "Expression of concern": 16,
+          "Reinstatement": 1,
+          "Retraction": 1
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 2,
+        "with_reliable_doi": 521710,
+        "without_reliable_doi": 0
+      }
+    },
     "data/rag/atlas-en-de.jsonl": {
       "corpus": {
         "doi": {
@@ -198,6 +236,32 @@
       "unmatched": {
         "doi_known_only_as_notice": 2,
         "with_reliable_doi": 499813,
+        "without_reliable_doi": 0
+      }
+    },
+    "data/rag/atlas-pt-es.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reliable": 21897
+        },
+        "file": "atlas-pt-es.jsonl",
+        "records": 21897,
+        "sha256": "37d76d3becc05e363d6c5e2536eb58270c6748171cd8776d2fabdbfac4ed0d9b"
+      },
+      "matched": {
+        "distinct_dois": 0,
+        "records": 0,
+        "status": {},
+        "uncertain": {},
+        "uncertain_records": 0,
+        "with_notice_type": {}
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 0,
+        "with_reliable_doi": 21897,
         "without_reliable_doi": 0
       }
     },

@@ -1,0 +1,138 @@
+{
+  "corpora": {
+    "atlas-de.jsonl": {
+      "documents": 826,
+      "sha256": "a4a01263183192b72b0f2e196ac05c2127b70c81eadc96d5d592047314bf8213"
+    },
+    "atlas-pt-es.jsonl": {
+      "documents": 21897,
+      "sha256": "37d76d3becc05e363d6c5e2536eb58270c6748171cd8776d2fabdbfac4ed0d9b"
+    },
+    "atlas.jsonl": {
+      "documents": 499013,
+      "sha256": "30e2ef73b16c41240a75b15563b4cec930fe58c78db88cbca4bbccdac855b8ae"
+    }
+  },
+  "detector_options": {
+    "isPlainText": true
+  },
+  "documents": 521736,
+  "languages": {
+    "de": {
+      "documents": 826,
+      "failed": 0,
+      "largest_below_90_percent": 10,
+      "largest_language": {
+        "de": 826
+      },
+      "second_from_10_percent": 5,
+      "second_language": {
+        "el": 1,
+        "en": 4
+      },
+      "unexpected": 0,
+      "unreliable": 0,
+      "without_finding": 816
+    },
+    "en": {
+      "documents": 499013,
+      "failed": 6,
+      "largest_below_90_percent": 333,
+      "largest_language": {
+        "af": 5,
+        "en": 499001,
+        "hu": 1
+      },
+      "second_from_10_percent": 165,
+      "second_language": {
+        "aa": 1,
+        "af": 10,
+        "ca": 1,
+        "cs": 3,
+        "da": 7,
+        "de": 6,
+        "el": 14,
+        "en": 6,
+        "fr": 6,
+        "gl": 4,
+        "hr": 1,
+        "hu": 2,
+        "ia": 1,
+        "id": 9,
+        "it": 1,
+        "jw": 3,
+        "la": 52,
+        "ms": 3,
+        "nl": 1,
+        "pa": 1,
+        "pl": 8,
+        "pt": 7,
+        "ru": 4,
+        "sa": 3,
+        "sl": 1,
+        "tr": 2,
+        "war": 1,
+        "wo": 1,
+        "zh": 3,
+        "zh-Hant": 2,
+        "zu": 1
+      },
+      "unexpected": 6,
+      "unreliable": 10,
+      "without_finding": 498674
+    },
+    "es": {
+      "documents": 7895,
+      "failed": 0,
+      "largest_below_90_percent": 635,
+      "largest_language": {
+        "ca": 5,
+        "es": 7882,
+        "gl": 7,
+        "un": 1
+      },
+      "second_from_10_percent": 64,
+      "second_language": {
+        "ca": 2,
+        "de": 1,
+        "en": 54,
+        "fr": 1,
+        "gn": 2,
+        "id": 1,
+        "la": 2,
+        "war": 1
+      },
+      "unexpected": 13,
+      "unreliable": 132,
+      "without_finding": 7251
+    },
+    "pt": {
+      "documents": 14002,
+      "failed": 0,
+      "largest_below_90_percent": 309,
+      "largest_language": {
+        "pt": 14002
+      },
+      "second_from_10_percent": 151,
+      "second_language": {
+        "de": 1,
+        "en": 148,
+        "id": 2
+      },
+      "unexpected": 0,
+      "unreliable": 26,
+      "without_finding": 13693
+    }
+  },
+  "note": "The detector is a second opinion, not the truth. Close languages, short texts and quoted titles can mislead it. No record was removed or kept because of it.",
+  "schema_version": 1,
+  "snapshot": {
+    "files": 39,
+    "revision": "8eb855a6543d1aff38d1e6bb906f481406e1125b"
+  },
+  "versions": {
+    "cld2": "V2.0 - 20140204",
+    "duckdb": "1.5.6",
+    "pycld2": "0.42"
+  }
+}

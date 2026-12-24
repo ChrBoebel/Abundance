@@ -121,8 +121,10 @@ reconcile counts, IDs, dates and links against the manifests.
 | [Extended](docs/dataset.md#frozen-snapshot-supplement) | 603,095 | 3,488,259 | Local build |
 | [Atlas](docs/atlas.md) | 6,808,154 | 16,840,305 | Local build, [audit report](docs/quality/atlas.json) |
 
-The collections overlap. Atlas spans 26 fields and supplies **499,839 abstracts**
-for a separate local retrieval index, including [826 in German](docs/rag-german.md).
+The collections overlap. Atlas spans 26 fields and supplies **521,736 abstracts**
+for a separate local retrieval index. They include 499,013 in English,
+[826 in German](docs/rag-german.md) and
+[21,897 in Portuguese and Spanish](docs/rag-languages.md).
 The abstracts, model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
 found conflicting metadata. The [Retraction Watch snapshot](docs/notices.md)
 flags 11 withdrawn papers in Atlas. They remain discoverable, and DeepSearch

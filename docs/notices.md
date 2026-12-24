@@ -58,6 +58,8 @@ filter alone cannot keep a research index current.
 | Editorial notes | 16 | 6 | 0 | 0 | 0 | 0 |
 | Extended abstracts | 45,756 | 0 | 1 | 0 | 0 | 0 |
 | Atlas abstracts, English and German | 499,839 | 0 | 1 | 16 | 8 | 1 |
+| Portuguese and Spanish supplement | 21,897 | 0 | 0 | 0 | 0 | 0 |
+| Atlas abstracts, four languages | 521,736 | 0 | 1 | 16 | 8 | 1 |
 
 These are statuses per record on that date. Collections overlap. Among the
 121 Atlas matches, three concerns have a later correction and remain

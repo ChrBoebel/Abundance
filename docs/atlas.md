@@ -78,6 +78,9 @@ abstracts, compared with 1,134 in chemical engineering.
 The [German supplement](rag-german.md) adds 826 articles from the same
 source files. The combined index input holds **499,839 abstracts**. Its
 first 499,013 records are exactly the English file, in the same order.
+The [Portuguese and Spanish supplement](rag-languages.md) adds another
+21,897 abstracts. This brings the optional four-language input to
+**521,736 abstracts**, all from works already in the catalog.
 
 An independent pass recomputed the output digest, checked all field totals,
 confirmed unique work IDs and unique exact texts, and found all 26 targets
