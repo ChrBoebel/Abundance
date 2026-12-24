@@ -205,3 +205,50 @@ def test_two_files_are_linked_by_the_page_that_names_both() -> None:
     assert works["file"] == works["scan"] == works["publisher"] != works["other"]
     # Without that page nothing proves that both files are the same work.
     assert len(set(works_of([FILE, second]).values())) == 2
+
+
+OWNER_PAGE = "https://example.university.edu/publications/night-shifts"
+CATALOG_PAGE = "https://atlas.agency.org/?id=EJ123456"
+
+
+@pytest.mark.parametrize(
+    ("shown", "url"),
+    [
+        (f"{STUDY} | Ada B. Example", OWNER_PAGE),
+        (f"{STUDY} | Ada Example", "https://www.adaexample.org/night"),
+        (f"ATLAS - EJ123456 - {STUDY}., Harbour Studies and Policy, 1999", CATALOG_PAGE),
+        (f"ATLAS - EJ123456 - {STUDY}., Harbour Studies, 1999-Sep", CATALOG_PAGE),
+        (f"ATLAS - ED123456 - {STUDY}", CATALOG_PAGE),
+    ],
+)
+def test_what_a_portal_adds_to_a_title_is_cut(shown, url) -> None:
+    assert title_key(shown, url) == title_key(STUDY)
+    # The same words on another site prove nothing.
+    assert title_key(shown, "https://other.example.com/1") != title_key(STUDY)
+
+
+@pytest.mark.parametrize(
+    ("shown", "url"),
+    [
+        # Comments, replies and marked copies are works or signs of their own.
+        (f"Comment on {STUDY} | Ada B. Example", OWNER_PAGE),
+        (f"{STUDY}: A Reply | Ada B. Example", OWNER_PAGE),
+        (f"ATLAS - EJ123457 - {STUDY}: Comment., Harbour Studies, 2000", CATALOG_PAGE),
+        (f"ATLAS - EJ123457 - Retracted: {STUDY}., Harbour Studies, 2000", CATALOG_PAGE),
+        # So are a subtitle and a similar title.
+        (f"{STUDY}: Further Evidence | Ada B. Example", OWNER_PAGE),
+        (f"{STUDY} - Ada Example", OWNER_PAGE),
+        (f"{STUDY} | Evidence From Example", OWNER_PAGE),
+        (f"{STUDY} | Reply Example", OWNER_PAGE),
+        (f"{STUDY.replace('northern', 'southern')} | Ada B. Example", OWNER_PAGE),
+        (f"ATLAS - EJ123457 - {STUDY.replace('accidents', 'sleep')}., Harbour Studies, 1999", CATALOG_PAGE),
+        # Another person, or a list of places that ends in a year.
+        (f"{STUDY} | Bo Sample", OWNER_PAGE),
+        (f"{STUDY}, Hull, Bergen, 1999", CATALOG_PAGE),
+        (f"ATLAS - ED123457 - {STUDY}, Hull, Bergen, 1999", CATALOG_PAGE),
+        # Without a journal it can be a yearly report.
+        (f"ATLAS - ED123457 - {STUDY}., 1999", CATALOG_PAGE),
+    ],
+)
+def test_other_works_with_similar_titles_stay_apart(shown, url) -> None:
+    assert title_key(shown, url) != title_key(STUDY)

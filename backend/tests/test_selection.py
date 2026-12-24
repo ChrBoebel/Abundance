@@ -10,7 +10,10 @@ from abundance_research.domain import (
     EvidenceRecord,
     EvidenceRelation,
     Lead,
+    NoticeSource,
     Origin,
+    PublicationNotice,
+    PublicationStatus,
     ResearchUnit,
     SourceAssessment,
     SourceKind,
@@ -242,3 +245,39 @@ def test_a_copy_of_a_work_that_was_read_is_not_read_again() -> None:
     selection.add_results({"web": TrackResult(evidence=[file])})
     assert selection.works_to_read(8) == []
     assert [work.id for work in selection.known_works()] == ["known"]
+
+
+def portal_copies() -> list[EvidenceRecord]:
+    """Return one study under three listed titles and a comment on it. No text helps."""
+    listed = {
+        "file": (TITLE, "https://example.university.edu/files/example%201999.pdf"),
+        "owner": (f"{TITLE} | Ada B. Example", "https://example.university.edu/publications/1"),
+        "entry": (
+            f"ATLAS - EJ123456 - {TITLE}., Harbour Studies and Policy, 1999",
+            "https://atlas.agency.org/?id=EJ123456",
+        ),
+        "comment": (
+            f"ATLAS - EJ123457 - Comment on {TITLE}., Harbour Studies and Policy, 2000",
+            "https://atlas.agency.org/?id=EJ123457",
+        ),
+    }
+    pages = [page(name, *shown, SourceKind.ACADEMIC) for name, shown in listed.items()]
+    for record in pages[1:]:
+        record.metadata["partial"] = True
+    return pages
+
+
+def test_portal_pages_of_one_study_take_one_place_and_its_comment_another() -> None:
+    for order in permutations(portal_copies()):
+        # The full text stands for the study, whichever page was found first.
+        assert {work.id for work in select(*order).works_to_read(8)} == {"file", "comment"}
+
+
+def test_a_retraction_excludes_portal_copies_but_no_comment() -> None:
+    notice = PublicationNotice(status=PublicationStatus.RETRACTED, source=NoticeSource.REGISTRY)
+    for index in range(3):
+        copies = portal_copies()
+        copies[index] = copies[index].model_copy(update={"notice": notice})
+        selection = select(*copies)
+        assert len(selection.exclude_retracted()) == 1
+        assert [work.id for work in selection.works_to_read(8)] == ["comment"]

@@ -113,7 +113,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v18"
+RESEARCH_GRAPH_VERSION = "research-graph-v19"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 

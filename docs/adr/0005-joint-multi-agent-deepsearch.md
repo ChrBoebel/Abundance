@@ -329,6 +329,17 @@ verifier stay fixed.
   contradict one another. Generic titles, scans and commentary can still
   be hard to distinguish.
 
+### Catalog and author labels in graph v19
+
+An author's publication list and a catalog record can add different
+metadata around the same title. Normalize a matching site owner's byline
+or a catalog-specific record label before grouping works. Require the site
+name or the owner's name to match the host. Compare the entire remaining
+title. The same identity rule applies to selection, evidence and exclusions.
+The [metadata replay](../paired-eval.md#checking-for-copies-without-another-paid-run)
+documents the effect on previously selected sources. Truncated titles
+and ambiguous labels can still leave duplicates.
+
 ### Claim verification
 
 - One pair per call. A failed pair never stops another.

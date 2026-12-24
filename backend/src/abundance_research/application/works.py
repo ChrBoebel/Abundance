@@ -175,15 +175,20 @@ def _doi_key(doi: str | None) -> str | None:
     return "arxiv:" + match["work"] if match else "doi:" + doi
 
 
+def _host_labels(url: str) -> list[str]:
+    try:
+        host = (urlsplit(url).hostname or "").casefold().removeprefix("www.")
+    except ValueError:
+        return []
+    return host.split(".")[:-1]
+
+
 def _is_site_name(tail: str, url: str) -> bool:
     """Accept a known site, or a name that the host of the page itself carries."""
     name = tail.strip().casefold()
     if name in _SITE_NAMES:
         return True
-    try:
-        labels = (urlsplit(url).hostname or "").casefold().split(".")[:-1]
-    except ValueError:
-        return False
+    labels = _host_labels(url)
     compact = re.sub(r"\W+", "", name).removeprefix("the")
     return len(compact) >= 4 and any(
         label.replace("-", "").removeprefix("the") == compact for label in labels
@@ -198,12 +203,54 @@ _BYLINE = re.compile(
 )
 
 
+# Only initials can stand in the middle, because `Evidence From Example` is no person.
+_OWNER = re.compile(r"[A-ZÀ-Þ][\w'’-]*\.?\s+(?:[A-ZÀ-Þ]\.?\s+){0,2}[A-ZÀ-Þ][\w'’-]+")
+
+
+def _is_site_owner(match: re.Match[str], url: str) -> bool:
+    """Accept `Title | Ada B. Example` on the personal site example.university.edu.
+
+    A dash can also set off a subtitle, so only the signs that sites use count.
+    """
+    name = match["tail"].strip()
+    if match[0].strip()[0] not in "|·•:" or not _OWNER.fullmatch(name):
+        return False
+    words = _title_words(name)
+    if not _ABOUT_A_TITLE.isdisjoint(words):
+        return False
+    return len(words[-1]) >= 4 and _host_labels(url)[:1] in ([words[-1]], [words[0] + words[-1]])
+
+
+# `SITE - EJ123456 - Title., Journal, 1999`: name of the catalog, its number, the source.
+_CATALOG_ENTRY = re.compile(
+    r"\s*(?P<site>[^\W\d_]{2,20})\s+[|:–—-]\s+[A-Z]{1,4}\d{5,}\s+[|:–—-]\s+(?P<title>\S.*)"
+)
+_CATALOG_SOURCE = re.compile(
+    r"(?:\.|(?<=[?!])),\s+[^.?!]{3,120},\s+(?:19|20)\d{2}(?:-[A-Z][a-z]{2})?\s*$"
+)
+
+
+def _catalog_title(title: str, url: str) -> str:
+    """Cut the catalog data around a title, but only on the site that the entry names.
+
+    The source needs the full stop that closes the title and a journal. Reports that
+    reuse a title every year differ in the year alone and keep it.
+    """
+    match = _CATALOG_ENTRY.fullmatch(title)
+    if match is None or match["site"].casefold() not in _host_labels(url):
+        return title
+    return _CATALOG_SOURCE.sub("", match["title"])
+
+
 def bare_title(title: str, url: str = "") -> str:
-    """Cut format tags, a retraction mark, a list of authors and the name of the site."""
+    """Cut format tags, a retraction mark, authors and what a site adds to a title."""
     text = _TITLE_TAG.sub("", unicodedata.normalize("NFKC", title)).strip()
     # A marked and an unmarked copy are the same work.
     text = _MARK.sub("", text) or text
-    while (match := _TITLE_TAIL.search(text)) and _is_site_name(match["tail"], url):
+    text = _catalog_title(text, url)
+    while (match := _TITLE_TAIL.search(text)) and (
+        _is_site_name(match["tail"], url) or _is_site_owner(match, url)
+    ):
         text = text[: match.start()]
     return _BYLINE.sub("", text)
 

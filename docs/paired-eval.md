@@ -167,6 +167,30 @@ can lead to an independently retrieved original. The reading sample
 already includes notes on the two topics. These are small development
 comparisons, and no preference between methods follows from them.
 
+## Checking for copies without another paid run
+
+The two v18 class-size runs each selected the [author's PDF](https://hanushek.stanford.edu/sites/default/files/publications/hanushek%201999%20EEPA%2021%282%29.pdf),
+the [author's publication page](https://hanushek.stanford.edu/publications/some-findings-independent-investigation-tennessee-star-experiment-and-other)
+and the [ERIC record](https://eric.ed.gov/?id=EJ592470) for one paper.
+The author's name and the catalog's record number and publication details
+changed the title key. Graph v19 removes those additions when their form
+and the host agree. A subtitle or a commentary still has its own title.
+
+An offline check compared v18 and v19 on 222 selected source rows in 31
+completed reports. They comprised [five three-run series](joint-eval.md)
+and the 16 completed reports from these three paired comparisons. The
+check grouped rows within each report by publication identifier, then
+by normalized title when the identifier was missing, then by URL if both
+were missing. It used the title and URL only. Full runs have additional
+evidence from the text.
+
+The keys of ten rows changed. All ten referred to this one paper. Six
+reports lost nine duplicate entries between them. The v18 class-size
+reports each went from eight to six distinct keys. In the hybrid one,
+three source links behind supported claims represented **two distinct
+works**. These figures describe a replay of saved metadata. A live run can
+spend the free reading slots on other sources and produce different claims.
+
 ## Matched conditions
 
 Run the cases on one checkout, in fresh processes, with the same model,
