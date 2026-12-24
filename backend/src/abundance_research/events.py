@@ -10,13 +10,18 @@ from pydantic import BaseModel, Field
 
 
 class ResearchStage(str, Enum):
-    """Product-level stages shown to clients."""
+    """Product-level stages shown to clients, in order.
+
+    A run may return once from review to evidence for a follow-up round.
+    """
 
     INQUIRY = "inquiry"
     PLANNING = "planning"
     EVIDENCE = "evidence"
     REVIEW = "review"
     SYNTHESIS = "synthesis"
+    VERIFICATION = "verification"
+    REPORT = "report"
 
 
 class ResearchEvent(BaseModel):

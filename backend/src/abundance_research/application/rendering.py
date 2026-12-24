@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from abundance_research.application.report_contract import enforce_report_contract
-from abundance_research.domain import Confidence, EvidenceRecord, ResearchReport
+from abundance_research.domain import Claim, Confidence, EvidenceRecord, ResearchReport
 
 
 def _inline(value: str) -> str:
@@ -114,6 +114,14 @@ def finalize_report(
     return bound.model_copy(update={"markdown": render_report(bound, language=language)})
 
 
+def _public_claim(claim: Claim) -> dict[str, Any]:
+    """Drop private quotes, and the verdict if the claim was never verified."""
+    payload = claim.model_dump(mode="json", exclude={"quotes", "verdict"})
+    for counter in payload["counter_evidence"]:
+        counter.pop("quotes", None)
+    return payload | ({"verdict": claim.verdict.value} if claim.verdict else {})
+
+
 def public_report_payload(report: ResearchReport) -> dict[str, Any]:
     """Project a report for clients without raw excerpts or provider metadata."""
     return {
@@ -121,7 +129,7 @@ def public_report_payload(report: ResearchReport) -> dict[str, Any]:
         "title": report.title,
         "summary": report.summary,
         "confidence": report.confidence.value,
-        "claims": [claim.model_dump(mode="json") for claim in report.claims],
+        "claims": [_public_claim(claim) for claim in report.claims],
         "evidence": [
             {
                 "id": record.id,

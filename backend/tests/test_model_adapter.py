@@ -15,6 +15,7 @@ from abundance_research.adapters.models import (
     PlanDraft,
     SynthesisDraft,
 )
+from abundance_research.adapters.openrouter_client import OpenRouterClient
 from abundance_research.application.claim_verification import (
     summarize_claim_verifications,
 )
@@ -113,7 +114,7 @@ def test_model_catalog_pins_deepseek_v4_flash_release() -> None:
 
 
 def test_openrouter_client_uses_cross_provider_max_tokens_parameter() -> None:
-    adapter = OpenRouterResearchModel("test-key")
+    adapter = OpenRouterClient("test-key")
 
     chat_model = adapter._build_chat_model(  # noqa: SLF001
         "deepseek/deepseek-v4-flash-0731",
@@ -822,8 +823,9 @@ def test_research_models_use_reviewed_releases_only() -> None:
 
 @pytest.mark.parametrize("alias", ModelCatalog.aliases())
 async def test_langchain_builds_compatible_requests_offline(alias, monkeypatch) -> None:
+    provider = OpenRouterClient("test-key")
     adapter = OpenRouterResearchModel("test-key")
-    client = adapter._build_chat_model(ModelCatalog.resolve(alias), 12000)  # noqa: SLF001
+    client = provider._build_chat_model(ModelCatalog.resolve(alias), 12000)  # noqa: SLF001
     captured = {}
 
     async def send_async(self, **params):

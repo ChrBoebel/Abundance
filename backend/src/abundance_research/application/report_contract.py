@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import re
-import unicodedata
 from collections.abc import Sequence
 from itertools import combinations
-from urllib.parse import unquote, urlsplit
 
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.application.measurements import measurement_cautions
+from abundance_research.application.works import publication_id, title_key
 from abundance_research.domain import (
     Claim,
     Confidence,
@@ -19,20 +17,6 @@ from abundance_research.domain import (
 )
 
 _NO_SUPPORT = "No admitted evidence directly supports this claim."
-_ARXIV_WORK = re.compile(
-    r"(?:(?:abs|pdf|html)/|10\.48550/arxiv\.)"
-    r"(?P<work>\d{4}\.\d{4,5}|[a-z][a-z.-]*/\d{7})(?:v\d+)?(?:\.pdf)?/?",
-    re.ASCII,
-)
-_NATURE_ARTICLE = re.compile(
-    r"/articles/(?P<work>s\d{5}-\d{3}-\d{5}-[0-9x])(?:\.pdf)?/?", re.ASCII
-)
-_NBER_PAPER = re.compile(r"/papers/(?P<work>w\d{4,5})/?", re.ASCII)
-_NBER_PDF = re.compile(
-    r"/system/files/working_papers/(?P<work>w\d{4,5})/"
-    r"(?:(?P=work)|revisions/(?P=work)\.rev\d+)\.pdf",
-    re.ASCII,
-)
 
 
 def _references(ids: list[str], records: dict[str, EvidenceRecord]) -> list[str]:
@@ -44,41 +28,6 @@ def _usable(record: EvidenceRecord) -> bool:
     # optional semantic assessments must never decide a claim's confidence.
     quality = record.assessment
     return Confidence.LOW not in (quality.credibility, quality.relevance)
-
-
-def _publication_id(record: EvidenceRecord) -> str | None:
-    """Group explicit resolver links and versions without changing their citations."""
-    host = record.source_host
-    if host not in {
-        "arxiv.org",
-        "export.arxiv.org",
-        "ar5iv.labs.arxiv.org",
-        "doi.org",
-        "dx.doi.org",
-        "nature.com",
-        "nber.org",
-    }:
-        return None
-    path = unquote(urlsplit(record.url).path)
-    if host == "nature.com":
-        match = _NATURE_ARTICLE.fullmatch(path)
-        return "10.1038/" + match["work"] if match else None
-    if host == "nber.org":
-        match = _NBER_PAPER.fullmatch(path) or _NBER_PDF.fullmatch(path)
-        return "10.3386/" + match["work"] if match else None
-    path = path.lstrip("/").casefold()
-    if host in {"doi.org", "dx.doi.org"} and not path.startswith("10.48550/arxiv."):
-        return path if re.fullmatch(r"10\.[0-9]{4,9}/\S+", path) else None
-    match = _ARXIV_WORK.fullmatch(path)
-    return "arxiv:" + match["work"] if match else None
-
-
-def _specific_title(record: EvidenceRecord) -> str | None:
-    """Use only substantial exact titles as an additional copy signal."""
-    title = unicodedata.normalize("NFC", record.title.casefold())
-    title = re.sub(r"^\s*\[(?:pdf|\d{4}\.\d{4,5}(?:v\d+)?)\]", "", title)
-    terms = re.findall(r"\w+", title)
-    return " ".join(terms) if len(terms) >= 6 else None
 
 
 def _has_corroboration(records: list[EvidenceRecord]) -> bool:
@@ -94,8 +43,8 @@ def _has_corroboration(records: list[EvidenceRecord]) -> bool:
         (
             r.source_host,
             evidence_content_sha256(r),
-            _publication_id(r),
-            _specific_title(r),
+            publication_id(r.url),
+            title_key(r.title),
         )
         for r in records
         if r.source_host

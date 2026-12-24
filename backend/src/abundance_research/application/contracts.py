@@ -3,17 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Protocol, Sequence
+from typing import Any, Mapping, Protocol, Sequence
 
 from abundance_research.domain import (
+    Claim,
     ClaimEvidenceVerification,
     EvidenceAssessment,
     EvidenceRecord,
+    Finding,
     Inquiry,
+    Lead,
+    OpenQuestion,
+    Origin,
+    ResearchFacet,
     ResearchMode,
     ResearchPlan,
     ResearchReport,
     ResearchUnit,
+    TrackResult,
+    WorkReading,
 )
 
 
@@ -50,6 +58,15 @@ class ResearchCommand:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class ReportText:
+    """Prose written only after the claims were checked."""
+
+    title: str
+    summary: str
+    open_questions: tuple[OpenQuestion, ...] = ()
+
+
 class PlanningModel(Protocol):
     """Create an inspectable research plan without executing tools."""
 
@@ -71,6 +88,104 @@ class EvidenceSource(Protocol):
         max_results: int,
     ) -> Sequence[EvidenceRecord]:
         """Collect evidence for one policy-approved research unit."""
+
+
+class RetrievalAgent(Protocol):
+    """Read-only search agent for one track."""
+
+    @property
+    def name(self) -> str:
+        """Return the stable agent name."""
+
+    @property
+    def origin(self) -> Origin:
+        """Return the track this agent serves."""
+
+    async def search(self, unit: ResearchUnit, *, max_results: int) -> TrackResult:
+        """Run one approved query and return citable text, leads or both."""
+
+
+class LeadOpener(Protocol):
+    """Fetch public originals for works that were found locally."""
+
+    async def open(self, leads: Sequence[Lead]) -> Mapping[str, EvidenceRecord]:
+        """Return opened records by lead key.
+
+        Omit leads that could not be opened or whose title does not match. Raise
+        ResearchFailure only if the whole call failed.
+        """
+
+
+class ReadingModel(Protocol):
+    """Read one work and extract findings that are bound to its text."""
+
+    async def read_work(
+        self, inquiry: Inquiry, record: EvidenceRecord, questions: Sequence[str], *, model: str
+    ) -> WorkReading:
+        """Return one assessment and only findings with a verbatim quote."""
+
+
+class GapModel(Protocol):
+    """Name the evidence that is still missing before synthesis."""
+
+    async def find_gaps(
+        self,
+        inquiry: Inquiry,
+        plan: ResearchPlan,
+        evidence: Sequence[EvidenceRecord],
+        findings: Sequence[Finding],
+        *,
+        max_gaps: int,
+        model: str,
+    ) -> Sequence[ResearchFacet]:
+        """Return follow-up facets, or nothing if the findings suffice."""
+
+
+class CompositionModel(Protocol):
+    """Turn findings into atomic claims."""
+
+    async def compose_claims(
+        self,
+        inquiry: Inquiry,
+        plan: ResearchPlan,
+        evidence: Sequence[EvidenceRecord],
+        findings: Sequence[Finding],
+        *,
+        max_claims: int,
+        model: str,
+    ) -> Sequence[Claim]:
+        """Return claims whose evidence IDs and quotes come from known findings."""
+
+    async def repair_claims(
+        self,
+        inquiry: Inquiry,
+        claims: Sequence[Claim],
+        rows: Sequence[ClaimEvidenceVerification],
+        *,
+        model: str,
+    ) -> Sequence[Claim]:
+        """Return narrower statements under the same IDs. Omit hopeless claims."""
+
+
+class ReportModel(Protocol):
+    """Write the summary after verification."""
+
+    async def write_report(
+        self,
+        inquiry: Inquiry,
+        confirmed: Sequence[Claim],
+        unconfirmed: Sequence[Claim],
+        gaps: Sequence[str],
+        *,
+        model: str,
+    ) -> ReportText:
+        """Return text in which every summary sentence rests on a confirmed claim."""
+
+
+class ResearchModel(
+    PlanningModel, ReadingModel, GapModel, CompositionModel, ReportModel, Protocol
+):
+    """All model roles of one research run except verification."""
 
 
 class EvidenceAssessmentModel(Protocol):

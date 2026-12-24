@@ -8,7 +8,8 @@ from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.json_schema import SkipJsonSchema
 
 
 class ResearchMode(str, Enum):
@@ -45,6 +46,22 @@ class EvidenceRelation(str, Enum):
     CONTEXT = "context"
 
 
+class Origin(str, Enum):
+    """Search track that found a work. The cited text may come from another track."""
+
+    CATALOG = "catalog"
+    PASSAGES = "passages"
+    WEB = "web"
+
+
+class TrackStatus(str, Enum):
+    """What one search track contributed to a finished run."""
+
+    OK = "ok"
+    EMPTY = "empty"
+    UNAVAILABLE = "unavailable"
+
+
 class AssessedEvidenceRelation(str, Enum):
     """Semantically assessed relationship independent of retrieval intent."""
 
@@ -55,7 +72,7 @@ class AssessedEvidenceRelation(str, Enum):
 
 
 class AssessmentStatus(str, Enum):
-    """Completeness state for one shadow evidence-assessment pass."""
+    """Completeness state for reading and assessing the admitted works."""
 
     DISABLED = "disabled"
     COMPLETE = "complete"
@@ -72,8 +89,18 @@ class ClaimVerificationVerdict(str, Enum):
     UNVERIFIABLE = "unverifiable"
 
 
+class ClaimVerdict(str, Enum):
+    """Published result for one claim. A technical failure is never a verdict."""
+
+    SUPPORTS = "supports"
+    CONTRADICTS = "contradicts"
+    INSUFFICIENT = "insufficient"
+    UNVERIFIABLE = "unverifiable"
+    NOT_CHECKED = "not_checked"
+
+
 class VerificationStatus(str, Enum):
-    """Completeness state for one shadow claim-verification pass."""
+    """Completeness state for one claim-verification pass."""
 
     DISABLED = "disabled"
     COMPLETE = "complete"
@@ -93,6 +120,15 @@ class Inquiry(BaseModel):
     mode: ResearchMode = ResearchMode.BALANCED
 
 
+class ResearchFacet(BaseModel):
+    """One part of the question, with a search query in the language of each track."""
+
+    id: str = Field(default_factory=lambda: f"facet-{uuid4().hex}")
+    question: str = Field(min_length=3, max_length=500)
+    relation: EvidenceRelation = EvidenceRelation.CONTEXT
+    queries: dict[Origin, str] = Field(default_factory=dict)
+
+
 class ResearchPlan(BaseModel):
     """An inspectable plan for answering an inquiry."""
 
@@ -102,16 +138,42 @@ class ResearchPlan(BaseModel):
     falsification_questions: list[str] = Field(default_factory=list)
     source_strategy: list[str] = Field(default_factory=list)
     completion_criteria: list[str] = Field(default_factory=list)
+    facets: list[ResearchFacet] = Field(default_factory=list)
 
 
 class ResearchUnit(BaseModel):
-    """A bounded, policy-approved evidence question."""
+    """One policy-approved query for one search track."""
 
     id: str = Field(default_factory=lambda: f"unit-{uuid4().hex}")
     question: str = Field(min_length=3, max_length=500)
     purpose: str = Field(min_length=3, max_length=500)
     relation: EvidenceRelation = EvidenceRelation.CONTEXT
     priority: int = Field(default=0, ge=0, le=100)
+    origin: Origin = Origin.WEB
+    facet_id: str = ""
+    round: int = Field(default=1, ge=1, le=2)
+    # The facet in the language of the inquiry. `question` is the query itself.
+    intent: str = Field(default="", max_length=500)
+
+
+class Lead(BaseModel):
+    """A work found locally whose text may not leave this machine.
+
+    The model rejects unknown fields and has none for text. Only bibliographic
+    metadata can therefore reach the web agent, a model or an event.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(min_length=1, max_length=500)
+    title: str = Field(min_length=1, max_length=500)
+    authors: list[str] = Field(default_factory=list, max_length=8)
+    year: int | None = Field(default=None, ge=1000, le=2100)
+    doi: str | None = Field(default=None, max_length=300)
+    urls: list[str] = Field(default_factory=list, max_length=3)
+    origins: list[Origin] = Field(min_length=1)
+    unit_id: str
+    question: str = Field(min_length=3, max_length=500)
 
 
 class SourceAssessment(BaseModel):
@@ -136,6 +198,9 @@ class EvidenceRecord(BaseModel):
     published_at: datetime | None = None
     assessment: SourceAssessment = Field(default_factory=SourceAssessment)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    # First finder first. The graph fills both fields for simple adapters.
+    origins: list[Origin] = Field(default_factory=list)
+    work_key: str = ""
 
     @property
     def text_basis(self) -> str | None:
@@ -151,6 +216,13 @@ class EvidenceRecord(BaseModel):
         except ValueError:
             return ""
         return (host or "").casefold().rstrip(".").removeprefix("www.")
+
+
+class TrackResult(BaseModel):
+    """Citable text and bibliographic leads from one search."""
+
+    evidence: list[EvidenceRecord] = Field(default_factory=list)
+    leads: list[Lead] = Field(default_factory=list)
 
 
 class EvidenceAssessment(BaseModel):
@@ -169,7 +241,7 @@ class EvidenceAssessment(BaseModel):
 
 
 class EvidenceAssessmentSummary(BaseModel):
-    """Privacy-safe aggregate emitted by the shadow assessment stage."""
+    """Privacy-safe aggregate emitted by the review stage."""
 
     status: AssessmentStatus
     evidence_count: int = Field(default=0, ge=0)
@@ -183,12 +255,31 @@ class EvidenceAssessmentSummary(BaseModel):
     failure_code: str | None = Field(default=None, max_length=120)
 
 
+class Finding(BaseModel):
+    """One observation from one work, bound to a verbatim passage."""
+
+    id: str = Field(default_factory=lambda: f"finding-{uuid4().hex}")
+    evidence_id: str
+    statement: str = Field(min_length=3, max_length=1000)
+    quote: str = Field(min_length=1, max_length=2000)
+    relation: EvidenceRelation = EvidenceRelation.CONTEXT
+
+
+class WorkReading(BaseModel):
+    """What the reading agent took from one work."""
+
+    assessment: EvidenceAssessment
+    findings: list[Finding] = Field(default_factory=list, max_length=8)
+
+
 class CounterEvidence(BaseModel):
     """Evidence or reasoning that challenges a claim."""
 
     summary: str
     evidence_ids: list[str] = Field(default_factory=list)
     impact: Confidence = Confidence.MEDIUM
+    # Private verbatim passages by evidence ID, removed from public reports.
+    quotes: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)
 
 
 class Claim(BaseModel):
@@ -200,6 +291,10 @@ class Claim(BaseModel):
     counter_evidence: list[CounterEvidence] = Field(default_factory=list)
     confidence: Confidence = Confidence.MEDIUM
     uncertainty_notes: list[str] = Field(default_factory=list)
+    # Private verbatim passages by evidence ID, removed from public reports.
+    quotes: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)
+    # None only in reports made without verification or before graph v14.
+    verdict: ClaimVerdict | None = None
 
 
 class ClaimEvidenceVerification(BaseModel):
@@ -217,7 +312,7 @@ class ClaimEvidenceVerification(BaseModel):
 
 
 class ClaimVerificationSummary(BaseModel):
-    """Privacy-safe aggregate emitted by shadow claim verification."""
+    """Privacy-safe aggregate emitted by claim verification."""
 
     status: VerificationStatus
     claim_count: int = Field(default=0, ge=0)
@@ -230,6 +325,8 @@ class ClaimVerificationSummary(BaseModel):
     contradicted_claim_count: int = Field(default=0, ge=0)
     insufficient_claim_count: int = Field(default=0, ge=0)
     unverifiable_claim_count: int = Field(default=0, ge=0)
+    # The part of `unverifiable_claim_count` that no verifier answered for.
+    not_checked_claim_count: int = Field(default=0, ge=0)
     high_confidence_unsubstantiated_count: int = Field(default=0, ge=0)
     exact_quote_ratio: float = Field(default=0.0, ge=0, le=1)
     failure_code: str | None = Field(default=None, max_length=120)
@@ -243,6 +340,17 @@ class OpenQuestion(BaseModel):
     suggested_next_step: str | None = None
 
 
+class TrackSummary(BaseModel):
+    """Public account of one search track in a finished run."""
+
+    origin: Origin
+    status: TrackStatus
+    query_count: int = Field(default=0, ge=0)
+    hit_count: int = Field(default=0, ge=0)
+    opened_count: int = Field(default=0, ge=0)
+    used_count: int = Field(default=0, ge=0)
+
+
 class ResearchReport(BaseModel):
     """Structured result of an Abundance research run."""
 
@@ -252,6 +360,7 @@ class ResearchReport(BaseModel):
     claims: list[Claim] = Field(default_factory=list)
     evidence: list[EvidenceRecord] = Field(default_factory=list)
     open_questions: list[OpenQuestion] = Field(default_factory=list)
+    tracks: list[TrackSummary] = Field(default_factory=list)
     confidence: Confidence = Confidence.MEDIUM
     markdown: str = ""
     completed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
