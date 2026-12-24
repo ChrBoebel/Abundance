@@ -1,0 +1,1765 @@
+{
+  "version": "1.0",
+  "metric": {
+    "name": "Two-aspect title coverage",
+    "k": 5
+  },
+  "items": [
+    {
+      "id": "holdout-01",
+      "field": "Agricultural and Biological Sciences",
+      "question": "Wie beeinflusst die Fruchtfolge den Ertrag von Weizen?",
+      "a": {
+        "label": "Fruchtfolge",
+        "de": [
+          "fruchtfolge",
+          "fruchtwechsel",
+          "anbaufolge"
+        ],
+        "en": [
+          "crop rotation",
+          "cropping sequence",
+          "rotational cropping"
+        ]
+      },
+      "b": {
+        "label": "Weizenertrag",
+        "de": [
+          "weizenertrag",
+          "weizenerträg",
+          "ertrag von weizen",
+          "erträge von weizen",
+          "weizenkornertrag"
+        ],
+        "en": [
+          "wheat yield",
+          "wheat grain yield",
+          "yield of wheat",
+          "yields of wheat",
+          "grain yield in wheat"
+        ]
+      }
+    },
+    {
+      "id": "holdout-02",
+      "field": "Agricultural and Biological Sciences",
+      "question": "Wie verändert sich die Bestäubung, wenn zusammenhängende Lebensräume zunehmend zerschnitten werden?",
+      "a": {
+        "label": "Zerschneidung von Lebensräumen",
+        "de": [
+          "habitatfragmentierung",
+          "landschaftszerschneidung",
+          "habitatzerschneidung",
+          "fragmentierung von lebensräumen",
+          "landschaftsfragmentierung"
+        ],
+        "en": [
+          "habitat fragmentation",
+          "landscape fragmentation",
+          "fragmented habitat",
+          "fragmented landscape",
+          "forest fragmentation"
+        ]
+      },
+      "b": {
+        "label": "Bestäubung",
+        "de": [
+          "bestäubung"
+        ],
+        "en": [
+          "pollination"
+        ]
+      }
+    },
+    {
+      "id": "holdout-03",
+      "field": "Arts and Humanities",
+      "question": "Wie wird Migration in der zeitgenössischen Literatur dargestellt?",
+      "a": {
+        "label": "Migration",
+        "de": [
+          "migration",
+          "einwanderung",
+          "auswanderung",
+          "zuwanderung"
+        ],
+        "en": [
+          "migration",
+          "migrant"
+        ]
+      },
+      "b": {
+        "label": "Gegenwartsliteratur",
+        "de": [
+          "gegenwartsliteratur",
+          "zeitgenössischen literatur",
+          "zeitgenössische literatur",
+          "zeitgenössischer literatur",
+          "gegenwartsroman"
+        ],
+        "en": [
+          "contemporary literature",
+          "contemporary fiction",
+          "contemporary novel",
+          "contemporary writing"
+        ]
+      }
+    },
+    {
+      "id": "holdout-04",
+      "field": "Arts and Humanities",
+      "question": "Inwieweit bleibt Ironie bei der Übersetzung in eine andere Sprache erhalten?",
+      "a": {
+        "label": "Ironie",
+        "de": [
+          "ironie",
+          "ironisch"
+        ],
+        "en": [
+          "irony",
+          "ironic"
+        ]
+      },
+      "b": {
+        "label": "Übersetzung",
+        "de": [
+          "übersetz"
+        ],
+        "en": [
+          "translation",
+          "translating",
+          "translated"
+        ]
+      }
+    },
+    {
+      "id": "holdout-05",
+      "field": "Biochemistry, Genetics and Molecular Biology",
+      "question": "Welche Rolle spielen Telomere bei der Alterung von Zellen?",
+      "a": {
+        "label": "Telomere",
+        "de": [
+          "telomere",
+          "telomerläng",
+          "telomerverkürz",
+          "telomerbiolog"
+        ],
+        "en": [
+          "telomere",
+          "telomeric"
+        ]
+      },
+      "b": {
+        "label": "Zellalterung",
+        "de": [
+          "zellalterung",
+          "zelluläre alterung",
+          "zellulären alterung",
+          "zelluläre seneszenz",
+          "zellulären seneszenz"
+        ],
+        "en": [
+          "cellular aging",
+          "cellular ageing",
+          "cellular senescence",
+          "cell senescence",
+          "cell aging"
+        ]
+      }
+    },
+    {
+      "id": "holdout-06",
+      "field": "Biochemistry, Genetics and Molecular Biology",
+      "question": "Wie stark unterscheiden sich die Muster der DNA-Methylierung bei eineiigen Zwillingen?",
+      "a": {
+        "label": "DNA-Methylierung",
+        "de": [
+          "dna-methylierung",
+          "dna methylierung",
+          "methylierung der dna"
+        ],
+        "en": [
+          "dna methylation",
+          "dna-methylation",
+          "methylation of dna"
+        ]
+      },
+      "b": {
+        "label": "Eineiige Zwillinge",
+        "de": [
+          "eineiige zwilling",
+          "eineiigen zwilling",
+          "monozygote zwilling",
+          "monozygoten zwilling"
+        ],
+        "en": [
+          "monozygotic twin",
+          "identical twin",
+          "monozygous twin"
+        ]
+      }
+    },
+    {
+      "id": "holdout-07",
+      "field": "Business, Management and Accounting",
+      "question": "Wie hängt der Führungsstil mit der Arbeitszufriedenheit zusammen?",
+      "a": {
+        "label": "Führungsstil",
+        "de": [
+          "führungsstil",
+          "führungsverhalten"
+        ],
+        "en": [
+          "leadership style",
+          "leadership behavior",
+          "leadership behaviour",
+          "transformational leadership",
+          "transactional leadership"
+        ]
+      },
+      "b": {
+        "label": "Arbeitszufriedenheit",
+        "de": [
+          "arbeitszufriedenheit",
+          "mitarbeiterzufriedenheit",
+          "berufszufriedenheit"
+        ],
+        "en": [
+          "job satisfaction",
+          "work satisfaction",
+          "employee satisfaction",
+          "satisfaction at work"
+        ]
+      }
+    },
+    {
+      "id": "holdout-08",
+      "field": "Business, Management and Accounting",
+      "question": "Wie wirksam begrenzen Prüfungsausschüsse die bilanzpolitische Steuerung ausgewiesener Gewinne?",
+      "a": {
+        "label": "Prüfungsausschüsse",
+        "de": [
+          "prüfungsausschuss",
+          "prüfungsausschüss",
+          "audit committee"
+        ],
+        "en": [
+          "audit committee"
+        ]
+      },
+      "b": {
+        "label": "Bilanzpolitische Gewinnsteuerung",
+        "de": [
+          "gewinnsteuerung",
+          "gewinnmanipulation",
+          "ergebnissteuerung",
+          "ergebnismanipulation",
+          "ergebnispolitik"
+        ],
+        "en": [
+          "earnings management",
+          "earnings manipulation",
+          "income smoothing"
+        ]
+      }
+    },
+    {
+      "id": "holdout-09",
+      "field": "Chemical Engineering",
+      "question": "Wie verändert sich die Tropfengröße mit steigender Viskosität?",
+      "a": {
+        "label": "Tropfengröße",
+        "de": [
+          "tropfengröß",
+          "tröpfchengröß",
+          "tropfendurchmesser",
+          "tröpfchendurchmesser"
+        ],
+        "en": [
+          "droplet size",
+          "drop size",
+          "droplet diameter",
+          "drop diameter",
+          "droplet-size"
+        ]
+      },
+      "b": {
+        "label": "Viskosität",
+        "de": [
+          "viskosität"
+        ],
+        "en": [
+          "viscosity",
+          "viscosities"
+        ]
+      }
+    },
+    {
+      "id": "holdout-10",
+      "field": "Chemical Engineering",
+      "question": "Wovon hängt die Breite der Verweilzeitverteilung in Mikroreaktoren ab?",
+      "a": {
+        "label": "Verweilzeitverteilung",
+        "de": [
+          "verweilzeitverteilung",
+          "verweilzeitspektrum",
+          "verteilung der verweilzeit"
+        ],
+        "en": [
+          "residence time distribution",
+          "residence-time distribution",
+          "distribution of residence time"
+        ]
+      },
+      "b": {
+        "label": "Mikroreaktoren",
+        "de": [
+          "mikroreaktor",
+          "mikrostrukturierte reaktor",
+          "mikrostrukturierten reaktor"
+        ],
+        "en": [
+          "microreactor",
+          "micro-reactor",
+          "microfluidic reactor",
+          "microchannel reactor"
+        ]
+      }
+    },
+    {
+      "id": "holdout-11",
+      "field": "Chemistry",
+      "question": "Wie hängt die Fluoreszenz von der Polarität des Lösungsmittels ab?",
+      "a": {
+        "label": "Fluoreszenz",
+        "de": [
+          "fluoreszenz",
+          "fluoreszier"
+        ],
+        "en": [
+          "fluorescence",
+          "fluorescent"
+        ]
+      },
+      "b": {
+        "label": "Lösungsmittelpolarität",
+        "de": [
+          "lösungsmittelpolarität",
+          "polarität des lösungsmittel",
+          "polarität von lösungsmittel",
+          "lösemittelpolarität"
+        ],
+        "en": [
+          "solvent polarity",
+          "solvent-polarity",
+          "polarity of the solvent",
+          "polarity of solvent"
+        ]
+      }
+    },
+    {
+      "id": "holdout-12",
+      "field": "Chemistry",
+      "question": "Wie zuverlässig unterscheidet die Raman-Spektroskopie zwischen verschiedenen Kristallformen desselben Stoffes?",
+      "a": {
+        "label": "Raman-Spektroskopie",
+        "de": [
+          "raman-spektr",
+          "ramanspektr"
+        ],
+        "en": [
+          "raman spectr",
+          "raman scattering",
+          "raman analysis",
+          "raman microspectroscop"
+        ]
+      },
+      "b": {
+        "label": "Kristallpolymorphie",
+        "de": [
+          "polymorphie",
+          "polymorphismus",
+          "kristallform",
+          "kristallmodifikation",
+          "polymorphe form"
+        ],
+        "en": [
+          "polymorph",
+          "crystal form",
+          "crystalline form",
+          "crystal modification",
+          "crystalline modification"
+        ]
+      }
+    },
+    {
+      "id": "holdout-13",
+      "field": "Computer Science",
+      "question": "Wie funktioniert die Bilderkennung mit neuronalen Netzen?",
+      "a": {
+        "label": "Bilderkennung",
+        "de": [
+          "bilderkennung",
+          "bildklassifikation",
+          "bildklassifizierung",
+          "erkennung von bildern"
+        ],
+        "en": [
+          "image recognition",
+          "image classification",
+          "visual recognition",
+          "recognition of images",
+          "classification of images"
+        ]
+      },
+      "b": {
+        "label": "Neuronale Netze",
+        "de": [
+          "neuronale net",
+          "neuronalen net",
+          "neuronaler net",
+          "neuronales net",
+          "neuronalem net"
+        ],
+        "en": [
+          "neural net",
+          "neural-net"
+        ]
+      }
+    },
+    {
+      "id": "holdout-14",
+      "field": "Computer Science",
+      "question": "Wie lässt sich die Fairness von Empfehlungssystemen über verschiedene Nutzergruppen hinweg messen?",
+      "a": {
+        "label": "Fairness",
+        "de": [
+          "fairness",
+          "gleichbehandlung"
+        ],
+        "en": [
+          "fairness",
+          "equitable recommendation",
+          "disparate impact"
+        ]
+      },
+      "b": {
+        "label": "Empfehlungssysteme",
+        "de": [
+          "empfehlungssystem",
+          "empfehlungsalgorithm",
+          "empfehlungsdienst"
+        ],
+        "en": [
+          "recommender system",
+          "recommendation system",
+          "recommendation algorithm",
+          "recommender algorithm",
+          "recommendation engine"
+        ]
+      }
+    },
+    {
+      "id": "holdout-15",
+      "field": "Decision Sciences",
+      "question": "Wie beeinflusst Zeitdruck die Bereitschaft, Risiken einzugehen?",
+      "a": {
+        "label": "Zeitdruck",
+        "de": [
+          "zeitdruck",
+          "zeitknappheit",
+          "zeitlicher druck",
+          "zeitlichem druck"
+        ],
+        "en": [
+          "time pressure",
+          "time scarcity",
+          "temporal pressure"
+        ]
+      },
+      "b": {
+        "label": "Risikobereitschaft",
+        "de": [
+          "risikobereitschaft",
+          "risikoneigung",
+          "risikofreude",
+          "risikoverhalten",
+          "risikopräferenz"
+        ],
+        "en": [
+          "risk taking",
+          "risk-taking",
+          "risk preference",
+          "risk propensity",
+          "willingness to take risk"
+        ]
+      }
+    },
+    {
+      "id": "holdout-16",
+      "field": "Decision Sciences",
+      "question": "Wie lässt sich die Tourenplanung für Fahrzeugflotten bei ungewisser Nachfrage verbessern?",
+      "a": {
+        "label": "Tourenplanung",
+        "de": [
+          "tourenplanung",
+          "routenplanung",
+          "fahrzeugrouten"
+        ],
+        "en": [
+          "vehicle routing",
+          "vehicle-routing",
+          "fleet routing",
+          "routing of vehicles"
+        ]
+      },
+      "b": {
+        "label": "Unsichere Nachfrage",
+        "de": [
+          "unsichere nachfrage",
+          "unsicherer nachfrage",
+          "nachfrageunsicherheit",
+          "stochastische nachfrage",
+          "stochastischer nachfrage"
+        ],
+        "en": [
+          "uncertain demand",
+          "demand uncertainty",
+          "stochastic demand",
+          "random demand",
+          "probabilistic demand"
+        ]
+      }
+    },
+    {
+      "id": "holdout-17",
+      "field": "Dentistry",
+      "question": "Welche Rolle spielt Fluorid bei der Vorbeugung von Karies?",
+      "a": {
+        "label": "Fluorid",
+        "de": [
+          "fluorid"
+        ],
+        "en": [
+          "fluoride",
+          "fluoridation",
+          "fluoridated"
+        ]
+      },
+      "b": {
+        "label": "Kariesprävention",
+        "de": [
+          "kariesprävention",
+          "kariesprophylaxe",
+          "vorbeugung von karies",
+          "prävention von karies",
+          "kariesverhütung"
+        ],
+        "en": [
+          "caries prevention",
+          "prevention of caries",
+          "prevention of dental caries",
+          "preventing dental caries",
+          "preventing caries"
+        ]
+      }
+    },
+    {
+      "id": "holdout-18",
+      "field": "Dentistry",
+      "question": "Wie genau erfassen Intraoralscanner den Verschleiß von Zahnsubstanz im Zeitverlauf?",
+      "a": {
+        "label": "Intraoralscanner",
+        "de": [
+          "intraoralscan",
+          "intraoral-scan",
+          "intraorale scan",
+          "intraoralen scan",
+          "intraoraler scan"
+        ],
+        "en": [
+          "intraoral scan",
+          "intra-oral scan",
+          "intraoral optical scan",
+          "intraoral digital scan"
+        ]
+      },
+      "b": {
+        "label": "Zahnverschleiß",
+        "de": [
+          "zahnverschleiß",
+          "zahnabnutzung",
+          "zahnhartsubstanzverlust",
+          "zahnsubstanzverlust",
+          "zahnabrieb"
+        ],
+        "en": [
+          "tooth wear",
+          "dental wear",
+          "tooth surface loss",
+          "tooth substance loss",
+          "enamel wear"
+        ]
+      }
+    },
+    {
+      "id": "holdout-19",
+      "field": "Earth and Planetary Sciences",
+      "question": "Wie stark trägt die Gletscherschmelze zum Anstieg des Meeresspiegels bei?",
+      "a": {
+        "label": "Gletscherschmelze",
+        "de": [
+          "gletscherschmelze",
+          "gletscherschwund",
+          "gletscherrückgang",
+          "massenverlust der gletscher",
+          "abschmelzen der gletscher"
+        ],
+        "en": [
+          "glacier melt",
+          "melting glacier",
+          "glacier mass loss",
+          "glacier retreat",
+          "glacial melt"
+        ]
+      },
+      "b": {
+        "label": "Meeresspiegelanstieg",
+        "de": [
+          "meeresspiegelanstieg",
+          "anstieg des meeresspiegel",
+          "steigender meeresspiegel"
+        ],
+        "en": [
+          "sea level rise",
+          "sea-level rise",
+          "rising sea level",
+          "rise in sea level",
+          "sea level increase"
+        ]
+      }
+    },
+    {
+      "id": "holdout-20",
+      "field": "Earth and Planetary Sciences",
+      "question": "Wie zuverlässig lassen sich frühere Temperaturen anhand der Jahresringe von Bäumen rekonstruieren?",
+      "a": {
+        "label": "Baumringe",
+        "de": [
+          "baumring",
+          "jahrring",
+          "jahresring",
+          "dendrochronolog",
+          "dendroklimatolog"
+        ],
+        "en": [
+          "tree ring",
+          "tree-ring",
+          "growth ring",
+          "dendrochronolog",
+          "dendroclimatolog"
+        ]
+      },
+      "b": {
+        "label": "Temperaturrekonstruktion",
+        "de": [
+          "temperaturrekonstruktion",
+          "rekonstruktion der temperatur",
+          "rekonstruktion von temperatur",
+          "rekonstruierte temperatur"
+        ],
+        "en": [
+          "temperature reconstruction",
+          "reconstruction of temperature",
+          "reconstructed temperature",
+          "reconstructing temperature",
+          "temperature variability reconstructed"
+        ]
+      }
+    },
+    {
+      "id": "holdout-21",
+      "field": "Economics, Econometrics and Finance",
+      "question": "Welchen Einfluss haben Mindestlöhne auf die Beschäftigung?",
+      "a": {
+        "label": "Mindestlohn",
+        "de": [
+          "mindestlohn",
+          "mindestlöhn",
+          "lohnuntergrenze"
+        ],
+        "en": [
+          "minimum wage",
+          "minimum-wage",
+          "wage floor"
+        ]
+      },
+      "b": {
+        "label": "Beschäftigung",
+        "de": [
+          "beschäftigung",
+          "erwerbstätigkeit",
+          "arbeitsplätze"
+        ],
+        "en": [
+          "employment",
+          "job creation",
+          "job loss",
+          "number of jobs"
+        ]
+      }
+    },
+    {
+      "id": "holdout-22",
+      "field": "Economics, Econometrics and Finance",
+      "question": "Wie lange dauert es, bis sich Wechselkursschwankungen in den Verbraucherpreisen niederschlagen?",
+      "a": {
+        "label": "Wechselkurs",
+        "de": [
+          "wechselkurs",
+          "währungskurs",
+          "devisenkurs"
+        ],
+        "en": [
+          "exchange rate",
+          "exchange-rate",
+          "currency fluctuation"
+        ]
+      },
+      "b": {
+        "label": "Verbraucherpreise",
+        "de": [
+          "verbraucherpreis",
+          "konsumentenpreis",
+          "konsumgüterpreis"
+        ],
+        "en": [
+          "consumer price",
+          "consumer-price",
+          "prices paid by consumers"
+        ]
+      }
+    },
+    {
+      "id": "holdout-23",
+      "field": "Energy",
+      "question": "Wie wirkt sich Verschattung bei der Nutzung von Photovoltaik aus?",
+      "a": {
+        "label": "Verschattung",
+        "de": [
+          "verschattung",
+          "abschattung",
+          "beschattung"
+        ],
+        "en": [
+          "shading",
+          "shaded",
+          "shadowing",
+          "shadow effect"
+        ]
+      },
+      "b": {
+        "label": "Photovoltaik",
+        "de": [
+          "photovoltaik",
+          "fotovoltaik",
+          "solarmodul",
+          "solarzell"
+        ],
+        "en": [
+          "photovoltaic",
+          "solar panel",
+          "solar module",
+          "solar cell",
+          "solar array"
+        ]
+      }
+    },
+    {
+      "id": "holdout-24",
+      "field": "Energy",
+      "question": "Wie verändern sich Lastspitzen, wenn Elektrofahrzeuge zu unterschiedlichen Zeiten geladen werden?",
+      "a": {
+        "label": "Lastspitzen",
+        "de": [
+          "lastspitz",
+          "spitzenlast",
+          "höchstlast",
+          "maximallast"
+        ],
+        "en": [
+          "peak load",
+          "peak demand",
+          "load peak",
+          "demand peak",
+          "peak power demand"
+        ]
+      },
+      "b": {
+        "label": "Laden von Elektrofahrzeugen",
+        "de": [
+          "laden von elektro",
+          "laden der elektro",
+          "ladevorgänge von elektro",
+          "elektrofahrzeugladung",
+          "elektroautoladung"
+        ],
+        "en": [
+          "electric vehicle charging",
+          "charging of electric vehicle",
+          "charging electric vehicle",
+          "electric car charging",
+          "charging of battery electric vehicle"
+        ]
+      }
+    },
+    {
+      "id": "holdout-25",
+      "field": "Engineering",
+      "question": "Wie beeinflussen Schweißverbindungen die Ermüdungsfestigkeit eines Bauteils?",
+      "a": {
+        "label": "Schweißverbindungen",
+        "de": [
+          "schweißverbindung",
+          "schweißnaht",
+          "schweißnäht",
+          "schweißstoß",
+          "schweißstöß"
+        ],
+        "en": [
+          "welded joint",
+          "welded connection",
+          "weld joint",
+          "weld seam",
+          "welded structure"
+        ]
+      },
+      "b": {
+        "label": "Ermüdungsfestigkeit",
+        "de": [
+          "ermüdungsfestigkeit",
+          "dauerfestigkeit",
+          "schwingfestigkeit",
+          "wechselfestigkeit"
+        ],
+        "en": [
+          "fatigue strength",
+          "fatigue resistance"
+        ]
+      }
+    },
+    {
+      "id": "holdout-26",
+      "field": "Engineering",
+      "question": "Wie früh lassen sich Lagerschäden durch Schwingungsanalysen erkennen?",
+      "a": {
+        "label": "Lagerschäden",
+        "de": [
+          "lagerschaden",
+          "lagerschäden",
+          "lagerfehler",
+          "lagerdefekt",
+          "wälzlagerschäd"
+        ],
+        "en": [
+          "bearing fault",
+          "bearing defect",
+          "bearing damage",
+          "bearing failure",
+          "faulty bearing"
+        ]
+      },
+      "b": {
+        "label": "Schwingungsverhalten",
+        "de": [
+          "schwingung",
+          "vibration"
+        ],
+        "en": [
+          "vibration",
+          "oscillatory behavior",
+          "oscillatory behaviour"
+        ]
+      }
+    },
+    {
+      "id": "holdout-27",
+      "field": "Environmental Science",
+      "question": "Wie wirkt sich Verkehrslärm auf den Vogelgesang aus?",
+      "a": {
+        "label": "Verkehrslärm",
+        "de": [
+          "verkehrslärm",
+          "straßenlärm",
+          "lärm des straßenverkehrs"
+        ],
+        "en": [
+          "traffic noise",
+          "road noise",
+          "roadway noise",
+          "highway noise",
+          "motorway noise"
+        ]
+      },
+      "b": {
+        "label": "Vogelgesang",
+        "de": [
+          "vogelgesang",
+          "gesang von vögeln",
+          "gesang der vögel",
+          "vogelstimmen"
+        ],
+        "en": [
+          "birdsong",
+          "bird song",
+          "avian song",
+          "avian vocalization"
+        ]
+      }
+    },
+    {
+      "id": "holdout-28",
+      "field": "Environmental Science",
+      "question": "In welchem Maß halten Feuchtgebiete Stickstoff aus zufließendem Wasser zurück?",
+      "a": {
+        "label": "Feuchtgebiete",
+        "de": [
+          "feuchtgebiet",
+          "feuchtland",
+          "feuchtbiotop"
+        ],
+        "en": [
+          "wetland",
+          "marshland",
+          "marshes",
+          "swamp"
+        ]
+      },
+      "b": {
+        "label": "Stickstoffrückhalt",
+        "de": [
+          "stickstoffrückhalt",
+          "stickstoffretention",
+          "rückhalt von stickstoff",
+          "retention von stickstoff"
+        ],
+        "en": [
+          "nitrogen retention",
+          "retention of nitrogen",
+          "nitrogen removal",
+          "nitrogen trapping"
+        ]
+      }
+    },
+    {
+      "id": "holdout-29",
+      "field": "Health Professions",
+      "question": "Wie wirksam ist Physiotherapie bei chronischen Rückenschmerzen?",
+      "a": {
+        "label": "Physiotherapie",
+        "de": [
+          "physiotherapi",
+          "krankengymnastik"
+        ],
+        "en": [
+          "physiotherap",
+          "physical therapy",
+          "physical therapies"
+        ]
+      },
+      "b": {
+        "label": "Chronische Rückenschmerzen",
+        "de": [
+          "chronische rückenschmerz",
+          "chronischen rückenschmerz",
+          "chronischer rückenschmerz",
+          "chronischen kreuzschmerz",
+          "chronische kreuzschmerz"
+        ],
+        "en": [
+          "chronic back pain",
+          "chronic low back pain",
+          "chronic lower back pain",
+          "chronic nonspecific low back pain",
+          "chronic non-specific low back pain"
+        ]
+      }
+    },
+    {
+      "id": "holdout-30",
+      "field": "Health Professions",
+      "question": "Wie zuverlässig lässt sich das Sturzrisiko einer Person aus ihrem Gangbild ableiten?",
+      "a": {
+        "label": "Sturzrisiko",
+        "de": [
+          "sturzrisik",
+          "sturzgefahr",
+          "sturzgefährdung",
+          "sturzvorhersage"
+        ],
+        "en": [
+          "fall risk",
+          "falls risk",
+          "risk of fall",
+          "risk of a fall",
+          "fall prediction"
+        ]
+      },
+      "b": {
+        "label": "Gangbild",
+        "de": [
+          "gangbild",
+          "ganganalys",
+          "gangmuster",
+          "gangparameter",
+          "gangvariabilität"
+        ],
+        "en": [
+          "gait",
+          "walking pattern"
+        ]
+      }
+    },
+    {
+      "id": "holdout-31",
+      "field": "Immunology and Microbiology",
+      "question": "Welche Rolle spielen Mastzellen bei allergischen Reaktionen?",
+      "a": {
+        "label": "Mastzellen",
+        "de": [
+          "mastzell"
+        ],
+        "en": [
+          "mast cell",
+          "mast-cell"
+        ]
+      },
+      "b": {
+        "label": "Allergische Reaktionen",
+        "de": [
+          "allergie",
+          "allergisch",
+          "anaphylax"
+        ],
+        "en": [
+          "allergi",
+          "allergy",
+          "anaphylax",
+          "anaphylactic"
+        ]
+      }
+    },
+    {
+      "id": "holdout-32",
+      "field": "Immunology and Microbiology",
+      "question": "Welche Unterschiede zeigt die Darmflora zwischen Menschen mit und ohne Heuschnupfen?",
+      "a": {
+        "label": "Darmflora",
+        "de": [
+          "darmflora",
+          "darmmikrobi",
+          "darm-mikrobi",
+          "intestinale mikrobi",
+          "intestinalen mikrobi"
+        ],
+        "en": [
+          "gut microbi",
+          "intestinal microbi",
+          "gut flora",
+          "intestinal flora"
+        ]
+      },
+      "b": {
+        "label": "Heuschnupfen",
+        "de": [
+          "heuschnupfen",
+          "pollinose",
+          "pollenallergie",
+          "saisonale allergische rhinitis",
+          "saisonaler allergischer rhinitis"
+        ],
+        "en": [
+          "hay fever",
+          "hayfever",
+          "pollinosis",
+          "seasonal allergic rhinitis",
+          "pollen allergy"
+        ]
+      }
+    },
+    {
+      "id": "holdout-33",
+      "field": "Materials Science",
+      "question": "Wie beeinflusst die Korngröße die Härte eines Werkstoffs?",
+      "a": {
+        "label": "Korngröße",
+        "de": [
+          "korngröß",
+          "korndurchmesser",
+          "korngröss"
+        ],
+        "en": [
+          "grain size",
+          "grain-size",
+          "grain diameter"
+        ]
+      },
+      "b": {
+        "label": "Härte",
+        "de": [
+          "härte"
+        ],
+        "en": [
+          "hardness"
+        ]
+      }
+    },
+    {
+      "id": "holdout-34",
+      "field": "Materials Science",
+      "question": "Wie genau lässt sich die Ausbreitung von Rissen in Faserverbundwerkstoffen vorhersagen?",
+      "a": {
+        "label": "Rissausbreitung",
+        "de": [
+          "rissausbreitung",
+          "risswachstum",
+          "rissfortschritt",
+          "rissfortpflanzung",
+          "ausbreitung von rissen"
+        ],
+        "en": [
+          "crack growth",
+          "crack propagation",
+          "crack extension",
+          "crack advance",
+          "propagation of cracks"
+        ]
+      },
+      "b": {
+        "label": "Faserverbundwerkstoffe",
+        "de": [
+          "faserverbund",
+          "faserverstärkt",
+          "faserkunststoffverbund"
+        ],
+        "en": [
+          "fiber reinforced",
+          "fibre reinforced",
+          "fiber-reinforced",
+          "fibre-reinforced",
+          "fiber composite"
+        ]
+      }
+    },
+    {
+      "id": "holdout-35",
+      "field": "Mathematics",
+      "question": "Wann konvergiert das Newton-Verfahren gegen eine Nullstelle?",
+      "a": {
+        "label": "Newton-Verfahren",
+        "de": [
+          "newton-verfahren",
+          "newtonverfahren",
+          "newtonsche verfahren",
+          "newtonschen verfahren",
+          "newton-iteration"
+        ],
+        "en": [
+          "newton method",
+          "newton's method",
+          "newton’s method",
+          "newton iteration",
+          "newton-raphson"
+        ]
+      },
+      "b": {
+        "label": "Konvergenz",
+        "de": [
+          "konvergenz",
+          "konvergier"
+        ],
+        "en": [
+          "convergen"
+        ]
+      }
+    },
+    {
+      "id": "holdout-36",
+      "field": "Mathematics",
+      "question": "Welche Aussagen über die Färbbarkeit eines Graphen erlaubt seine Baumweite?",
+      "a": {
+        "label": "Graphenfärbung",
+        "de": [
+          "graphenfärbung",
+          "färbbarkeit",
+          "chromatische zahl",
+          "knotenfärbung",
+          "färbung von graphen"
+        ],
+        "en": [
+          "coloring",
+          "colouring",
+          "colorability",
+          "colourability",
+          "chromatic number"
+        ]
+      },
+      "b": {
+        "label": "Baumweite",
+        "de": [
+          "baumweite"
+        ],
+        "en": [
+          "treewidth",
+          "tree-width",
+          "tree width"
+        ]
+      }
+    },
+    {
+      "id": "holdout-37",
+      "field": "Medicine",
+      "question": "Wie hängen Schlafapnoe und Bluthochdruck miteinander zusammen?",
+      "a": {
+        "label": "Schlafapnoe",
+        "de": [
+          "schlafapno",
+          "schlaf-apno"
+        ],
+        "en": [
+          "sleep apnea",
+          "sleep apnoea",
+          "sleep-apnea",
+          "sleep-apnoea"
+        ]
+      },
+      "b": {
+        "label": "Bluthochdruck",
+        "de": [
+          "bluthochdruck",
+          "arterielle hypertonie",
+          "arteriellen hypertonie",
+          "arterieller hypertonie",
+          "erhöhter blutdruck"
+        ],
+        "en": [
+          "hypertension",
+          "high blood pressure",
+          "elevated blood pressure",
+          "hypertensive"
+        ]
+      }
+    },
+    {
+      "id": "holdout-38",
+      "field": "Medicine",
+      "question": "Wie verändert sich das Schlaganfallrisiko bei Menschen, die an Migräne mit Aura leiden?",
+      "a": {
+        "label": "Schlaganfallrisiko",
+        "de": [
+          "schlaganfallrisik",
+          "risiko für schlaganfälle",
+          "risiko eines schlaganfalls",
+          "risiko für einen schlaganfall",
+          "schlaganfallgefahr"
+        ],
+        "en": [
+          "stroke risk",
+          "risk of stroke",
+          "risk of ischemic stroke",
+          "risk of ischaemic stroke",
+          "risk for stroke"
+        ]
+      },
+      "b": {
+        "label": "Migräne mit Aura",
+        "de": [
+          "migräne mit aura",
+          "migräne mit und ohne aura",
+          "migräneaura",
+          "migräne mit oder ohne aura",
+          "auramigräne"
+        ],
+        "en": [
+          "migraine with aura",
+          "migraine aura",
+          "migraine with and without aura",
+          "migraine with or without aura",
+          "migrainous aura"
+        ]
+      }
+    },
+    {
+      "id": "holdout-39",
+      "field": "Neuroscience",
+      "question": "Welche Rolle spielt der Hippocampus beim räumlichen Lernen?",
+      "a": {
+        "label": "Hippocampus",
+        "de": [
+          "hippocamp",
+          "hippokamp"
+        ],
+        "en": [
+          "hippocamp"
+        ]
+      },
+      "b": {
+        "label": "Räumliches Lernen",
+        "de": [
+          "räumliches lernen",
+          "räumlichen lernen",
+          "räumlichem lernen",
+          "räumliche lernleistung"
+        ],
+        "en": [
+          "spatial learning",
+          "spatial acquisition",
+          "spatial task learning",
+          "spatial navigation learning"
+        ]
+      }
+    },
+    {
+      "id": "holdout-40",
+      "field": "Neuroscience",
+      "question": "Wie unterscheidet sich die funktionelle Konnektivität des Gehirns bei einsprachigen und zweisprachigen Menschen?",
+      "a": {
+        "label": "Funktionelle Konnektivität",
+        "de": [
+          "funktionelle konnektivität",
+          "funktionellen konnektivität",
+          "funktioneller konnektivität",
+          "funktionale konnektivität",
+          "funktionalen konnektivität"
+        ],
+        "en": [
+          "functional connectivity",
+          "functional brain connectivity",
+          "brain functional coupling",
+          "functional network connectivity"
+        ]
+      },
+      "b": {
+        "label": "Zweisprachigkeit",
+        "de": [
+          "zweisprach",
+          "bilingual"
+        ],
+        "en": [
+          "bilingual",
+          "dual language speaker",
+          "two-language speaker"
+        ]
+      }
+    },
+    {
+      "id": "holdout-41",
+      "field": "Nursing",
+      "question": "Wie beeinflusst die Personalbesetzung in der Pflege die Patientensicherheit?",
+      "a": {
+        "label": "Pflegepersonalbesetzung",
+        "de": [
+          "pflegepersonalbesetzung",
+          "personalausstattung in der pflege",
+          "personalschlüssel in der pflege",
+          "pflegepersonalschlüssel",
+          "pflegepersonalausstattung"
+        ],
+        "en": [
+          "nurse staffing",
+          "nursing staffing",
+          "nurse-to-patient ratio",
+          "nurse-patient ratio",
+          "staffing of nurses"
+        ]
+      },
+      "b": {
+        "label": "Patientensicherheit",
+        "de": [
+          "patientensicherheit",
+          "sicherheit der patient",
+          "sicherheit von patient"
+        ],
+        "en": [
+          "patient safety",
+          "safety of patients"
+        ]
+      }
+    },
+    {
+      "id": "holdout-42",
+      "field": "Nursing",
+      "question": "Welche Formen der pflegerischen Übergabe am Krankenbett fördern die Beteiligung von Patienten?",
+      "a": {
+        "label": "Übergabe am Krankenbett",
+        "de": [
+          "übergabe am krankenbett",
+          "übergabe am patientenbett",
+          "übergabe am bett",
+          "übergabe direkt am bett",
+          "patientennahe übergabe"
+        ],
+        "en": [
+          "bedside handover",
+          "bedside handoff",
+          "bedside shift report",
+          "bedside nursing handover",
+          "bedside reporting"
+        ]
+      },
+      "b": {
+        "label": "Patientenbeteiligung",
+        "de": [
+          "patientenbeteiligung",
+          "patientenpartizipation",
+          "beteiligung von patient",
+          "beteiligung der patient",
+          "einbeziehung der patient"
+        ],
+        "en": [
+          "patient participation",
+          "patient involvement",
+          "patient engagement",
+          "involvement of patients",
+          "participation of patients"
+        ]
+      }
+    },
+    {
+      "id": "holdout-43",
+      "field": "Pharmacology, Toxicology and Pharmaceutics",
+      "question": "Wie hängen Proteinbindung und Verteilungsvolumen eines Arzneistoffs zusammen?",
+      "a": {
+        "label": "Proteinbindung",
+        "de": [
+          "proteinbindung",
+          "eiweißbindung",
+          "bindung an plasmaproteine",
+          "bindung an proteine"
+        ],
+        "en": [
+          "protein binding",
+          "protein-binding",
+          "binding to plasma proteins",
+          "binding to proteins"
+        ]
+      },
+      "b": {
+        "label": "Verteilungsvolumen",
+        "de": [
+          "verteilungsvolumen",
+          "verteilungsraum"
+        ],
+        "en": [
+          "volume of distribution",
+          "distribution volume",
+          "volumes of distribution"
+        ]
+      }
+    },
+    {
+      "id": "holdout-44",
+      "field": "Pharmacology, Toxicology and Pharmaceutics",
+      "question": "Welche Unterschiede in der Bioverfügbarkeit zeigen sich bei Einnahme mit und ohne eine Mahlzeit?",
+      "a": {
+        "label": "Bioverfügbarkeit",
+        "de": [
+          "bioverfügbarkeit"
+        ],
+        "en": [
+          "bioavailability",
+          "bio-availability"
+        ]
+      },
+      "b": {
+        "label": "Nahrungseinfluss",
+        "de": [
+          "nahrungseinfluss",
+          "einfluss von nahrung",
+          "nahrungsaufnahme",
+          "mahlzeit",
+          "nüchtern"
+        ],
+        "en": [
+          "food effect",
+          "effect of food",
+          "food intake",
+          "fed and fasted",
+          "fasted and fed"
+        ]
+      }
+    },
+    {
+      "id": "holdout-45",
+      "field": "Physics and Astronomy",
+      "question": "Wie verändert sich die elektrische Leitfähigkeit mit der Temperatur?",
+      "a": {
+        "label": "Elektrische Leitfähigkeit",
+        "de": [
+          "elektrische leitfähigkeit",
+          "elektrischen leitfähigkeit",
+          "elektrischer leitfähigkeit"
+        ],
+        "en": [
+          "electrical conductivity",
+          "electric conductivity",
+          "electrical conductivities"
+        ]
+      },
+      "b": {
+        "label": "Temperatur",
+        "de": [
+          "temperatur"
+        ],
+        "en": [
+          "temperature",
+          "thermal dependence"
+        ]
+      }
+    },
+    {
+      "id": "holdout-46",
+      "field": "Physics and Astronomy",
+      "question": "Inwiefern lässt sich die Verteilung dunkler Materie anhand von Gravitationslinsen rekonstruieren?",
+      "a": {
+        "label": "Dunkle Materie",
+        "de": [
+          "dunkle materie",
+          "dunkler materie",
+          "dunklen materie",
+          "dunkelmaterie"
+        ],
+        "en": [
+          "dark matter",
+          "dark-matter"
+        ]
+      },
+      "b": {
+        "label": "Gravitationslinseneffekt",
+        "de": [
+          "gravitationslins",
+          "gravitationsbedingte lichtablenkung"
+        ],
+        "en": [
+          "gravitational lens",
+          "weak lensing",
+          "strong lensing",
+          "galaxy-galaxy lensing",
+          "cosmic shear"
+        ]
+      }
+    },
+    {
+      "id": "holdout-47",
+      "field": "Psychology",
+      "question": "Wie hängt Prüfungsangst mit dem Selbstwertgefühl zusammen?",
+      "a": {
+        "label": "Prüfungsangst",
+        "de": [
+          "prüfungsangst",
+          "prüfungsängst",
+          "testangst",
+          "examensangst"
+        ],
+        "en": [
+          "test anxiety",
+          "test anxious",
+          "test-anxious",
+          "exam anxiety",
+          "examination anxiety"
+        ]
+      },
+      "b": {
+        "label": "Selbstwertgefühl",
+        "de": [
+          "selbstwert",
+          "eigenwertgefühl"
+        ],
+        "en": [
+          "self-esteem",
+          "self esteem",
+          "self-worth",
+          "self worth"
+        ]
+      }
+    },
+    {
+      "id": "holdout-48",
+      "field": "Psychology",
+      "question": "Wie anfällig sind Menschen mit besonders lebhafter Vorstellungskraft für falsche Erinnerungen?",
+      "a": {
+        "label": "Vorstellungskraft",
+        "de": [
+          "vorstellungskraft",
+          "vorstellungsvermögen",
+          "bildhafte vorstellung",
+          "lebhaftigkeit mentaler bilder",
+          "fantasieneigung"
+        ],
+        "en": [
+          "imagination",
+          "mental imagery",
+          "imagery vividness",
+          "vividness of imagery",
+          "fantasy proneness"
+        ]
+      },
+      "b": {
+        "label": "Falsche Erinnerungen",
+        "de": [
+          "falsche erinnerung",
+          "falschen erinnerung",
+          "falscher erinnerung",
+          "scheinerinnerung",
+          "gedächtnistäuschung"
+        ],
+        "en": [
+          "false memor",
+          "false recollection",
+          "illusory memor",
+          "memory illusion"
+        ]
+      }
+    },
+    {
+      "id": "holdout-49",
+      "field": "Social Sciences",
+      "question": "Wie hängt die Wahlbeteiligung mit dem Bildungsniveau zusammen?",
+      "a": {
+        "label": "Wahlbeteiligung",
+        "de": [
+          "wahlbeteiligung",
+          "wahlteilnahme",
+          "wählerbeteiligung",
+          "teilnahme an wahlen"
+        ],
+        "en": [
+          "voter turnout",
+          "electoral turnout",
+          "voting turnout",
+          "electoral participation",
+          "turnout in elections"
+        ]
+      },
+      "b": {
+        "label": "Bildungsniveau",
+        "de": [
+          "bildungsniveau",
+          "bildungsstand",
+          "bildungsabschluss",
+          "bildungsgrad",
+          "bildungsjahre"
+        ],
+        "en": [
+          "educational attainment",
+          "education level",
+          "level of education",
+          "years of schooling",
+          "educational level"
+        ]
+      }
+    },
+    {
+      "id": "holdout-50",
+      "field": "Social Sciences",
+      "question": "Wie verändert sich die Aufteilung unbezahlter Arbeit nach der Geburt des ersten Kindes?",
+      "a": {
+        "label": "Unbezahlte Arbeit",
+        "de": [
+          "unbezahlte arbeit",
+          "unbezahlten arbeit",
+          "unbezahlter arbeit",
+          "hausarbeit",
+          "sorgearbeit"
+        ],
+        "en": [
+          "unpaid work",
+          "unpaid labor",
+          "unpaid labour",
+          "housework",
+          "domestic work"
+        ]
+      },
+      "b": {
+        "label": "Übergang zur Elternschaft",
+        "de": [
+          "übergang zur elternschaft",
+          "geburt des ersten kindes",
+          "geburt eines ersten kindes",
+          "erstmalige elternschaft",
+          "werdende eltern"
+        ],
+        "en": [
+          "transition to parenthood",
+          "first birth",
+          "first child",
+          "becoming parents",
+          "first-time parents"
+        ]
+      }
+    },
+    {
+      "id": "holdout-51",
+      "field": "Veterinary",
+      "question": "Welche Faktoren erhöhen das Risiko für Lahmheit bei Milchkühen?",
+      "a": {
+        "label": "Lahmheit",
+        "de": [
+          "lahmheit",
+          "lahmend"
+        ],
+        "en": [
+          "lameness",
+          "lame cow"
+        ]
+      },
+      "b": {
+        "label": "Milchkühe",
+        "de": [
+          "milchkuh",
+          "milchküh",
+          "milchvieh",
+          "milchrind"
+        ],
+        "en": [
+          "dairy cow",
+          "dairy cattle",
+          "dairy herd",
+          "lactating cow"
+        ]
+      }
+    },
+    {
+      "id": "holdout-52",
+      "field": "Veterinary",
+      "question": "Wie lässt sich die Lebensqualität von Hunden mit Arthrose verlässlich erfassen?",
+      "a": {
+        "label": "Lebensqualität",
+        "de": [
+          "lebensqualität"
+        ],
+        "en": [
+          "quality of life",
+          "quality-of-life",
+          "life quality"
+        ]
+      },
+      "b": {
+        "label": "Arthrose beim Hund",
+        "de": [
+          "arthrose beim hund",
+          "arthrose bei hund",
+          "arthrose des hund",
+          "hunde mit arthrose",
+          "hunden mit arthrose"
+        ],
+        "en": [
+          "canine osteoarthrit",
+          "osteoarthritis in dogs",
+          "dogs with osteoarthritis",
+          "osteoarthritic dogs"
+        ]
+      }
+    }
+  ]
+}

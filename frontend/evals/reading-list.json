@@ -11,8 +11,8 @@
     "questions": 15
   },
   "reading": {
-    "titles": 42,
-    "questions": 15
+    "titles": 48,
+    "questions": 17
   },
   "rows": [
     {
@@ -55,17 +55,17 @@
       "reading": {
         "ids": [
           "W3092599428",
-          "W3143165176",
-          "W3142255002",
           "W3142221682",
-          "W4391346157"
+          "W3143165176",
+          "W3013971698",
+          "W3208981853"
         ],
         "titles": [
           "A meta-analysis of biological impacts of artificial light at night",
-          "Analysis of Light Pollution of the Night Sky in Toruń (Poland)",
-          "The effect of artificial lights on the growth and quality of hydroponic cultivated barley (Hordeum vulgare L.) sprouts",
           "Effects of dim artificial light at night on locomotor activity, cardiovascular physiology, and circadian clock genes in a diurnal songbird",
-          "Why flying insects gather at artificial light"
+          "Analysis of Light Pollution of the Night Sky in Toruń (Poland)",
+          "Artificial Light at Night (ALAN) Is the Main Driver of Nocturnal Feral Pigeon (Columba livia f. domestica) Foraging in Urban Areas",
+          "An Impact Analysis of Artificial Light at Night (ALAN) on Bats. A Case Study of the Historic Monument and Natura 2000 Wisłoujście Fortress in Gdansk, Poland"
         ],
         "hits": []
       }
@@ -171,22 +171,22 @@
         "ids": [
           "W2123920115",
           "W2075421824",
-          "W2594406066",
+          "W2921728743",
           "W2145406894",
-          "W2921728743"
+          "W2594406066"
         ],
         "titles": [
           "Coral Reefs Under Rapid Climate Change and Ocean Acidification",
           "Projecting Coral Reef Futures Under Global Warming and Ocean Acidification",
-          "Functional genomic analysis of corals from natural CO 2 ‐seeps reveals core molecular responses involved in acclimatization to ocean acidification",
+          "Socio-economic tools to mitigate the impacts of ocean acidification on economies and communities reliant on coral reefs — a framework for prioritization",
           "Ocean acidification causes bleaching and productivity loss in coral reef builders",
-          "Socio-economic tools to mitigate the impacts of ocean acidification on economies and communities reliant on coral reefs — a framework for prioritization"
+          "Functional genomic analysis of corals from natural CO 2 ‐seeps reveals core molecular responses involved in acclimatization to ocean acidification"
         ],
         "hits": [
           1,
           2,
-          4,
-          5
+          3,
+          4
         ]
       }
     },
@@ -233,19 +233,19 @@
         "ids": [
           "W4390542171",
           "W7212334978",
-          "W4391842402",
           "W2105315145",
-          "W2290590350"
+          "W1985844784",
+          "W1980482871"
         ],
         "titles": [
           "Diversifying crop rotation increases food production, reduces net greenhouse gas emissions and improves soil health",
           "Does soil carbon stock change affecting soil microbial diversity under different beech stand structures?",
-          "Cover crops improve soil structure and change organic carbon distribution in macroaggregate fractions",
           "Effects of crop rotation and fallow residue management on maize growth, yield and soil carbon in a savannah-forest transition zone of Ghana",
-          "Einfluss pyrogener Kohle auf den Stoffhaushalt tropischer Böden in Mosambik"
+          "Carbon stock changes in a peaty gley soil profile after afforestation with Sitka spruce (Picea sitchensis)",
+          "Soil Carbon Levels in Irrigated Western Corn Belt Rotations"
         ],
         "hits": [
-          4
+          3
         ]
       }
     },
@@ -296,23 +296,22 @@
       "reading": {
         "ids": [
           "W3081295952",
-          "W7133238985",
           "W2046346871",
-          "W2495778352",
-          "W2063518084"
+          "W2063518084",
+          "W4413152064",
+          "W7133238985"
         ],
         "titles": [
           "Influence of porosity on anisotropic thermal conductivity of SiC fiber reinforced SiC matrix composite: A microscopic modeling study",
-          "Parametric Study of Heating Temperature Non-Uniformity at Porous Burner Outlet: Impacts of Volumetric Flow Rate, Equivalence Ratio, Surface Emissivity, and Thermal Conductivity",
           "The porosity dependence of the thermal conductivity for nuclear fuels",
-          "Thermal Conductivity of Porous Media",
-          "Atomistic study of porosity impact on phonon driven thermal conductivity: Application to uranium dioxide"
+          "Atomistic study of porosity impact on phonon driven thermal conductivity: Application to uranium dioxide",
+          "The quaternary relationship between pore structure-hydration products-compressive strength-thermal conductivity of Autoclaved Aerated Concrete-a review",
+          "Parametric Study of Heating Temperature Non-Uniformity at Porous Burner Outlet: Impacts of Volumetric Flow Rate, Equivalence Ratio, Surface Emissivity, and Thermal Conductivity"
         ],
         "hits": [
           1,
           2,
           3,
-          4,
           5
         ]
       }
@@ -358,21 +357,21 @@
       },
       "reading": {
         "ids": [
-          "W2025269962",
           "W7155082191",
+          "W2025269962",
           "W4401500360",
           "W3194612059",
-          "W2266047962"
+          "W2134843786"
         ],
         "titles": [
-          "Will climate change impact on wind power development in the UK?",
           "Hidden Markov Models for Bounded, Inflated Time Series: Forecasting Icing on Wind Turbine Blades",
+          "Will climate change impact on wind power development in the UK?",
           "Future sea ice weakening amplifies wind-driven trends in surface stress and Arctic Ocean spin-up",
           "Investigate aerodynamic performance of wind turbine blades with vortex generators at the transition area",
-          "Characteristics of Icing Phenomenon on Injector in a Liquid Phase LPG Injection SI Engine"
+          "Modelling and measurements of power losses and turbulence intensity in wind turbine wakes at Middelgrunden offshore wind farm"
         ],
         "hits": [
-          2
+          1
         ]
       }
     },
@@ -484,17 +483,17 @@
       },
       "reading": {
         "ids": [
+          "W4407818264",
+          "W2033483681",
           "W3200508606",
           "W2036740046",
-          "W2033483681",
-          "W4407818264",
           "W2099159254"
         ],
         "titles": [
+          "Photocatalysis of dyes: Operational parameters, mechanisms, and degradation pathway",
+          "Fundamental principles and application of heterogeneous photocatalytic degradation of dyes in solution",
           "Photocatalysis: an effective tool for photodegradation of dyes—a review",
           "Parameters affecting the photocatalytic degradation of dyes using TiO2-based photocatalysts: A review",
-          "Fundamental principles and application of heterogeneous photocatalytic degradation of dyes in solution",
-          "Photocatalysis of dyes: Operational parameters, mechanisms, and degradation pathway",
           "Photocatalytic degradation of various types of dyes (Alizarin S, Crocein Orange G, Methyl Red, Congo Red, Methylene Blue) in water by UV-irradiated titania"
         ],
         "hits": [
@@ -553,20 +552,21 @@
         "ids": [
           "W7161562847",
           "W3034557646",
+          "W4210364301",
           "W2319804670",
-          "W7162477262",
-          "W7161695431"
+          "W7162477262"
         ],
         "titles": [
           "A Study on Hydro-Thermo–Mechanical Coupled Numerical Simulation of Hydraulic Fracture Propagation Behaviour in Unconventional Oil and Gas Reservoirs",
           "Hydraulic Fracturing‐Induced Seismicity",
+          "Post shut-in hazard for hydraulic-fracturing-induced earthquakes: analysis using data from the Guy-Greenbrier earthquake sequence",
           "Analysis of the Propagation Path for Hydraulicfracture Intersecting Natural Fracture",
-          "Hydro-GBM Modelling of Hydraulic Fracturing of Crystalline Rocks with Fluids of Different Viscosity::Grain-Scale Cracking, Induced Seismicity, and Energy Partition",
-          "Warum? Das Erdbeben von Lissabon und die Theodizee-Frage bis heute"
+          "Hydro-GBM Modelling of Hydraulic Fracturing of Crystalline Rocks with Fluids of Different Viscosity::Grain-Scale Cracking, Induced Seismicity, and Energy Partition"
         ],
         "hits": [
           2,
-          4
+          3,
+          5
         ]
       }
     },
@@ -613,21 +613,21 @@
       "reading": {
         "ids": [
           "W2962815332",
+          "W2175399556",
           "W3043053580",
           "W3043851678",
-          "W2175399556",
-          "W3011858270"
+          "W2093739006"
         ],
         "titles": [
           "Exogenous salicylic acid improves the germination of Limonium bicolor seeds under salt stress",
+          "Seed germination, salt-stress tolerance, and the effect of nitrate on three Tyrrhenian coastal species of the Silene mollissima aggregate (Caryophyllaceae)",
           "How Plant Hormones Mediate Salt Stress Responses",
           "How Does Proline Treatment Promote Salt Stress Tolerance During Crop Plant Development?",
-          "Seed germination, salt-stress tolerance, and the effect of nitrate on three Tyrrhenian coastal species of the Silene mollissima aggregate (Caryophyllaceae)",
-          "Comparative Transcriptome Analysis Provides Insights into the Seed Germination in Cotton in Response to Chilling Stress"
+          "Protein dynamics during seed germination under copper stress in Arabidopsis over-expressing Potentilla superoxide dismutase"
         ],
         "hits": [
           1,
-          4
+          2
         ]
       }
     },
@@ -677,20 +677,20 @@
         "ids": [
           "W4413780186",
           "W3004437557",
-          "W4362638468",
           "W2102656701",
-          "W2086162146"
+          "W2086162146",
+          "W4362638468"
         ],
         "titles": [
           "Sleep’s contribution to memory formation",
           "Promoting memory consolidation during sleep: A meta-analysis of targeted memory reactivation.",
-          "Sleep—A brain-state serving systems memory consolidation",
           "About Sleep's Role in Memory",
-          "Sleep-dependent memory consolidation"
+          "Sleep-dependent memory consolidation",
+          "Sleep—A brain-state serving systems memory consolidation"
         ],
         "hits": [
           2,
-          3,
+          4,
           5
         ]
       }
@@ -746,20 +746,21 @@
           "W3101126289",
           "W4390583024",
           "W3111058100",
-          "W7128736357"
+          "W3156549861"
         ],
         "titles": [
           "Social media use, social anxiety, and loneliness: A systematic review",
           "How Adolescents Use Social Media to Cope with Feelings of Loneliness and Anxiety During COVID-19 Lockdown",
           "The relationship between loneliness and problematic social media usage in Chinese university students: a longitudinal study",
           "Facing Loneliness and Anxiety During the COVID-19 Isolation: The Role of Excessive Social Media Use in a Sample of Italian Adults",
-          "Digital social contacts predict reduced loneliness in chronic depression: an exploratory longitudinal study"
+          "#Interpersonal Competence, Loneliness, Fear of Negative Evaluation, and Reward and Punishment as Predictors of Social Media Addiction and Their Accuracy in Classifying Adolescent Social Media Users and Non-Users"
         ],
         "hits": [
           1,
           2,
           3,
-          4
+          4,
+          5
         ]
       }
     },
@@ -802,18 +803,18 @@
       },
       "reading": {
         "ids": [
+          "W3092614683",
+          "W4237246706",
           "W3015282629",
           "W4400870936",
-          "W4237246706",
-          "W3092614683",
-          "W3038648614"
+          "W4317815059"
         ],
         "titles": [
+          "Performance feedback and organizational learning: the role of regulatory focus",
+          "How do Managerial Perceptions of Performance Feedback affect Innovation?",
           "The role of feedback in teacher mentoring: how coaches, peers, and students affect teacher change",
           "The influences of international master's students' feedback seeking behaviour on their feedback literacy and feedback contexts: An ecological perspective",
-          "How do Managerial Perceptions of Performance Feedback affect Innovation?",
-          "Performance feedback and organizational learning: the role of regulatory focus",
-          "Students’ perceptions of, and emotional responses to, personalised learning analytics-based feedback: an exploratory study of four courses"
+          "Effects of positive social comparative feedback on motor sequence learning and performance expectancies"
         ],
         "hits": []
       }
@@ -859,20 +860,22 @@
       },
       "reading": {
         "ids": [
-          "W4409630924",
-          "W3008632805",
           "W2942870997",
           "W4406662259",
-          "W1866762622"
+          "W2784826941",
+          "W4409630924",
+          "W3008632805"
         ],
         "titles": [
-          "The effects of minimum wage increases on the macro economy, income distribution, and informal wages",
-          "Reallocation Effects of the Minimum Wage",
           "The Effect of Minimum Wages on Low-Wage Jobs",
           "Minimum Wage Effects on Gender Wage Gap in Türkiye",
-          "The impact of a wage increase on mental health: Evidence from the UK minimum wage"
+          "The short-run employment effects of the German minimum wage reform",
+          "The effects of minimum wage increases on the macro economy, income distribution, and informal wages",
+          "Reallocation Effects of the Minimum Wage"
         ],
-        "hits": []
+        "hits": [
+          3
+        ]
       }
     },
     {
@@ -917,15 +920,15 @@
           "W7143746843",
           "W3109592608",
           "W2089568859",
-          "W7216570541",
-          "W3209414832"
+          "W2756629609",
+          "W7216570541"
         ],
         "titles": [
           "Factors Contributing to Job Satisfaction for Home Helpers",
           "A rapid review of mental and physical health effects of working at home: how do we optimise health?",
           "What is job satisfaction?",
-          "EMPLOYEE PERFORMANCE MEDIATED QUALITY OF WORK LIFE RELATIONSHIP SATISFACTION ON THE JOB AND ORGANIZATIONAL COMMITMENT",
-          "How Relationships Impact Teacher Job Satisfaction"
+          "RELATIONSHIP OF ORGANIZATIONAL COMMITMENT AND JOB SATISFACTION: A FIELD STUDY OF TAX OFFICE EMPLOYEES",
+          "EMPLOYEE PERFORMANCE MEDIATED QUALITY OF WORK LIFE RELATIONSHIP SATISFACTION ON THE JOB AND ORGANIZATIONAL COMMITMENT"
         ],
         "hits": []
       }
@@ -969,15 +972,15 @@
       },
       "reading": {
         "ids": [
-          "W3121277230",
           "W4409328064",
+          "W3121277230",
           "W3023816341",
           "W4306410030",
           "W2988367635"
         ],
         "titles": [
-          "Schooling and Voter Turnout: Is There an American Exception?",
           "Vote buying, turnout and trust: democratic consequences of electoral clientelism in the Polish 2023 election",
+          "Schooling and Voter Turnout: Is There an American Exception?",
           "The partisan consequences of turnout revisited",
           "Mitigating the Turnout Effects of Bad Weather With Early Voting: 1948–2016",
           "Turnout and voting behaviour in constitutional referendums: a regional analysis of the Italian case"
@@ -1033,20 +1036,21 @@
         "ids": [
           "W2734973016",
           "W4407122368",
-          "W7118131884",
+          "W3112380490",
           "W2096568374",
-          "W2109968678"
+          "W7118131884"
         ],
         "titles": [
           "Gentrification, Displacement, and the Role of Public Investment",
           "Gentrification, urban revitalization, and social equity: challenges and solutions",
-          "Effect of Gentrification and Residential Mobility on Associations Between Historical Redlining and Life Expectancy at Birth",
+          "Re-placing displacement in gentrification studies: Temporality and multi-dimensionality in rural gentrification displacement",
           "Gentrification as global habitat: a process of class formation or corporate creation?",
-          "‘We're a Rich City with Poor People’: Municipal Strategies of New-Build Gentrification in Rotterdam and Glasgow"
+          "Effect of Gentrification and Residential Mobility on Associations Between Historical Redlining and Life Expectancy at Birth"
         ],
         "hits": [
           1,
-          3
+          3,
+          5
         ]
       }
     },
@@ -1091,18 +1095,20 @@
         "ids": [
           "W4221118232",
           "W7131321712",
+          "W2174472512",
           "W2979039735",
-          "W3049630895",
-          "W2922197522"
+          "W3049630895"
         ],
         "titles": [
           "How does bilingualism modify cognitive function? Attention to the mechanism",
           "Early bilingualism induces the hemispheric rebalance of resources when processing complex phonological stimuli",
+          "Reactive and proactive control in bilingual word production: An investigation of influential factors",
           "Interactional context mediates the consequences of bilingualism for language and cognition.",
-          "The effect of bilingualism on the processing of clustering and switching in verbal fluency tasks",
-          "Why do bilinguals code-switch when emotional? Insights from immigrant parent–child interactions."
+          "The effect of bilingualism on the processing of clustering and switching in verbal fluency tasks"
         ],
-        "hits": []
+        "hits": [
+          3
+        ]
       }
     },
     {
@@ -1206,15 +1212,15 @@
       "reading": {
         "ids": [
           "W3213069991",
-          "W2097733530",
           "W1993764335",
+          "W2097733530",
           "W2091552516",
           "W2127558577"
         ],
         "titles": [
           "A preliminary study on enrichment of stable isotope from diets by mud crab ( Scylla paramamosain )",
-          "Reconstructing northern Chinese Neolithic subsistence practices by isotopic analysis",
           "Predicting diet, trophic level and palaeoecology from bone stable isotope analysis: a comparative study of five red deer populations",
+          "Reconstructing northern Chinese Neolithic subsistence practices by isotopic analysis",
           "Variation in discrimination factors (Δ 15 N and Δ 13 C): the effect of diet isotopic values and applications for diet reconstruction",
           "Cancer chemoprevention with dietary isothiocyanates mature for clinical translational research"
         ],
@@ -1277,14 +1283,14 @@
           "W3010156474",
           "W1772605559",
           "W3034877463",
-          "W4409557345",
+          "W4385223049",
           "W3022581078"
         ],
         "titles": [
           "What is the State of Neural Network Pruning?",
           "Constructive and pruning methods for neural network design",
           "Pruning neural networks without any data by iteratively conserving synaptic flow",
-          "A comparative study of neural network pruning strategies for industrial applications",
+          "Evolving Better Initializations For Neural Networks With Pruning",
           "Loss-Driven Channel Pruning of Convolutional Neural Networks"
         ],
         "hits": [
@@ -1339,21 +1345,23 @@
       },
       "reading": {
         "ids": [
-          "W2049344348",
-          "W2135469785",
-          "W4238712009",
+          "W2073591271",
           "W4408083438",
-          "W2963913562"
+          "W2963913562",
+          "W2092084263",
+          "W2049344348"
         ],
         "titles": [
-          "On the 9-total-colorability of planar graphs with maximum degree 8 and without intersecting triangles",
-          "Verfahren zur Darstellung der Graphitsäure",
-          "Planar diagrams",
+          "On uniquely 3-colorable planar graphs",
           "List Packing and Correspondence Packing of Planar Graphs",
-          "Multiple list colouring triangle free planar graphs"
+          "Multiple list colouring triangle free planar graphs",
+          "On edge colorings of 1-planar graphs",
+          "On the 9-total-colorability of planar graphs with maximum degree 8 and without intersecting triangles"
         ],
         "hits": [
           1,
+          3,
+          4,
           5
         ]
       }
@@ -1458,14 +1466,14 @@
           "W3215312254",
           "W1810026057",
           "W4400303997",
-          "W2132467081"
+          "W4367046375"
         ],
         "titles": [
           "Face re-identification challenge: Are face recognition models good enough?",
           "Ethics of AI: Do the Face Detection Models Act with Prejudice?",
           "Protecting Personal Information in the Era of Identity Theft: Just how Safe is our Personal Information from Identity Thieves?",
           "Beyond surveillance: privacy, ethics, and regulations in face recognition technology",
-          "Sparse representation or collaborative representation: Which helps face recognition?"
+          "Face deidentification with controllable privacy protection"
         ],
         "hits": [
           4
@@ -1473,22 +1481,22 @@
       }
     }
   ],
-  "knownHits": 12,
+  "knownHits": 14,
   "known": [
     {
       "top": [
         "W2791901613",
+        "W4308975091",
         "W7221551286",
         "W4390971553",
-        "W4412671145",
-        "W4390610765"
+        "W2147016539"
       ],
       "hits": []
     },
     {
       "top": [
-        "W2147574427",
         "W4235073904",
+        "W2147574427",
         "W4390723527",
         "W4408231555",
         "W4396787071"
@@ -1522,10 +1530,10 @@
     {
       "top": [
         "W2030617758",
-        "W2033283500",
         "W1977822381",
         "W2142069711",
-        "W4402675822"
+        "W2033283500",
+        "W2082767012"
       ],
       "hits": []
     },
@@ -1543,13 +1551,15 @@
     },
     {
       "top": [
-        "W2109364787",
         "W1786686177",
+        "W2109364787",
+        "W2152195021",
         "W4318705083",
-        "W2165299997",
-        "W3004252447"
+        "W2379934399"
       ],
-      "hits": []
+      "hits": [
+        "W2152195021"
+      ]
     },
     {
       "top": [
@@ -1557,7 +1567,7 @@
         "W3092419658",
         "W3203243032",
         "W3127240394",
-        "W2068264290"
+        "W3174501284"
       ],
       "hits": [
         "W3092419658"
@@ -1577,11 +1587,11 @@
     },
     {
       "top": [
-        "W3132280960",
         "W4413523434",
         "W4206973253",
-        "W4404313027",
-        "W3093925037"
+        "W3132280960",
+        "W4388728292",
+        "W4399668152"
       ],
       "hits": []
     },
@@ -1591,17 +1601,17 @@
         "W4400948294",
         "W4392517661",
         "W4394866292",
-        "W4323345726"
+        "W4413745906"
       ],
       "hits": []
     },
     {
       "top": [
-        "W4401546613",
         "W4391693949",
-        "W2153633066",
+        "W4401546613",
+        "W4393112985",
         "W4404552223",
-        "W4393112985"
+        "W2153633066"
       ],
       "hits": [
         "W4391693949"
@@ -1609,11 +1619,11 @@
     },
     {
       "top": [
-        "W4310155374",
         "W2982689699",
-        "W3215858193",
+        "W4310155374",
         "W4318828437",
-        "W4396820723"
+        "W4396820723",
+        "W3042091195"
       ],
       "hits": []
     },
@@ -1622,18 +1632,18 @@
         "W4399919539",
         "W4282959404",
         "W4392791727",
-        "W3174766837",
-        "W4390848454"
+        "W4401827866",
+        "W3174766837"
       ],
       "hits": []
     },
     {
       "top": [
+        "W2006711104",
         "W4298086991",
         "W1550534467",
-        "W2006711104",
-        "W4403222438",
-        "W4200152973"
+        "W4200152973",
+        "W4404716461"
       ],
       "hits": [
         "W4298086991"
@@ -1642,10 +1652,10 @@
     {
       "top": [
         "W1661544713",
+        "W90568390",
         "W2035572849",
         "W2084006363",
-        "W4409187241",
-        "W3028510355"
+        "W4409187241"
       ],
       "hits": [
         "W1661544713"
@@ -1653,11 +1663,11 @@
     },
     {
       "top": [
-        "W3129596738",
         "W2099213797",
+        "W3129596738",
         "W4400605923",
         "W4391772684",
-        "W2022113741"
+        "W3165420112"
       ],
       "hits": []
     },
@@ -1665,9 +1675,9 @@
       "top": [
         "W2149199519",
         "W4417103366",
-        "W4400481576",
+        "W2135046866",
         "W2010824638",
-        "W2135046866"
+        "W4401452753"
       ],
       "hits": [
         "W2135046866"
@@ -1676,38 +1686,40 @@
     {
       "top": [
         "W2774797999",
-        "W4396228206",
         "W2073556554",
-        "W2753802370",
-        "W4200277761"
+        "W4396228206",
+        "W2007331931",
+        "W2189116376"
       ],
-      "hits": []
+      "hits": [
+        "W2189116376"
+      ]
     },
     {
       "top": [
         "W3165442994",
+        "W4400677637",
         "W4401447660",
         "W605176161",
-        "W4410971270",
-        "W3093903285"
+        "W4410971270"
       ],
       "hits": []
     },
     {
       "top": [
+        "W2000930595",
         "W7165618829",
         "W4388378672",
         "W4405187788",
-        "W2891800836",
         "W2111819007"
       ],
       "hits": []
     },
     {
       "top": [
+        "W182402747",
         "W2018170152",
         "W44078951",
-        "W182402747",
         "W1461025179",
         "W3160821839"
       ],
@@ -1718,10 +1730,10 @@
     {
       "top": [
         "W4410636511",
-        "W4394029306",
         "W4411501121",
+        "W4394029306",
         "W4404374474",
-        "W4412068747"
+        "W4410208449"
       ],
       "hits": [
         "W4410636511",
@@ -1742,21 +1754,21 @@
     },
     {
       "top": [
-        "W2067404301",
         "W7221285162",
-        "W2284386481",
-        "W2560150188",
-        "W608574129"
+        "W2067404301",
+        "W2100877102",
+        "W608574129",
+        "W2284386481"
       ],
       "hits": []
     },
     {
       "top": [
+        "W3160726523",
         "W2096752227",
+        "W1967920937",
         "W2059155507",
-        "W2085329742",
-        "W2994050969",
-        "W1900321812"
+        "W2085329742"
       ],
       "hits": []
     }

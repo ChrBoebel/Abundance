@@ -78,9 +78,37 @@ describe('DeepSearch planning and ranking', () => {
     expect(plan).toHaveLength(3)
     expect(plan[0]).toEqual({ method: 'semantic', query: q })
     expect(plan[1]).toEqual({ method: 'semantic', query: q, translate: 'de-en' })
-    for (const input of ['How do plants affect air quality?', '10.1234/über', 'W123', '„Was ist Bildung?“'])
+    for (const input of [
+      'How do plants affect air quality?',
+      'What was the impact of air quality?',
+      '10.1234/über',
+      'W123',
+      '„Was ist Bildung?“',
+    ])
       expect(planReading(input, mt).some((s) => s.translate)).toBe(false)
     expect(planReading(q, { ...mt, semanticAvailable: false }).some((s) => s.translate)).toBe(false)
+  })
+  it('keeps distinctive names alongside aliases without treating German nouns as abbreviations', () => {
+    const plan = planReading('Wie beeinflusst die Nutzung von ChatGPT den Lernerfolg an Hochschulen?', stats)
+    expect(plan[1].query).toBe('chatgpt higher education learning outcomes')
+    expect(planReading('Senkt Solarenergie CO2?', stats)[1].query).toBe('co2 solar')
+    expect(planReading('Welche Rolle spielt KI in der Bildung?', stats)[1].query).toBe(
+      'artificial intelligence education',
+    )
+    expect(planReading('Impact', stats)[0].query).toBe('Impact')
+  })
+  it('does not count the same semantic query twice if translation left it unchanged', () => {
+    const semantic = { ...step, method: 'semantic' as const }
+    const translated = { ...semantic, translated: true }
+    // At rank two, a scores 2/12 behind b's 2/11. Including the
+    // duplicate original would put a ahead of b with 3/12.
+    const groups = [
+      { step: semantic, items: [c, a] },
+      { step: translated, items: [c, a] },
+      { step, items: [b] },
+      { step: { ...step, method: 'lexical' as const }, items: [b] },
+    ]
+    expect(selectPapers(groups).papers.map((p) => p.id)).toEqual(['W3', 'W2', 'W1'])
   })
   it('ranks a shared topic above a much broader subject, regardless of API ordering', () => {
     const generic = { ...a, title: 'What determines productivity?' }
@@ -160,6 +188,34 @@ describe('catalog workflow', () => {
     expect(partial.limitations.join()).toContain('ausgefallen')
     expect(partial.limitations.join()).not.toContain('lokal übersetzt')
   })
+  it('spends the last slot on translated keywords, falling back when no useful translation arrives', async () => {
+    const api = source()
+    const q = 'Wie beeinflusst ChatGPT den Lernerfolg?'
+    const read = async (translatedQuery?: string) => {
+      const retrieve = vi.fn<ReadingSources['retrieve']>(async (s, signal) => ({
+        ...(await api.retrieve(s, signal)),
+        ...(s.translate ? { translatedQuery } : {}),
+      }))
+      const result = await researchCatalog(q, signal, vi.fn(), {
+        ...api,
+        stats: async () => ({ ...stats, translationAvailable: true }),
+        retrieve,
+      })
+      expect(retrieve).toHaveBeenCalledTimes(3)
+      const final = retrieve.mock.calls[2][0]
+      expect(result.searches.at(-1)).toMatchObject(final)
+      return final
+    }
+    expect(await read('How does it affect student achievement?')).toEqual({
+      method: 'hybrid',
+      query: 'chatgpt student achievement',
+    })
+    for (const value of [undefined, 'How does it?', '']) {
+      expect(await read(value)).toEqual({ method: 'hybrid', query: 'chatgpt learning outcomes' })
+    }
+    const long = Array.from({ length: 24 }, (_, i) => 'term' + i).join(' ')
+    expect((await read(long)).query.split(' ')).toHaveLength(16)
+  })
   it('does not silently mix a server result and a browser fallback, and preserves useful partial work', async () => {
     const api = source()
     const result = await researchCatalog(exampleQuestions[0], signal, vi.fn(), {
@@ -213,23 +269,26 @@ describe('catalog workflow', () => {
     expect(readingMarkdown(data)).toContain('[4] zitiert [5]')
     expect(readingMarkdown(data)).not.toContain('\n# Heading')
   })
-  it.each(exampleQuestions)('finds a useful start in the actual 1,008-work sample for %s', async (question) => {
-    const data = await researchCatalog(question, signal, vi.fn(), {
-      stats: async () => fallback,
-      retrieve: async (step) => {
-        const items = sample.filter(previewMatcher(step.query))
-        return { method: 'sample', size: sample.length, items, total: items.length, fields: [] }
-      },
-      detail: async (p) => ({
-        paper: p,
-        preview: true,
-        related: [],
-        references: sample.filter((w) => (p.references as string[]).includes(w.id)),
-        citedBy: sample.filter((w) => (w.references as string[]).includes(p.id)),
-      }),
-    })
-    expect(data.preview).toBe(true)
-    expect(data.papers.length).toBeGreaterThan(0)
-    expect(data.links.length).toBeGreaterThan(0)
-  })
+  it.each(exampleQuestions)(
+    'finds a useful start in the actual 1,008-work sample for %s',
+    async (question) => {
+      const data = await researchCatalog(question, signal, vi.fn(), {
+        stats: async () => fallback,
+        retrieve: async (step) => {
+          const items = sample.filter(previewMatcher(step.query))
+          return { method: 'sample', size: sample.length, items, total: items.length, fields: [] }
+        },
+        detail: async (p) => ({
+          paper: p,
+          preview: true,
+          related: [],
+          references: sample.filter((w) => (p.references as string[]).includes(w.id)),
+          citedBy: sample.filter((w) => (w.references as string[]).includes(p.id)),
+        }),
+      })
+      expect(data.preview).toBe(true)
+      expect(data.papers.length).toBeGreaterThan(0)
+      expect(data.links.length).toBeGreaterThan(0)
+    },
+  )
 })

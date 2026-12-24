@@ -16,15 +16,19 @@ is separate and needs an explicit submission before it calls paid providers.
    phrase hits. For other text, use up to three search passes.
    When E5 is available, a semantic pass uses the original question. A
    German language hint and an enabled [local Marian model](search.md#local-german-query-translation)
-   allow an English pass. A short bilingual glossary provides topic keywords
-   for hybrid search. Without a translated pass, the remaining budget can
-   cover lexical matching. The standalone sample matches every term and can
-   search individual topics separately.
+   allow an English pass. The last hybrid search reuses up to 16 distinct
+   keywords from the actual translation. It preserves distinctive tokens
+   such as ChatGPT and CO2 from the question. If translation fails, it
+   uses a short bilingual glossary or the original terms. There is no
+   extra model call. Without a translated pass the remaining budget can
+   cover lexical matching. The standalone sample matches every term and
+   can search individual topics separately.
 2. **Combine rankings.** Admit up to twelve results per pass. Check record
    shape, exclude titles marked as withdrawn or retracted, and deduplicate
    by DOI or work ID within each list. Sum `weight / (10 + rank)` using
    one-based ranks. The translated E5 pass has weight two. Without it,
-   original E5 has weight two. Other passes have weight one. For two or
+   original E5 has weight two. Two identical semantic queries count once.
+   Other passes have weight one. For two or
    three recognized topics, double the score if the title matches every
    topic. Return at most six starting points. The weight is a retrieval
    heuristic, never a confidence score.
@@ -79,21 +83,34 @@ The table counts lexical coverage. It does not measure scientific accuracy.
 | --- | ---: | ---: | ---: |
 | E5 on the original German question | 13/120 | 10/24 | 9/26 |
 | E5 on the local English translation | 42/120 | 15/24 | 13/26 |
-| Combined reading list | 42/120 | 15/24 | 12/26 |
+| Earlier list with glossary keywords | 42/120 | 15/24 | 12/26 |
+| Reading list using translated keywords when available | 48/120 | 17/24 | 14/26 |
 
-Compared to the German E5 baseline, the list improved 13 queries, tied 10
-and lost one. For example, the coral reef question gained four matches.
-The minimum wage question lost its only matching title. Nine of 24 questions
-still had no matching title. The combined list offers additional retrieval
-paths, citations and exports. It did not improve these aggregate scores
-over the English-only pass.
+Relative to German E5 the current list improved 15 queries and tied nine.
+Relative to English E5 it gained one matching title on six queries and
+tied 18. Compared with the [earlier list](https://github.com/ChrBoebel/Abundance/blob/ce0414f/frontend/evals/reading-list.json)
+there were six gains, 17 ties and one loss. The porosity and thermal
+conductivity question lost one matching title. Seven questions still
+had no matching title.
 
 **Why keep both languages?** The translation for graph coloring used
 “dyeing planar graphs”. A word list can count matches even when the
 relationship between topics is wrong, and a publication can address the
 question with different terminology. The test is small and the questions
 are synthetic. This development set informed the choice of strategy.
-A held-out study of researchers' own questions would be more informative.
+Testing with researchers' own questions would be more informative.
+
+## Transfer protocol
+
+A second, independent language-model session received only the names of the
+26 OpenAlex fields and the task of writing two German questions per field.
+We fixed the [52 questions and bilingual labels](../frontend/evals/held-out.json)
+and the planner in the same commit, before inspecting these questions or
+running them against the catalog. Use the same scoring rule for all
+260 positions. Compare German E5, E5 with an explicit local translation
+and the deployed planner's reading list. Keep the planner's language
+detection in place and report skipped translations. Retain every question,
+including ties, misses and regressions. Use this set only for evaluation.
 
 ## Reproduce the result
 
@@ -113,7 +130,7 @@ catalog. It checks all 24 questions plus the [26 fixed target questions](../back
 It fails on incomplete runs. Choose a new output file for every run.
 
 ```bash
-ASPECT_CATALOG_PORT=4290 ASPECT_OUTPUT=/tmp/reading-list.json \\
+ASPECT_CATALOG_PORT=4290 ASPECT_OUTPUT=/tmp/reading-list.json \
   npx vitest run evals/aspects.test.ts --silent=false
 diff -u evals/reading-list.json /tmp/reading-list.json
 ```

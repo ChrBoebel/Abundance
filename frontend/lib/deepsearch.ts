@@ -60,9 +60,18 @@ const topics: [RegExp, string][] = [
   [/\b(?:datenschutz|privatsphäre|privacy)\b/iu, 'privacy'],
   [/\b(?:quantencomputer|quantencomputing|quantum computing)\b/iu, 'quantum computing'],
 ]
+const functionWords =
+  'a an and are as at by did do does for from how in is it of on or that the their there these this to was were what which why with '
+const english = new Set(
+  (
+    functionWords +
+    'can you into have has had be been between who when where influence influences affect affects effects ' +
+    'affecting important value play role relate impact use using understand'
+  ).split(' '),
+)
 const common = new Set(
   (
-    'a an and are as at by did do does for from how in is it of on or that the their there these this to was were what which why with ' +
+    functionWords +
     'als am an auf aus bei bis das dem den der des die diese dieser durch ein eine einer einen eines es für ' +
     'gibt haben hat im in ist mit oder sich sind so über um und von war waren was welche welcher welchen welches ' +
     'wie wo wozu warum wurde wurden zu zum zur zeigt zeigen sagt sagen beschreibt geht wichtigsten ' +
@@ -75,7 +84,7 @@ type Planned = { method: 'semantic' | 'hybrid' | 'lexical'; query: string; trans
 // Use a deliberately conservative hint, not an external language service.
 // IDs, quoted titles and questions without a German signal are left alone.
 const german =
-  /[äöüß]|\b(?:wie|warum|wer|was|wann|wo|welche[rnsm]?|wieso|wodurch|inwiefern|sind|ist|kann|gibt|der|das|und|von|bei|sich|auf|durch|zwischen|werden|zur|zum|den|mit|eine[nrsm]?|einer|aus)\b/iu
+  /[äöüß]|\b(?:wie|warum|wer|wann|wo|welche[rnsm]?|wieso|wodurch|inwiefern|sind|ist|kann|gibt|der|das|und|von|bei|sich|auf|durch|zwischen|werden|zur|zum|den|mit|eine[nrsm]?|aus|haben|hat|hilft|helfen|beeinflusst|beeinflussen|verbessert|verbessern|bedeutet|wissen|wirkt|wirken|lassen|mehr|ohne|nach|beim)\b/iu
 function terms(query: string) {
   return (
     query
@@ -83,6 +92,19 @@ function terms(query: string) {
       .normalize('NFC')
       .match(/[\p{L}\p{N}]+/gu) ?? []
   )
+}
+
+// Keep names such as CO2 and ChatGPT when replacing a topic with an alias.
+// Avoid treating German capitalization alone as a technical term.
+function namedTerms(question: string) {
+  return (question.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter((term) => /[\p{L}\p{N}]\p{Lu}|\p{L}\p{N}|\p{N}\p{L}/u.test(term))
+    .filter((term) => !topics.some(([pattern]) => pattern.test(term)))
+    .map((term) => term.toLowerCase())
+}
+
+function keywordsForHybrid(question: string, words: string[]) {
+  return [...new Set([...namedTerms(question), ...words])].slice(0, 16).join(' ')
 }
 
 export function planReading(
@@ -124,7 +146,7 @@ export function planReading(
     if (stats.translationAvailable && german.test(q))
       plan.push({ method: 'semantic', query: q, translate: 'de-en' })
   }
-  const query = aliases.length ? aliases.join(' ') : keywords.join(' ')
+  const query = aliases.length ? keywordsForHybrid(q, aliases.flatMap(terms)) : keywords.join(' ')
   add('hybrid', query)
   if (stats.preview && aliases.length > 1) {
     // All terms are mandatory in the bundled selection. Offer broader
@@ -142,8 +164,9 @@ export function selectPapers(groups: HitList[], question = '') {
   // giving the translated query priority when a German translation pass
   // completed. Never compare the models' raw similarity scores.
   const combined = new Map<string, { paper: Paper; score: number }>()
-  const translated = groups.some(({ step, items }) => step.translated && items.length)
+  const translated = groups.find(({ step, items }) => step.translated && items.length)?.step.query
   for (const { step, items } of groups) {
+    if (step.method === 'semantic' && !step.translated && translated === step.query) continue
     const weight = step.method === 'semantic' && (!translated || step.translated) ? 2 : 1
     const seen = new Set<string>()
     for (const [rank, item] of items.entries()) {
@@ -249,11 +272,15 @@ const catalog: ReadingSources = {
   detail: (paper, signal) => get('id=' + encodeURIComponent(paper.id), signal),
 }
 
-async function collect<T, V>(items: T[], operation: (item: T) => Promise<V>, signal: AbortSignal) {
+async function collect<T, V>(
+  items: T[],
+  operation: (item: T, previous: readonly V[]) => Promise<V>,
+  signal: AbortSignal,
+) {
   const done: V[] = []
   for (let i = 0; i < items.length; i += 2) {
     signal.throwIfAborted()
-    const pair = await Promise.allSettled(items.slice(i, i + 2).map(operation))
+    const pair = await Promise.allSettled(items.slice(i, i + 2).map((item) => operation(item, done)))
     signal.throwIfAborted()
     for (const attempt of pair) if (attempt.status === 'fulfilled') done.push(attempt.value)
   }
@@ -277,9 +304,19 @@ export async function researchCatalog(
     'Die Auswahl beruht auf Metadaten. Prüfe Studiendesign und Ergebnisse in den Originalarbeiten.',
   ]
   onStage('retrieve')
-  const groups = await collect(
+  const groups = await collect<Planned, HitList>(
     plan,
-    async (step): Promise<HitList> => {
+    async (planned, previous) => {
+      // When both semantic passes finish, reuse the translator's actual
+      // vocabulary in the last slot. A failed translation leaves the
+      // original plan intact and never incurs a fourth catalog request.
+      const translation = previous.find(({ step }) => step.translated)?.step.query
+      let step = planned
+      if (translation && planned.method === 'hybrid') {
+        const words = terms(translation).filter((t) => t.length > 1 && !english.has(t))
+        const query = keywordsForHybrid(question, words)
+        if (words.length && query.length <= 256) step = { ...planned, query }
+      }
       const data = await provider.retrieve(step, signal)
       if (data.size !== stats.size || (preview ? data.method !== 'sample' : data.method !== step.method))
         throw Error('Der Katalog hat sich geändert.')
