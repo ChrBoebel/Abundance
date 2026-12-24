@@ -117,6 +117,17 @@ def backend_checks(root: Path, env: dict[str, str]) -> None:
         "claim_verification_eval_harness",
     ):
         check("-m", "abundance_research." + name, "--validate-only", quiet=True)
+    # Replay the measured gate without contacting a model. The selected
+    # variant and the exact development file must match the control run.
+    quality = root / "docs" / "quality"
+    development = quality / "verifier-v6-development.json"
+    check(
+        "-m", "abundance_research.verification_gate",
+        "--score", quality / "verifier-v6-control.json",
+        "--control", "evals/claim-verification-holdout.json",
+        "--development", development,
+        quiet=True,
+    )
     check("-m", "pip_audit", "--progress-spinner", "off")
 
 

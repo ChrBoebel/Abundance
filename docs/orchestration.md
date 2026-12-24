@@ -83,8 +83,9 @@ study is sound or that the wider context agrees.
 
 ## Verification is currently off
 
-No verifier version has passed the [release gate](adr/0005-joint-multi-agent-deepsearch.md#release-gate).
-`ABUNDANCE_CLAIM_VERIFICATION_MODE` therefore defaults to `off`. Every claim is then
+[Version 6 passed the component gate](verification.md). The full workflow
+has separate [acceptance criteria](adr/0005-joint-multi-agent-deepsearch.md#acceptance).
+`ABUNDANCE_CLAIM_VERIFICATION_MODE` defaults to `off`. Every claim is then
 published as `not_checked` with low confidence, and no model writes a summary. The
 former value `shadow` counts as `off`.
 

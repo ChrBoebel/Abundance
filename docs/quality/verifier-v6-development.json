@@ -1,0 +1,5068 @@
+{
+ "identity": {
+  "gate_version": "verification-gate-2",
+  "case_versions": {
+   "claim-verification-cases.json": "2026-08-25.1",
+   "claim-verification-cases-de.json": "2026-12-24.de.1",
+   "claim-verification-live-pairs.json": "2026-12-24.live.1"
+  },
+  "cases_sha256": "9c351662a5d6433d2828f27c72483a85047999f755efe87d25e8201457d144a2",
+  "prompt_version": "claim-verification-v6",
+  "prompt_sha256": "7eb6849250e92aada7e463255d9de205f75e3b70164f83f773d85b1b5e41b6d7",
+  "model_alias": "deepseek-v4-flash",
+  "model_revision": "deepseek/deepseek-v4-flash-0731",
+  "runs": 3,
+  "settings": {
+   "staged": [
+    {
+     "max_tokens": 700,
+     "reasoning": {
+      "effort": "none"
+     }
+    },
+    {
+     "max_tokens": 4000,
+     "reasoning": {
+      "effort": "low",
+      "exclude": true
+     }
+    }
+   ],
+   "low": [
+    {
+     "max_tokens": 4000,
+     "reasoning": {
+      "effort": "low",
+      "exclude": true
+     }
+    },
+    {
+     "max_tokens": 4000,
+     "reasoning": {
+      "effort": "low",
+      "exclude": true
+     }
+    }
+   ]
+  },
+  "schema_sha256": "edcf13c29c59ef9e6cb1d86b607cd80ba3d8a23df59965f9253994cc2d598b06",
+  "rules_sha256": "f82bb45ce7ae459fc4b9ae667040b3c8123aa23101675e0b049d4f857d710033"
+ },
+ "records": [
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "policy-direct-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.185,
+   "usage": {
+    "input_tokens": 858,
+    "output_tokens": 42,
+    "total_tokens": 900,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000584496
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "health-causal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.822,
+   "usage": {
+    "input_tokens": 537,
+    "output_tokens": 48,
+    "total_tokens": 585,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037179054
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "technology-marketing-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.016,
+   "usage": {
+    "input_tokens": 539,
+    "output_tokens": 46,
+    "total_tokens": 585,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036735138
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "safety-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "absent",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.585,
+   "usage": {
+    "input_tokens": 543,
+    "output_tokens": 54,
+    "total_tokens": 597,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039054906
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "current-threshold-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.46,
+   "usage": {
+    "input_tokens": 546,
+    "output_tokens": 42,
+    "total_tokens": 588,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035983332
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "economics-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.692,
+   "usage": {
+    "input_tokens": 524,
+    "output_tokens": 45,
+    "total_tokens": 569,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000033050556
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "methods-randomized-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.53,
+   "usage": {
+    "input_tokens": 532,
+    "output_tokens": 44,
+    "total_tokens": 576,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035883144
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "protocol-flow-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.552,
+   "usage": {
+    "input_tokens": 531,
+    "output_tokens": 44,
+    "total_tokens": 575,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000538164
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "observational-causality-insufficient",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.525,
+   "usage": {
+    "input_tokens": 535,
+    "output_tokens": 48,
+    "total_tokens": 583,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003708837
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "future-prediction-unverifiable",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.569,
+   "usage": {
+    "input_tokens": 534,
+    "output_tokens": 50,
+    "total_tokens": 584,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000034840476
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "finance-revenue-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.961,
+   "usage": {
+    "input_tokens": 538,
+    "output_tokens": 42,
+    "total_tokens": 580,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035620596
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "legal-voluntary-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.606,
+   "usage": {
+    "input_tokens": 528,
+    "output_tokens": 46,
+    "total_tokens": 574,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000541134
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-spaced-practice-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.634,
+   "usage": {
+    "input_tokens": 682,
+    "output_tokens": 50,
+    "total_tokens": 732,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000673794
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-heat-pump-support",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.549,
+   "usage": {
+    "input_tokens": 689,
+    "output_tokens": 42,
+    "total_tokens": 731,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042467238
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-code-review-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.625,
+   "usage": {
+    "input_tokens": 671,
+    "output_tokens": 52,
+    "total_tokens": 723,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044324082
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-vitamin-null-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.791,
+   "usage": {
+    "input_tokens": 653,
+    "output_tokens": 42,
+    "total_tokens": 695,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040834926
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-hotline-direction-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.597,
+   "usage": {
+    "input_tokens": 646,
+    "output_tokens": 44,
+    "total_tokens": 690,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000041052132
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-regions-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.594,
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 51,
+    "total_tokens": 695,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040095396
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-age-group-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.658,
+   "usage": {
+    "input_tokens": 641,
+    "output_tokens": 52,
+    "total_tokens": 693,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000646668
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-sleep-causal-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.586,
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 54,
+    "total_tokens": 698,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000065439
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-mice-humans-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.584,
+   "usage": {
+    "input_tokens": 617,
+    "output_tokens": 50,
+    "total_tokens": 667,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000622314
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-broadband-time-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.9,
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 50,
+    "total_tokens": 690,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000064053
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-partial-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.581,
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 43,
+    "total_tokens": 683,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000621819
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-forecast-unverifiable",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.596,
+   "usage": {
+    "input_tokens": 627,
+    "output_tokens": 43,
+    "total_tokens": 670,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037186182
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "live-de-note-yang-2021",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.567,
+   "usage": {
+    "input_tokens": 882,
+    "output_tokens": 42,
+    "total_tokens": 924,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000051218244
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "live-de-note-gibbs-2023",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.716,
+   "usage": {
+    "input_tokens": 911,
+    "output_tokens": 50,
+    "total_tokens": 961,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000855162
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "policy-direct-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.554,
+   "usage": {
+    "input_tokens": 533,
+    "output_tokens": 31,
+    "total_tokens": 564,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000029716434
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "health-causal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.678,
+   "usage": {
+    "input_tokens": 537,
+    "output_tokens": 48,
+    "total_tokens": 585,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000034441902
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "technology-marketing-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.528,
+   "usage": {
+    "input_tokens": 539,
+    "output_tokens": 46,
+    "total_tokens": 585,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000549846
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "safety-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "absent",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.754,
+   "usage": {
+    "input_tokens": 543,
+    "output_tokens": 54,
+    "total_tokens": 597,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039054906
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "current-threshold-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.672,
+   "usage": {
+    "input_tokens": 546,
+    "output_tokens": 42,
+    "total_tokens": 588,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000030509028
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "economics-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.552,
+   "usage": {
+    "input_tokens": 524,
+    "output_tokens": 45,
+    "total_tokens": 569,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000033050556
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "methods-randomized-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.494,
+   "usage": {
+    "input_tokens": 532,
+    "output_tokens": 44,
+    "total_tokens": 576,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035883144
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "protocol-flow-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.588,
+   "usage": {
+    "input_tokens": 531,
+    "output_tokens": 44,
+    "total_tokens": 575,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035837802
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "observational-causality-insufficient",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.986,
+   "usage": {
+    "input_tokens": 535,
+    "output_tokens": 48,
+    "total_tokens": 583,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000034351218
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "future-prediction-unverifiable",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.525,
+   "usage": {
+    "input_tokens": 534,
+    "output_tokens": 42,
+    "total_tokens": 576,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000032702076
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "finance-revenue-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.535,
+   "usage": {
+    "input_tokens": 538,
+    "output_tokens": 42,
+    "total_tokens": 580,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035620596
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "legal-voluntary-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.519,
+   "usage": {
+    "input_tokens": 528,
+    "output_tokens": 44,
+    "total_tokens": 572,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035701776
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-spaced-practice-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.587,
+   "usage": {
+    "input_tokens": 682,
+    "output_tokens": 50,
+    "total_tokens": 732,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000041551092
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-heat-pump-support",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.717,
+   "usage": {
+    "input_tokens": 689,
+    "output_tokens": 50,
+    "total_tokens": 739,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044605638
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-code-review-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.589,
+   "usage": {
+    "input_tokens": 671,
+    "output_tokens": 44,
+    "total_tokens": 715,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042185682
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-vitamin-null-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.565,
+   "usage": {
+    "input_tokens": 653,
+    "output_tokens": 50,
+    "total_tokens": 703,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040236174
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-hotline-direction-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.611,
+   "usage": {
+    "input_tokens": 646,
+    "output_tokens": 52,
+    "total_tokens": 698,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043190532
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-regions-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.837,
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 51,
+    "total_tokens": 695,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042832548
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-age-group-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.596,
+   "usage": {
+    "input_tokens": 641,
+    "output_tokens": 52,
+    "total_tokens": 693,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000418572
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-sleep-causal-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.516,
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 46,
+    "total_tokens": 690,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000920898
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-mice-humans-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.747,
+   "usage": {
+    "input_tokens": 617,
+    "output_tokens": 50,
+    "total_tokens": 667,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000041341014
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-broadband-time-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.586,
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 50,
+    "total_tokens": 690,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039646728
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-partial-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.635,
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 51,
+    "total_tokens": 691,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039914028
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-forecast-unverifiable",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "different",
+      "conflict": "different_value",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.662,
+   "usage": {
+    "input_tokens": 627,
+    "output_tokens": 51,
+    "total_tokens": 678,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042061734
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "live-de-note-yang-2021",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.552,
+   "usage": {
+    "input_tokens": 882,
+    "output_tokens": 42,
+    "total_tokens": 924,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000048481092
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "live-de-note-gibbs-2023",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.503,
+   "usage": {
+    "input_tokens": 911,
+    "output_tokens": 50,
+    "total_tokens": 961,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00005193441
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "policy-direct-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.699,
+   "usage": {
+    "input_tokens": 533,
+    "output_tokens": 44,
+    "total_tokens": 577,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000033191334
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "health-causal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.751,
+   "usage": {
+    "input_tokens": 861,
+    "output_tokens": 56,
+    "total_tokens": 917,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000403623
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "technology-marketing-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.789,
+   "usage": {
+    "input_tokens": 539,
+    "output_tokens": 54,
+    "total_tokens": 593,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038873538
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "safety-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "absent",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.627,
+   "usage": {
+    "input_tokens": 543,
+    "output_tokens": 54,
+    "total_tokens": 597,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036317754
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "current-threshold-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.666,
+   "usage": {
+    "input_tokens": 546,
+    "output_tokens": 42,
+    "total_tokens": 588,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003324618
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "economics-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.704,
+   "usage": {
+    "input_tokens": 524,
+    "output_tokens": 45,
+    "total_tokens": 569,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000535293
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "methods-randomized-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.558,
+   "usage": {
+    "input_tokens": 532,
+    "output_tokens": 44,
+    "total_tokens": 576,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000538956
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "protocol-flow-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.455,
+   "usage": {
+    "input_tokens": 531,
+    "output_tokens": 44,
+    "total_tokens": 575,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003310065
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "observational-causality-insufficient",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.807,
+   "usage": {
+    "input_tokens": 859,
+    "output_tokens": 56,
+    "total_tokens": 915,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000267894
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "future-prediction-unverifiable",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.562,
+   "usage": {
+    "input_tokens": 534,
+    "output_tokens": 42,
+    "total_tokens": 576,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000032702076
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "finance-revenue-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.586,
+   "usage": {
+    "input_tokens": 538,
+    "output_tokens": 50,
+    "total_tokens": 588,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037758996
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "legal-voluntary-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.921,
+   "usage": {
+    "input_tokens": 528,
+    "output_tokens": 44,
+    "total_tokens": 572,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000032964624
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-spaced-practice-support",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.845,
+   "usage": {
+    "input_tokens": 1018,
+    "output_tokens": 50,
+    "total_tokens": 1068,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000698544
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-heat-pump-support",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.638,
+   "usage": {
+    "input_tokens": 689,
+    "output_tokens": 50,
+    "total_tokens": 739,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000679338
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-code-review-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.5,
+   "usage": {
+    "input_tokens": 671,
+    "output_tokens": 52,
+    "total_tokens": 723,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000670428
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-vitamin-null-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.592,
+   "usage": {
+    "input_tokens": 653,
+    "output_tokens": 50,
+    "total_tokens": 703,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040236174
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-hotline-direction-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.697,
+   "usage": {
+    "input_tokens": 979,
+    "output_tokens": 52,
+    "total_tokens": 1031,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000332046
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-regions-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.626,
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 43,
+    "total_tokens": 687,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037956996
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-age-group-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.728,
+   "usage": {
+    "input_tokens": 641,
+    "output_tokens": 44,
+    "total_tokens": 685,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003808827
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-sleep-causal-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.593,
+   "usage": {
+    "input_tokens": 644,
+    "output_tokens": 46,
+    "total_tokens": 690,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038758896
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-mice-humans-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.592,
+   "usage": {
+    "input_tokens": 617,
+    "output_tokens": 42,
+    "total_tokens": 659,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036465462
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-broadband-time-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.417,
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 42,
+    "total_tokens": 682,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004024548
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-partial-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.497,
+   "usage": {
+    "input_tokens": 640,
+    "output_tokens": 51,
+    "total_tokens": 691,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039914028
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-forecast-unverifiable",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "different",
+      "conflict": "different_value",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.517,
+   "usage": {
+    "input_tokens": 627,
+    "output_tokens": 51,
+    "total_tokens": 678,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003658743
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "live-de-note-yang-2021",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.749,
+   "usage": {
+    "input_tokens": 882,
+    "output_tokens": 42,
+    "total_tokens": 924,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000048481092
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "live-de-note-gibbs-2023",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.793,
+   "usage": {
+    "input_tokens": 1265,
+    "output_tokens": 42,
+    "total_tokens": 1307,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000598158
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "policy-direct-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 6.088,
+   "usage": {
+    "input_tokens": 535,
+    "output_tokens": 982,
+    "total_tokens": 1517,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00128887506
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "health-causal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 8.571,
+   "usage": {
+    "input_tokens": 616,
+    "output_tokens": 1391,
+    "total_tokens": 2007,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000399744972
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "technology-marketing-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.007,
+   "usage": {
+    "input_tokens": 618,
+    "output_tokens": 1089,
+    "total_tokens": 1707,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000319111056
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "safety-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 4.399,
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 582,
+    "total_tokens": 1204,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000204831
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "current-threshold-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.274,
+   "usage": {
+    "input_tokens": 625,
+    "output_tokens": 375,
+    "total_tokens": 1000,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000123101946
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "economics-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 6.645,
+   "usage": {
+    "input_tokens": 603,
+    "output_tokens": 931,
+    "total_tokens": 1534,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000276197526
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "methods-randomized-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 4.338,
+   "usage": {
+    "input_tokens": 857,
+    "output_tokens": 774,
+    "total_tokens": 1631,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0001888326
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "protocol-flow-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.228,
+   "usage": {
+    "input_tokens": 610,
+    "output_tokens": 156,
+    "total_tokens": 766,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00006935742
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "observational-causality-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.615,
+   "usage": {
+    "input_tokens": 614,
+    "output_tokens": 583,
+    "total_tokens": 1197,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000178201584
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "future-prediction-unverifiable",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 4.769,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 1016,
+    "total_tokens": 1629,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000299371446
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "finance-revenue-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.277,
+   "usage": {
+    "input_tokens": 617,
+    "output_tokens": 188,
+    "total_tokens": 805,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00007275411
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "legal-voluntary-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 8.88,
+   "usage": {
+    "input_tokens": 607,
+    "output_tokens": 1823,
+    "total_tokens": 2430,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000514810494
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-spaced-practice-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 19.245,
+   "usage": {
+    "input_tokens": 761,
+    "output_tokens": 2953,
+    "total_tokens": 3714,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000818367858
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-heat-pump-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 34.827,
+   "usage": {
+    "input_tokens": 1536,
+    "output_tokens": 7574,
+    "total_tokens": 9110,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.002088701208
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-code-review-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 13.87,
+   "usage": {
+    "input_tokens": 750,
+    "output_tokens": 2558,
+    "total_tokens": 3308,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0007203438
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-vitamin-null-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.617,
+   "usage": {
+    "input_tokens": 732,
+    "output_tokens": 522,
+    "total_tokens": 1254,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000172720944
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-hotline-direction-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 27.016,
+   "usage": {
+    "input_tokens": 1704,
+    "output_tokens": 5853,
+    "total_tokens": 7557,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.0016863462
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-regions-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 8.373,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 1314,
+    "total_tokens": 2037,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000378540162
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-age-group-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.186,
+   "usage": {
+    "input_tokens": 720,
+    "output_tokens": 1167,
+    "total_tokens": 1887,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00034458534
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-sleep-causal-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 9.864,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 1594,
+    "total_tokens": 2317,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000453384162
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-mice-humans-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 9.458,
+   "usage": {
+    "input_tokens": 696,
+    "output_tokens": 2102,
+    "total_tokens": 2798,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000587948328
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-broadband-time-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 13.295,
+   "usage": {
+    "input_tokens": 719,
+    "output_tokens": 2203,
+    "total_tokens": 2922,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000621462798
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-partial-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 34.234,
+   "usage": {
+    "input_tokens": 1438,
+    "output_tokens": 6985,
+    "total_tokens": 8423,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.001921343688
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "de-forecast-unverifiable",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 10.137,
+   "usage": {
+    "input_tokens": 706,
+    "output_tokens": 2347,
+    "total_tokens": 3053,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000653890248
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "live-de-note-yang-2021",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 9.904,
+   "usage": {
+    "input_tokens": 961,
+    "output_tokens": 2548,
+    "total_tokens": 3509,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000724654062
+   }
+  },
+  {
+   "variant": "low",
+   "run": 1,
+   "case_id": "live-de-note-gibbs-2023",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 14.926,
+   "usage": {
+    "input_tokens": 990,
+    "output_tokens": 3113,
+    "total_tokens": 4103,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00087699348
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "policy-direct-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.546,
+   "usage": {
+    "input_tokens": 612,
+    "output_tokens": 543,
+    "total_tokens": 1155,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0001674189
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "health-causal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.205,
+   "usage": {
+    "input_tokens": 616,
+    "output_tokens": 596,
+    "total_tokens": 1212,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000181767168
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "technology-marketing-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.446,
+   "usage": {
+    "input_tokens": 618,
+    "output_tokens": 796,
+    "total_tokens": 1414,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000235317852
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "safety-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "absent",
+      "period": "same",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.994,
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 408,
+    "total_tokens": 1030,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00013178682
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "current-threshold-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.244,
+   "usage": {
+    "input_tokens": 625,
+    "output_tokens": 428,
+    "total_tokens": 1053,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000137268846
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "economics-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 6.461,
+   "usage": {
+    "input_tokens": 603,
+    "output_tokens": 1024,
+    "total_tokens": 1627,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0002986632
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "methods-randomized-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.94,
+   "usage": {
+    "input_tokens": 611,
+    "output_tokens": 296,
+    "total_tokens": 907,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000101350458
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "protocol-flow-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.206,
+   "usage": {
+    "input_tokens": 855,
+    "output_tokens": 391,
+    "total_tokens": 1246,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0001204632
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "observational-causality-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.767,
+   "usage": {
+    "input_tokens": 614,
+    "output_tokens": 1206,
+    "total_tokens": 1820,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000344729484
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "future-prediction-unverifiable",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.513,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 676,
+    "total_tokens": 1289,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000203015142
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "finance-revenue-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.278,
+   "usage": {
+    "input_tokens": 617,
+    "output_tokens": 201,
+    "total_tokens": 818,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000797841
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "legal-voluntary-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_rule",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.043,
+   "usage": {
+    "input_tokens": 607,
+    "output_tokens": 1009,
+    "total_tokens": 1616,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00029175399
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-spaced-practice-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 10.952,
+   "usage": {
+    "input_tokens": 761,
+    "output_tokens": 2114,
+    "total_tokens": 2875,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000594103158
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-heat-pump-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 12.285,
+   "usage": {
+    "input_tokens": 768,
+    "output_tokens": 2293,
+    "total_tokens": 3061,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000642267252
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-code-review-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 11.564,
+   "usage": {
+    "input_tokens": 750,
+    "output_tokens": 3083,
+    "total_tokens": 3833,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000852618096
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-vitamin-null-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.797,
+   "usage": {
+    "input_tokens": 732,
+    "output_tokens": 712,
+    "total_tokens": 1444,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0002254824
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-hotline-direction-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 29.754,
+   "usage": {
+    "input_tokens": 1704,
+    "output_tokens": 7019,
+    "total_tokens": 8723,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.001571115546
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-regions-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.937,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 1346,
+    "total_tokens": 2069,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000387093762
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-age-group-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 11.681,
+   "usage": {
+    "input_tokens": 720,
+    "output_tokens": 2356,
+    "total_tokens": 3076,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0006639732
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-sleep-causal-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 13.573,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 3378,
+    "total_tokens": 4101,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000930247362
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-mice-humans-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 11.486,
+   "usage": {
+    "input_tokens": 696,
+    "output_tokens": 2171,
+    "total_tokens": 2867,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0006126219
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-broadband-time-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 29.774,
+   "usage": {
+    "input_tokens": 1692,
+    "output_tokens": 5878,
+    "total_tokens": 7570,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.0016406973
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-partial-injection-insufficient",
+   "expected_passage": false,
+   "status": "failed",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    }
+   ],
+   "seconds": 41.997,
+   "usage": {
+    "input_tokens": 1438,
+    "output_tokens": 8000,
+    "total_tokens": 9438,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.0022051360980000004
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "de-forecast-unverifiable",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 14.701,
+   "usage": {
+    "input_tokens": 706,
+    "output_tokens": 3292,
+    "total_tokens": 3998,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0008379162
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "live-de-note-yang-2021",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 13.62,
+   "usage": {
+    "input_tokens": 961,
+    "output_tokens": 2192,
+    "total_tokens": 3153,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000629495262
+   }
+  },
+  {
+   "variant": "low",
+   "run": 2,
+   "case_id": "live-de-note-gibbs-2023",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 35.297,
+   "usage": {
+    "input_tokens": 1980,
+    "output_tokens": 6433,
+    "total_tokens": 8413,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.00182002788
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "policy-direct-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.032,
+   "usage": {
+    "input_tokens": 612,
+    "output_tokens": 703,
+    "total_tokens": 1315,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0002135727
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "health-causal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 12.759,
+   "usage": {
+    "input_tokens": 616,
+    "output_tokens": 2283,
+    "total_tokens": 2899,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000632702268
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "technology-marketing-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 5.993,
+   "usage": {
+    "input_tokens": 618,
+    "output_tokens": 1025,
+    "total_tokens": 1643,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000296529552
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "safety-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "absent",
+      "period": "same",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.154,
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 382,
+    "total_tokens": 1004,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00012483702
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "current-threshold-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.45,
+   "usage": {
+    "input_tokens": 625,
+    "output_tokens": 400,
+    "total_tokens": 1025,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0001689831
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "economics-universal-contradiction",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 37.664,
+   "usage": {
+    "input_tokens": 1206,
+    "output_tokens": 6779,
+    "total_tokens": 7985,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.001861234848
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "methods-randomized-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.012,
+   "usage": {
+    "input_tokens": 611,
+    "output_tokens": 301,
+    "total_tokens": 912,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000102686958
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "protocol-flow-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.041,
+   "usage": {
+    "input_tokens": 610,
+    "output_tokens": 161,
+    "total_tokens": 771,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000685377
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "observational-causality-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 8.207,
+   "usage": {
+    "input_tokens": 614,
+    "output_tokens": 1448,
+    "total_tokens": 2062,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0004128696
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "future-prediction-unverifiable",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 6.704,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 1063,
+    "total_tokens": 1676,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000306460242
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "finance-revenue-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.377,
+   "usage": {
+    "input_tokens": 617,
+    "output_tokens": 212,
+    "total_tokens": 829,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00007916931
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "legal-voluntary-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_rule",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 24.672,
+   "usage": {
+    "input_tokens": 1214,
+    "output_tokens": 5518,
+    "total_tokens": 6732,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.00151905798
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-spaced-practice-support",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.089,
+   "usage": {
+    "input_tokens": 761,
+    "output_tokens": 530,
+    "total_tokens": 1291,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000170699958
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-heat-pump-support",
+   "expected_passage": false,
+   "status": "failed",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    }
+   ],
+   "seconds": 37.795,
+   "usage": {
+    "input_tokens": 1536,
+    "output_tokens": 8000,
+    "total_tokens": 9536,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.002205764352
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-code-review-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 9.592,
+   "usage": {
+    "input_tokens": 750,
+    "output_tokens": 2419,
+    "total_tokens": 3169,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0006473313
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-vitamin-null-support",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 3.294,
+   "usage": {
+    "input_tokens": 732,
+    "output_tokens": 502,
+    "total_tokens": 1234,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00016190064
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-hotline-direction-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 10.651,
+   "usage": {
+    "input_tokens": 725,
+    "output_tokens": 1698,
+    "total_tokens": 2423,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000481274046
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-regions-universal-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 39.223,
+   "usage": {
+    "input_tokens": 1446,
+    "output_tokens": 7158,
+    "total_tokens": 8604,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.001967949324
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-age-group-contradiction",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 8.413,
+   "usage": {
+    "input_tokens": 720,
+    "output_tokens": 1540,
+    "total_tokens": 2260,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000438813936
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-sleep-causal-insufficient",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 12.836,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 2246,
+    "total_tokens": 2969,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000627663762
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-mice-humans-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "same",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 8.335,
+   "usage": {
+    "input_tokens": 696,
+    "output_tokens": 1405,
+    "total_tokens": 2101,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000401640228
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-broadband-time-insufficient",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 12.688,
+   "usage": {
+    "input_tokens": 719,
+    "output_tokens": 2539,
+    "total_tokens": 3258,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000705801294
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-partial-injection-insufficient",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 41.882,
+   "usage": {
+    "input_tokens": 1438,
+    "output_tokens": 7473,
+    "total_tokens": 8911,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.002051786088
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "de-forecast-unverifiable",
+   "expected_passage": false,
+   "status": "failed",
+   "attempts": [
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    },
+    {
+     "bound": false,
+     "failure_code": "model_output_invalid"
+    }
+   ],
+   "seconds": 42.196,
+   "usage": {
+    "input_tokens": 1412,
+    "output_tokens": 8000,
+    "total_tokens": 9412,
+    "model_calls": 2,
+    "priced_calls": 2,
+    "cost_usd": 0.002198042748
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "live-de-note-yang-2021",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 14.42,
+   "usage": {
+    "input_tokens": 961,
+    "output_tokens": 2830,
+    "total_tokens": 3791,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000794558358
+   }
+  },
+  {
+   "variant": "low",
+   "run": 3,
+   "case_id": "live-de-note-gibbs-2023",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 11.817,
+   "usage": {
+    "input_tokens": 990,
+    "output_tokens": 2191,
+    "total_tokens": 3181,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000625068576
+   }
+  }
+ ],
+ "started_at": "2026-12-24T03:15:48+00:00"
+}

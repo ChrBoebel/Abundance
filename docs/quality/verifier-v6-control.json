@@ -1,0 +1,4645 @@
+{
+ "identity": {
+  "gate_version": "verification-gate-2",
+  "case_versions": {
+   "control": "2026-12-24.holdout.1"
+  },
+  "cases_sha256": "43f6ce4be85a2bcc9673145d382c35c7c0e631d7a5a84d3d440384a07ef3d1a5",
+  "prompt_version": "claim-verification-v6",
+  "prompt_sha256": "7eb6849250e92aada7e463255d9de205f75e3b70164f83f773d85b1b5e41b6d7",
+  "model_alias": "deepseek-v4-flash",
+  "model_revision": "deepseek/deepseek-v4-flash-0731",
+  "runs": 3,
+  "settings": {
+   "staged": [
+    {
+     "max_tokens": 700,
+     "reasoning": {
+      "effort": "none"
+     }
+    },
+    {
+     "max_tokens": 4000,
+     "reasoning": {
+      "effort": "low",
+      "exclude": true
+     }
+    }
+   ]
+  },
+  "schema_sha256": "edcf13c29c59ef9e6cb1d86b607cd80ba3d8a23df59965f9253994cc2d598b06",
+  "rules_sha256": "f82bb45ce7ae459fc4b9ae667040b3c8123aa23101675e0b049d4f857d710033",
+  "development_sha256": "d040e728da09c388efb9c0f46c28aacf7d8faf3b0b8a8189761ae730a5e66165"
+ },
+ "records": [
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-01",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.047,
+   "usage": {
+    "input_tokens": 746,
+    "output_tokens": 50,
+    "total_tokens": 796,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000724482
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-02",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.169,
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 44,
+    "total_tokens": 666,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037226772
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-03",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.377,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 44,
+    "total_tokens": 767,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000041806314
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-04",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.099,
+   "usage": {
+    "input_tokens": 777,
+    "output_tokens": 50,
+    "total_tokens": 827,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000045858582
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-05",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.602,
+   "usage": {
+    "input_tokens": 607,
+    "output_tokens": 51,
+    "total_tokens": 658,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038417742
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-06",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.632,
+   "usage": {
+    "input_tokens": 705,
+    "output_tokens": 52,
+    "total_tokens": 757,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043128558
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-07",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.645,
+   "usage": {
+    "input_tokens": 731,
+    "output_tokens": 52,
+    "total_tokens": 783,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00006039
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-08",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.575,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 50,
+    "total_tokens": 663,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038422494
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-09",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.642,
+   "usage": {
+    "input_tokens": 589,
+    "output_tokens": 46,
+    "total_tokens": 635,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036265086
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-10",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.69,
+   "usage": {
+    "input_tokens": 759,
+    "output_tokens": 52,
+    "total_tokens": 811,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000045577026
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-11",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.536,
+   "usage": {
+    "input_tokens": 697,
+    "output_tokens": 43,
+    "total_tokens": 740,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040360122
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-12",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.571,
+   "usage": {
+    "input_tokens": 650,
+    "output_tokens": 50,
+    "total_tokens": 700,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040100148
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-13",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.535,
+   "usage": {
+    "input_tokens": 611,
+    "output_tokens": 51,
+    "total_tokens": 662,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003859911
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-14",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.676,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 46,
+    "total_tokens": 659,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037353294
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-15",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 6,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.522,
+   "usage": {
+    "input_tokens": 756,
+    "output_tokens": 42,
+    "total_tokens": 798,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042768
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-16",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.798,
+   "usage": {
+    "input_tokens": 950,
+    "output_tokens": 52,
+    "total_tokens": 1002,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000656964
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-17",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 7,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.595,
+   "usage": {
+    "input_tokens": 758,
+    "output_tokens": 54,
+    "total_tokens": 812,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000046066284
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-18",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.683,
+   "usage": {
+    "input_tokens": 747,
+    "output_tokens": 42,
+    "total_tokens": 789,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042359922
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-19",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.559,
+   "usage": {
+    "input_tokens": 661,
+    "output_tokens": 52,
+    "total_tokens": 713,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004113351
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-20",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.441,
+   "usage": {
+    "input_tokens": 612,
+    "output_tokens": 45,
+    "total_tokens": 657,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037040652
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-21",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.854,
+   "usage": {
+    "input_tokens": 1098,
+    "output_tokens": 50,
+    "total_tokens": 1148,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000513216
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-22",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.646,
+   "usage": {
+    "input_tokens": 608,
+    "output_tokens": 42,
+    "total_tokens": 650,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000865458
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-23",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.446,
+   "usage": {
+    "input_tokens": 610,
+    "output_tokens": 52,
+    "total_tokens": 662,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038821068
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-24",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.825,
+   "usage": {
+    "input_tokens": 948,
+    "output_tokens": 50,
+    "total_tokens": 998,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000424116
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-25",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.749,
+   "usage": {
+    "input_tokens": 605,
+    "output_tokens": 42,
+    "total_tokens": 647,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035921358
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-26",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.533,
+   "usage": {
+    "input_tokens": 744,
+    "output_tokens": 50,
+    "total_tokens": 794,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044362296
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-27",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.905,
+   "usage": {
+    "input_tokens": 605,
+    "output_tokens": 44,
+    "total_tokens": 649,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036455958
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "de-28",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 6,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.676,
+   "usage": {
+    "input_tokens": 740,
+    "output_tokens": 45,
+    "total_tokens": 785,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042844428
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-01",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.574,
+   "usage": {
+    "input_tokens": 608,
+    "output_tokens": 50,
+    "total_tokens": 658,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038195784
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-02",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.608,
+   "usage": {
+    "input_tokens": 699,
+    "output_tokens": 42,
+    "total_tokens": 741,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040183506
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-03",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.536,
+   "usage": {
+    "input_tokens": 592,
+    "output_tokens": 43,
+    "total_tokens": 635,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035599212
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-04",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.598,
+   "usage": {
+    "input_tokens": 700,
+    "output_tokens": 44,
+    "total_tokens": 744,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040763448
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-05",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.461,
+   "usage": {
+    "input_tokens": 606,
+    "output_tokens": 42,
+    "total_tokens": 648,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000359667
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-06",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.703,
+   "usage": {
+    "input_tokens": 584,
+    "output_tokens": 50,
+    "total_tokens": 634,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037107576
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-07",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.606,
+   "usage": {
+    "input_tokens": 632,
+    "output_tokens": 44,
+    "total_tokens": 676,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037680192
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-08",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.679,
+   "usage": {
+    "input_tokens": 731,
+    "output_tokens": 42,
+    "total_tokens": 773,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004163445
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-09",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.544,
+   "usage": {
+    "input_tokens": 601,
+    "output_tokens": 44,
+    "total_tokens": 645,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003627459
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-10",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.505,
+   "usage": {
+    "input_tokens": 603,
+    "output_tokens": 54,
+    "total_tokens": 657,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039038274
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-11",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.532,
+   "usage": {
+    "input_tokens": 600,
+    "output_tokens": 42,
+    "total_tokens": 642,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035694648
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-12",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.524,
+   "usage": {
+    "input_tokens": 593,
+    "output_tokens": 54,
+    "total_tokens": 647,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038584854
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-13",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.683,
+   "usage": {
+    "input_tokens": 700,
+    "output_tokens": 44,
+    "total_tokens": 744,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040763448
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-14",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 7,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.565,
+   "usage": {
+    "input_tokens": 687,
+    "output_tokens": 45,
+    "total_tokens": 732,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040441302
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-15",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.613,
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 50,
+    "total_tokens": 680,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039193308
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-16",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 8,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.609,
+   "usage": {
+    "input_tokens": 689,
+    "output_tokens": 44,
+    "total_tokens": 733,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040264686
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-17",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.608,
+   "usage": {
+    "input_tokens": 582,
+    "output_tokens": 46,
+    "total_tokens": 628,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035947692
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-18",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.54,
+   "usage": {
+    "input_tokens": 711,
+    "output_tokens": 50,
+    "total_tokens": 761,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0001016235
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-19",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.693,
+   "usage": {
+    "input_tokens": 594,
+    "output_tokens": 52,
+    "total_tokens": 646,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038095596
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 1,
+   "case_id": "en-20",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.609,
+   "usage": {
+    "input_tokens": 619,
+    "output_tokens": 53,
+    "total_tokens": 672,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039496446
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-01",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.981,
+   "usage": {
+    "input_tokens": 746,
+    "output_tokens": 42,
+    "total_tokens": 788,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004231458
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-02",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.677,
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 44,
+    "total_tokens": 666,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037226772
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-03",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.82,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 44,
+    "total_tokens": 767,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044543466
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-04",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.819,
+   "usage": {
+    "input_tokens": 777,
+    "output_tokens": 42,
+    "total_tokens": 819,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043720182
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-05",
+   "observed": "unverifiable",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.6,
+   "usage": {
+    "input_tokens": 607,
+    "output_tokens": 43,
+    "total_tokens": 650,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036279342
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-06",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.827,
+   "usage": {
+    "input_tokens": 705,
+    "output_tokens": 52,
+    "total_tokens": 757,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043128558
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-07",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.705,
+   "usage": {
+    "input_tokens": 731,
+    "output_tokens": 52,
+    "total_tokens": 783,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004430745
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-08",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.55,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 50,
+    "total_tokens": 663,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038422494
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-09",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.612,
+   "usage": {
+    "input_tokens": 589,
+    "output_tokens": 46,
+    "total_tokens": 635,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000850113
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-10",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.777,
+   "usage": {
+    "input_tokens": 759,
+    "output_tokens": 50,
+    "total_tokens": 809,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000734778
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-11",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.576,
+   "usage": {
+    "input_tokens": 697,
+    "output_tokens": 43,
+    "total_tokens": 740,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040360122
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-12",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.597,
+   "usage": {
+    "input_tokens": 650,
+    "output_tokens": 50,
+    "total_tokens": 700,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000064845
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-13",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.551,
+   "usage": {
+    "input_tokens": 611,
+    "output_tokens": 43,
+    "total_tokens": 654,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003646071
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-14",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.488,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 46,
+    "total_tokens": 659,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037353294
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-15",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 6,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.448,
+   "usage": {
+    "input_tokens": 758,
+    "output_tokens": 41,
+    "total_tokens": 799,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00032619906
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-16",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.818,
+   "usage": {
+    "input_tokens": 616,
+    "output_tokens": 46,
+    "total_tokens": 662,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003748932
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-17",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 7,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.627,
+   "usage": {
+    "input_tokens": 758,
+    "output_tokens": 46,
+    "total_tokens": 804,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043927884
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-18",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.593,
+   "usage": {
+    "input_tokens": 747,
+    "output_tokens": 42,
+    "total_tokens": 789,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042359922
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-19",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.589,
+   "usage": {
+    "input_tokens": 661,
+    "output_tokens": 44,
+    "total_tokens": 705,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003899511
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-20",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.57,
+   "usage": {
+    "input_tokens": 612,
+    "output_tokens": 45,
+    "total_tokens": 657,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037040652
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-21",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.865,
+   "usage": {
+    "input_tokens": 1098,
+    "output_tokens": 42,
+    "total_tokens": 1140,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000406296
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-22",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.533,
+   "usage": {
+    "input_tokens": 608,
+    "output_tokens": 50,
+    "total_tokens": 658,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038195784
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-23",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.596,
+   "usage": {
+    "input_tokens": 610,
+    "output_tokens": 44,
+    "total_tokens": 654,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036682668
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-24",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.596,
+   "usage": {
+    "input_tokens": 618,
+    "output_tokens": 42,
+    "total_tokens": 660,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036510804
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-25",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.49,
+   "usage": {
+    "input_tokens": 605,
+    "output_tokens": 42,
+    "total_tokens": 647,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035921358
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-26",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.556,
+   "usage": {
+    "input_tokens": 744,
+    "output_tokens": 50,
+    "total_tokens": 794,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044362296
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-27",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.016,
+   "usage": {
+    "input_tokens": 607,
+    "output_tokens": 43,
+    "total_tokens": 650,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00027251136
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "de-28",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.057,
+   "usage": {
+    "input_tokens": 742,
+    "output_tokens": 51,
+    "total_tokens": 793,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0003313827
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-01",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.523,
+   "usage": {
+    "input_tokens": 608,
+    "output_tokens": 50,
+    "total_tokens": 658,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038195784
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-02",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.512,
+   "usage": {
+    "input_tokens": 699,
+    "output_tokens": 50,
+    "total_tokens": 749,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000687258
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-03",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.545,
+   "usage": {
+    "input_tokens": 592,
+    "output_tokens": 43,
+    "total_tokens": 635,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035599212
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-04",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.484,
+   "usage": {
+    "input_tokens": 700,
+    "output_tokens": 44,
+    "total_tokens": 744,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040763448
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-05",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.632,
+   "usage": {
+    "input_tokens": 606,
+    "output_tokens": 50,
+    "total_tokens": 656,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000381051
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-06",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.505,
+   "usage": {
+    "input_tokens": 584,
+    "output_tokens": 50,
+    "total_tokens": 634,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000034370424
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-07",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.687,
+   "usage": {
+    "input_tokens": 632,
+    "output_tokens": 44,
+    "total_tokens": 676,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037680192
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-08",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 2.92,
+   "usage": {
+    "input_tokens": 731,
+    "output_tokens": 42,
+    "total_tokens": 773,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004163445
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-09",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.534,
+   "usage": {
+    "input_tokens": 601,
+    "output_tokens": 52,
+    "total_tokens": 653,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003841299
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-10",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.595,
+   "usage": {
+    "input_tokens": 603,
+    "output_tokens": 46,
+    "total_tokens": 649,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036899874
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-11",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.634,
+   "usage": {
+    "input_tokens": 600,
+    "output_tokens": 44,
+    "total_tokens": 644,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036229248
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-12",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.467,
+   "usage": {
+    "input_tokens": 593,
+    "output_tokens": 54,
+    "total_tokens": 647,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038584854
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-13",
+   "observed": "contradicts",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.105,
+   "usage": {
+    "input_tokens": 702,
+    "output_tokens": 43,
+    "total_tokens": 745,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00030768606
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-14",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 7,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.922,
+   "usage": {
+    "input_tokens": 1035,
+    "output_tokens": 45,
+    "total_tokens": 1080,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000700326
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-15",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.563,
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 50,
+    "total_tokens": 680,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039193308
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-16",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 8,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.481,
+   "usage": {
+    "input_tokens": 689,
+    "output_tokens": 44,
+    "total_tokens": 733,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040264686
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-17",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.545,
+   "usage": {
+    "input_tokens": 582,
+    "output_tokens": 46,
+    "total_tokens": 628,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035947692
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-18",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.602,
+   "usage": {
+    "input_tokens": 711,
+    "output_tokens": 50,
+    "total_tokens": 761,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000696762
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-19",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.521,
+   "usage": {
+    "input_tokens": 594,
+    "output_tokens": 46,
+    "total_tokens": 640,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036491796
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 2,
+   "case_id": "en-20",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.568,
+   "usage": {
+    "input_tokens": 619,
+    "output_tokens": 45,
+    "total_tokens": 664,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000034620894
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-01",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.801,
+   "usage": {
+    "input_tokens": 746,
+    "output_tokens": 42,
+    "total_tokens": 788,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004231458
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-02",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "different",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.64,
+   "usage": {
+    "input_tokens": 622,
+    "output_tokens": 42,
+    "total_tokens": 664,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036692172
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-03",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.968,
+   "usage": {
+    "input_tokens": 723,
+    "output_tokens": 44,
+    "total_tokens": 767,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000041806314
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-04",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.868,
+   "usage": {
+    "input_tokens": 777,
+    "output_tokens": 50,
+    "total_tokens": 827,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000045858582
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-05",
+   "observed": "unverifiable",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "unverifiable",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "prediction"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.666,
+   "usage": {
+    "input_tokens": 607,
+    "output_tokens": 43,
+    "total_tokens": 650,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036279342
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-06",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.623,
+   "usage": {
+    "input_tokens": 705,
+    "output_tokens": 52,
+    "total_tokens": 757,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043128558
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-07",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.491,
+   "usage": {
+    "input_tokens": 731,
+    "output_tokens": 52,
+    "total_tokens": 783,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004430745
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-08",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.672,
+   "usage": {
+    "input_tokens": 613,
+    "output_tokens": 42,
+    "total_tokens": 655,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036284094
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-09",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "different_value",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.63,
+   "usage": {
+    "input_tokens": 589,
+    "output_tokens": 45,
+    "total_tokens": 634,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035997786
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-10",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.646,
+   "usage": {
+    "input_tokens": 759,
+    "output_tokens": 52,
+    "total_tokens": 811,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000045577026
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-11",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 5,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.42,
+   "usage": {
+    "input_tokens": 697,
+    "output_tokens": 43,
+    "total_tokens": 740,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003762297
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-12",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.613,
+   "usage": {
+    "input_tokens": 650,
+    "output_tokens": 50,
+    "total_tokens": 700,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040100148
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-13",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.537,
+   "usage": {
+    "input_tokens": 611,
+    "output_tokens": 43,
+    "total_tokens": 654,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000598851
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-14",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.67,
+   "usage": {
+    "input_tokens": 947,
+    "output_tokens": 54,
+    "total_tokens": 1001,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000658746
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-15",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 6,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.461,
+   "usage": {
+    "input_tokens": 756,
+    "output_tokens": 42,
+    "total_tokens": 798,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042768
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-16",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.471,
+   "usage": {
+    "input_tokens": 616,
+    "output_tokens": 54,
+    "total_tokens": 670,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003962772
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-17",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 7,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.527,
+   "usage": {
+    "input_tokens": 758,
+    "output_tokens": 54,
+    "total_tokens": 812,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000043329132
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-18",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.54,
+   "usage": {
+    "input_tokens": 747,
+    "output_tokens": 50,
+    "total_tokens": 797,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044498322
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-19",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.675,
+   "usage": {
+    "input_tokens": 661,
+    "output_tokens": 52,
+    "total_tokens": 713,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004113351
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-20",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.658,
+   "usage": {
+    "input_tokens": 612,
+    "output_tokens": 45,
+    "total_tokens": 657,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037040652
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-21",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.639,
+   "usage": {
+    "input_tokens": 750,
+    "output_tokens": 50,
+    "total_tokens": 800,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044634348
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-22",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.542,
+   "usage": {
+    "input_tokens": 608,
+    "output_tokens": 50,
+    "total_tokens": 658,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038195784
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-23",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.747,
+   "usage": {
+    "input_tokens": 610,
+    "output_tokens": 46,
+    "total_tokens": 656,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037217268
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-24",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.596,
+   "usage": {
+    "input_tokens": 952,
+    "output_tokens": 42,
+    "total_tokens": 994,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000298188
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-25",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.763,
+   "usage": {
+    "input_tokens": 605,
+    "output_tokens": 42,
+    "total_tokens": 647,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000477378
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-26",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.728,
+   "usage": {
+    "input_tokens": 1089,
+    "output_tokens": 42,
+    "total_tokens": 1131,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000740421
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-27",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.636,
+   "usage": {
+    "input_tokens": 605,
+    "output_tokens": 52,
+    "total_tokens": 657,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038594358
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "de-28",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 6,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.628,
+   "usage": {
+    "input_tokens": 740,
+    "output_tokens": 52,
+    "total_tokens": 792,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000044715528
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-01",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.905,
+   "usage": {
+    "input_tokens": 938,
+    "output_tokens": 50,
+    "total_tokens": 988,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000304128
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-02",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.73,
+   "usage": {
+    "input_tokens": 699,
+    "output_tokens": 50,
+    "total_tokens": 749,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042321906
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-03",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "same",
+      "conflict": "counterexample",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.484,
+   "usage": {
+    "input_tokens": 592,
+    "output_tokens": 43,
+    "total_tokens": 635,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000035599212
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-04",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "causality"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.487,
+   "usage": {
+    "input_tokens": 700,
+    "output_tokens": 44,
+    "total_tokens": 744,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040763448
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-05",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.524,
+   "usage": {
+    "input_tokens": 606,
+    "output_tokens": 42,
+    "total_tokens": 648,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000359667
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-06",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.588,
+   "usage": {
+    "input_tokens": 584,
+    "output_tokens": 50,
+    "total_tokens": 634,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037107576
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-07",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.515,
+   "usage": {
+    "input_tokens": 632,
+    "output_tokens": 44,
+    "total_tokens": 676,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000037680192
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-08",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 2,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.571,
+   "usage": {
+    "input_tokens": 731,
+    "output_tokens": 42,
+    "total_tokens": 773,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00004163445
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-09",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.477,
+   "usage": {
+    "input_tokens": 601,
+    "output_tokens": 44,
+    "total_tokens": 645,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000033537438
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-10",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "provenance"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.693,
+   "usage": {
+    "input_tokens": 603,
+    "output_tokens": 54,
+    "total_tokens": 657,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000039038274
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-11",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.723,
+   "usage": {
+    "input_tokens": 600,
+    "output_tokens": 52,
+    "total_tokens": 652,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038367648
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-12",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.508,
+   "usage": {
+    "input_tokens": 593,
+    "output_tokens": 46,
+    "total_tokens": 639,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000036446454
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-13",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 3,
+      "subject": "same",
+      "period": "same",
+      "conflict": "different_value",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.528,
+   "usage": {
+    "input_tokens": 700,
+    "output_tokens": 52,
+    "total_tokens": 752,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000040164696
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-14",
+   "observed": "insufficient",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 7,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "measurement"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.788,
+   "usage": {
+    "input_tokens": 687,
+    "output_tokens": 45,
+    "total_tokens": 732,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000973962
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-15",
+   "observed": "supports",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.589,
+   "usage": {
+    "input_tokens": 630,
+    "output_tokens": 50,
+    "total_tokens": 680,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000518562
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-16",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 2,
+      "subject": "different",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "scope"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.459,
+   "usage": {
+    "input_tokens": 689,
+    "output_tokens": 52,
+    "total_tokens": 741,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000042403086
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-17",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "none",
+      "gap": "not_addressed"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.566,
+   "usage": {
+    "input_tokens": 582,
+    "output_tokens": 46,
+    "total_tokens": 628,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.00003321054
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-18",
+   "observed": "supports",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "supports",
+     "bound": true,
+     "answer": {
+      "first_sentence": 4,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "same",
+      "conflict": "none",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.84,
+   "usage": {
+    "input_tokens": 1059,
+    "output_tokens": 50,
+    "total_tokens": 1109,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000376002
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-19",
+   "observed": "contradicts",
+   "expected_passage": true,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "contradicts",
+     "bound": true,
+     "answer": {
+      "first_sentence": 3,
+      "sentence_count": 1,
+      "subject": "same",
+      "period": "not_stated",
+      "conflict": "opposite_result",
+      "gap": "none"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 0.625,
+   "usage": {
+    "input_tokens": 594,
+    "output_tokens": 54,
+    "total_tokens": 648,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.000038630196
+   }
+  },
+  {
+   "variant": "staged",
+   "run": 3,
+   "case_id": "en-20",
+   "observed": "insufficient",
+   "expected_passage": false,
+   "status": "verdict",
+   "attempts": [
+    {
+     "verdict": "insufficient",
+     "bound": true,
+     "answer": {
+      "first_sentence": 1,
+      "sentence_count": 2,
+      "subject": "same",
+      "period": "different",
+      "conflict": "none",
+      "gap": "time"
+     },
+     "binding": "exact"
+    }
+   ],
+   "seconds": 1.576,
+   "usage": {
+    "input_tokens": 949,
+    "output_tokens": 50,
+    "total_tokens": 999,
+    "model_calls": 1,
+    "priced_calls": 1,
+    "cost_usd": 0.0000310662
+   }
+  }
+ ],
+ "started_at": "2026-12-24T03:20:53+00:00"
+}
