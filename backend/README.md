@@ -39,18 +39,22 @@ a time on port 8000. Only the full server supports live research and history.
 
 ## Environment
 
-Required for paid research runs
+The two provider settings are required for paid research.
 
 - `OPENROUTER_API_KEY`
 - `TAVILY_API_KEY`
 
-Recommended for every non-local deployment:
+Use the following settings for deployments.
 
 - `ABUNDANCE_INTERNAL_API_TOKEN` — at least 32 characters;
 - `ABUNDANCE_CORS_ORIGINS` — comma-separated explicit origins.
 
-See `.env.example` for token, timeout, retry, and excerpt limits. Provider keys
-are the only unprefixed application secrets.
+See `.env.example` for token, timeout, retry, and excerpt limits. The Python entry point listens on `127.0.0.1` by default. A deployment can
+set `ABUNDANCE_BIND_HOST` explicitly. The container uses `0.0.0.0` within its
+own network. Keep the research API private and use the internal service token.
+
+Leave `ABUNDANCE_DATABASE_URL` empty to keep local runs in memory. Configure
+a migrated PostgreSQL database for durable history and checkpointing.
 
 ## Run
 
@@ -59,10 +63,13 @@ are the only unprefixed application secrets.
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev,snapshot]"
+# Fill in the two provider keys in backend/.env before starting.
 python backend_server.py
 ```
 
-Or build the non-root container:
+For the local Docker stack, also set a URL-safe `POSTGRES_PASSWORD` in
+`backend/.env`. Compose starts PostgreSQL and applies migrations before the
+research API starts.
 
 ```bash
 docker compose up --build

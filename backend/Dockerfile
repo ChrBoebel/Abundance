@@ -18,7 +18,7 @@ RUN python -m pip install --no-cache-dir --no-deps .
 
 COPY backend_server.py scholar_server.py ./
 COPY data/sample.jsonl ./data/
-ENV SCHOLAR_CACHE_DIR=/app/scholar-cache
+ENV SCHOLAR_CACHE_DIR=/app/scholar-cache ABUNDANCE_BIND_HOST=0.0.0.0
 RUN mkdir -p "$SCHOLAR_CACHE_DIR" && chown abundance:abundance "$SCHOLAR_CACHE_DIR"
 
 USER abundance

@@ -59,7 +59,7 @@ provider readiness. The static fallback alone never satisfies these probes.
 
 Set the following for local development.
 
-- `RESEARCH_BACKEND_URL=http://localhost:8000`
+- `RESEARCH_BACKEND_URL=http://127.0.0.1:8000`
 - `SESSION_SECRET` with at least 32 characters
 - `APP_PASSWORD` with at least 12 characters
 

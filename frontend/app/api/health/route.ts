@@ -1,7 +1,7 @@
 /** Health check for the frontend and its research backend dependency. */
 import { NextResponse } from 'next/server'
 
-const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://localhost:8000'
+const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://127.0.0.1:8000'
 
 export async function GET() {
   // Only an explicitly catalog-only installation should probe the public index.

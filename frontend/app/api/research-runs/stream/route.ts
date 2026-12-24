@@ -8,7 +8,7 @@ import { clientRateLimitKey, isSameOriginRequest } from '@/lib/request-security'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://localhost:8000'
+const BACKEND_URL = process.env.RESEARCH_BACKEND_URL || 'http://127.0.0.1:8000'
 const ALLOWED_MODES = new Set(['quick', 'balanced', 'thorough'])
 
 export async function POST(request: NextRequest) {

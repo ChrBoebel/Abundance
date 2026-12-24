@@ -353,8 +353,14 @@ def create_app(
 app = create_app()
 
 
-if __name__ == "__main__":
+def serve() -> None:
+    """Bind the development API to loopback unless explicitly configured."""
     import uvicorn
 
     port = int(os.getenv("PORT", "8000"))
-    uvicorn.run(app, host="0.0.0.0", port=port, access_log=False)
+    host = os.getenv("ABUNDANCE_BIND_HOST", "").strip() or "127.0.0.1"
+    uvicorn.run(app, host=host, port=port, access_log=False)
+
+
+if __name__ == "__main__":
+    serve()

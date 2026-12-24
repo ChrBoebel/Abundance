@@ -182,11 +182,13 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
+# Configure the OpenRouter and Tavily keys in backend/.env first.
 python backend_server.py
 ```
 
 Set at least `OPENROUTER_API_KEY` and `TAVILY_API_KEY`. The API listens on
-`http://localhost:8000`.
+`http://127.0.0.1:8000`. A blank `ABUNDANCE_DATABASE_URL` selects in-memory
+storage for local development.
 
 - `GET /health` — process liveness
 - `GET /ready` — provider configuration readiness
@@ -200,6 +202,7 @@ Set at least `OPENROUTER_API_KEY` and `TAVILY_API_KEY`. The API listens on
 ```bash
 cd frontend
 [ -f .env ] || cp .env.example .env
+# Set SESSION_SECRET and APP_PASSWORD in frontend/.env first.
 npm ci
 npm run dev
 ```
