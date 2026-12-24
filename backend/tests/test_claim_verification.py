@@ -3,8 +3,10 @@ import pytest
 from abundance_research.application.claim_verification import (
     PartialClaimVerifications,
     claim_content_sha256,
+    claim_outcomes,
     summarize_claim_verifications,
     unavailable_verification_summary,
+    verification_context,
     verification_excerpt,
     verification_quote,
 )
@@ -270,3 +272,95 @@ def test_unavailable_summary_never_claims_semantic_support() -> None:
     assert summary.unverifiable_claim_count == 3
     assert summary.high_confidence_unsubstantiated_count == 3
     assert summary.failure_code == "provider_unavailable"
+
+
+def row_for(report, claim_index, evidence_id, verdict):
+    claim = report.claims[claim_index]
+    record = next(item for item in report.evidence if item.id == evidence_id)
+    return ClaimEvidenceVerification(
+        claim_id=claim.id,
+        evidence_id=evidence_id,
+        verdict=verdict,
+        quote=record.excerpt,
+        claim_sha256=claim_content_sha256(claim),
+        evidence_sha256=evidence_content_sha256(record),
+        verifier_version="test",
+    )
+
+
+def test_outcomes_name_the_records_behind_each_verdict() -> None:
+    report = report_fixture()
+    supports, contradicts = (
+        ClaimVerificationVerdict.SUPPORTS,
+        ClaimVerificationVerdict.CONTRADICTS,
+    )
+    rows = [
+        row_for(report, 1, "ev-support", supports),
+        row_for(report, 1, "ev-challenge", contradicts),
+    ]
+    mixed = claim_outcomes(report, rows)
+    assert mixed["claim-mixed"].verdict is contradicts
+    assert mixed["claim-mixed"].supporting_ids == ("ev-support",)
+    assert mixed["claim-mixed"].contradicting_ids == ("ev-challenge",)
+    assert mixed["claim-supported"].unchecked_ids == ("ev-support",)
+    # No cited record means that nothing was checked.
+    assert mixed["claim-unlinked"].verdict is None
+    assert claim_outcomes(report, rows[:1])["claim-mixed"].verdict is supports
+
+
+def test_a_missing_check_never_becomes_a_negative_verdict() -> None:
+    report = report_fixture()
+    for verdict in (
+        ClaimVerificationVerdict.INSUFFICIENT,
+        ClaimVerificationVerdict.UNVERIFIABLE,
+    ):
+        first = row_for(report, 1, "ev-support", verdict)
+        assert claim_outcomes(report, [first])["claim-mixed"].verdict is None
+        both = [first, row_for(report, 1, "ev-challenge", verdict)]
+        assert claim_outcomes(report, both)["claim-mixed"].verdict is verdict
+
+
+def test_outcomes_ignore_rows_for_changed_text_or_foreign_quotes() -> None:
+    report = report_fixture()
+    good = row_for(report, 0, "ev-support", ClaimVerificationVerdict.SUPPORTS)
+    foreign = good.model_copy(update={"quote": report.evidence[1].excerpt})
+    unquoted = good.model_copy(update={"quote": None})
+    for bad in (foreign, unquoted):
+        assert claim_outcomes(report, [bad])["claim-supported"].verdict is None
+    report.claims[0].statement += " It was large."
+    assert claim_outcomes(report, [good])["claim-supported"].verdict is None
+
+
+def test_summary_separates_unchecked_from_unverifiable_claims() -> None:
+    report = report_fixture()
+    row = row_for(report, 0, "ev-support", ClaimVerificationVerdict.UNVERIFIABLE)
+    summary = summarize_claim_verifications(report, [row])
+    assert summary.unverifiable_claim_count == 3
+    assert summary.not_checked_claim_count == 2
+    unavailable = unavailable_verification_summary(
+        report, status=VerificationStatus.UNAVAILABLE
+    )
+    assert unavailable.not_checked_claim_count == 3
+
+
+def test_context_keeps_whole_neighboring_sentences_within_both_limits() -> None:
+    sentences = [f"Sentence number {i} is written here." for i in range(60)]
+    excerpt = " ".join(sentences)
+    spans = verification_context("x", excerpt, sentences[30])
+    texts = [excerpt[start:end] for start, end in spans]
+    assert len(texts) == 12
+    assert sentences[30] in texts
+    assert texts == sentences[sentences.index(texts[0]) :][:12]
+    short = verification_context("x", excerpt, sentences[30], max_chars=120)
+    assert sentences[30] in [excerpt[start:end] for start, end in short]
+    assert short[-1][1] - short[0][0] <= 120
+    assert verification_context("x", excerpt, "Not in the text.") == []
+
+
+def test_context_cuts_only_a_passage_beyond_the_limit() -> None:
+    excerpt = "word " * 1000 + "costs fell by 12 percent " + "word " * 1000
+    [(start, end)] = verification_context("Die Kosten sanken um 12 Prozent.", excerpt)
+    assert end - start <= 1800
+    assert "costs fell by 12 percent" in excerpt[start:end]
+    [(start, end)] = verification_context("x", excerpt, "costs fell by 12 percent")
+    assert excerpt[start:end] == "costs fell by 12 percent"

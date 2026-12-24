@@ -4,13 +4,33 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
+import os
 import sys
+import time
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from statistics import median
+from typing import Any, Protocol
 
 from pydantic import BaseModel, Field, model_validator
 
+from abundance_research.adapters.openrouter_client import ModelCatalog, OpenRouterClient
+from abundance_research.adapters.verification import (
+    DEFAULT_ATTEMPTS,
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    WITH_REASONING,
+    WITHOUT_REASONING,
+    Attempt,
+    ClaimVerificationAgent,
+    StructuredModelClient,
+    StructuredOutput,
+    VerdictDraft,
+    refuses_all_calls,
+)
 from abundance_research.application.claim_verification import claim_content_sha256
 from abundance_research.application.contracts import ClaimVerificationModel
 from abundance_research.application.errors import ResearchFailure
@@ -27,6 +47,15 @@ from abundance_research.domain import (
     Inquiry,
     ResearchReport,
 )
+from abundance_research.observability import ModelUsage
+from abundance_research.settings import AbundanceSettings
+
+# Single attempts isolate the setting. The staged variant is the ADR 0005 order.
+VARIANTS: dict[str, tuple[Attempt, ...]] = {
+    "without-reasoning": (WITHOUT_REASONING,),
+    "with-reasoning": (WITH_REASONING,),
+    "staged": DEFAULT_ATTEMPTS,
+}
 
 
 class ClaimVerificationExpectation(BaseModel):
@@ -342,6 +371,267 @@ async def evaluate_live_verifier(
     )
 
 
+class EvalModelClient(StructuredModelClient, Protocol):
+    """A model client that also reports its token use."""
+
+    def drain_usage(self, usage_key: str) -> ModelUsage:
+        """Return and clear the usage recorded for one key."""
+
+
+class _RecordingClient:
+    """Keep the counters and enums of one check, never its text."""
+
+    def __init__(self, client: StructuredModelClient) -> None:
+        self._client = client
+        self.calls = 0
+        self.gap: str | None = None
+        self.raw_verdict: ClaimVerificationVerdict | None = None
+
+    async def complete(
+        self, output_type: type[StructuredOutput], **options: Any
+    ) -> StructuredOutput:
+        self.calls += 1
+        draft = await self._client.complete(output_type, **options)
+        if isinstance(draft, VerdictDraft):
+            self.gap, self.raw_verdict = draft.gap.value, draft.verdict
+        return draft
+
+
+class VariantObservation(BaseModel):
+    """One check without claim, evidence, quote or provider text."""
+
+    case_id: str
+    trial: int
+    variant: str
+    expected: ClaimVerificationVerdict
+    observed: ClaimVerificationVerdict | None = None
+    model_verdict: ClaimVerificationVerdict | None = None
+    gap: str | None = None
+    expected_passage: bool = False
+    failure_code: str | None = None
+    calls: int = 0
+    seconds: float = 0
+    usage: ModelUsage = Field(default_factory=ModelUsage)
+
+    @property
+    def correct(self) -> bool:
+        """Require the reviewed verdict, whatever its limitations say."""
+        return self.observed is self.expected
+
+
+class VariantComparison(BaseModel):
+    """Paired observations with everything needed to repeat the run."""
+
+    dataset_version: str
+    dataset_sha256: str
+    prompt_version: str
+    prompt_sha256: str
+    model_alias: str
+    model_revision: str
+    settings: dict[str, list[dict[str, Any]]]
+    trials: int
+    complete: bool
+    observations: list[VariantObservation]
+    summary: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    paired: dict[str, int] = Field(default_factory=dict)
+
+
+def summarize_variants(
+    observations: Sequence[VariantObservation], variants: Sequence[str]
+) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+    """Count verdicts per variant, then compare the first two on the same checks."""
+    supports = ClaimVerificationVerdict.SUPPORTS
+    summary: dict[str, dict[str, Any]] = {}
+    for name in variants:
+        rows = [row for row in observations if row.variant == name]
+        usage = ModelUsage()
+        for row in rows:
+            usage = usage.add(row.usage)
+        summary[name] = {
+            "observations": len(rows),
+            "with_verdict": sum(row.observed is not None for row in rows),
+            "correct": sum(row.correct for row in rows),
+            "correct_with_expected_passage": sum(
+                row.correct and row.expected_passage for row in rows
+            ),
+            # The most harmful error publishes an unproven claim as confirmed.
+            "false_supports": sum(
+                row.observed is supports and row.expected is not supports for row in rows
+            ),
+            "missed_supports": sum(
+                row.expected is supports and row.observed is not supports for row in rows
+            ),
+            "failures": dict(Counter(row.failure_code for row in rows if row.failure_code)),
+            "calls": sum(row.calls for row in rows),
+            "output_tokens": usage.output_tokens,
+            "cost_usd": usage.cost_usd,
+            "median_seconds": round(median(row.seconds for row in rows), 2) if rows else None,
+        }
+    if len(variants) < 2:
+        return summary, {}
+    first, second = variants[:2]
+    results: dict[tuple[str, int], dict[str, bool]] = {}
+    for row in observations:
+        results.setdefault((row.case_id, row.trial), {})[row.variant] = row.correct
+    pairs = Counter(
+        (found[first], found[second])
+        for found in results.values()
+        if first in found and second in found
+    )
+    return summary, {
+        "both_correct": pairs[True, True],
+        f"only_{first}": pairs[True, False],
+        f"only_{second}": pairs[False, True],
+        "neither": pairs[False, False],
+    }
+
+
+async def compare_variants(
+    dataset: ClaimVerificationEvalDataset,
+    client: EvalModelClient,
+    *,
+    model: str,
+    revision: str,
+    dataset_sha256: str,
+    variants: Mapping[str, Sequence[Attempt]],
+    trials: int = 3,
+    max_concurrency: int = 3,
+    timeout_seconds: float = 45.0,
+) -> VariantComparison:
+    """Run every variant on the same pairs and alternate which one goes first."""
+    slots = asyncio.Semaphore(max_concurrency)
+    names = list(variants)
+    observations: list[VariantObservation] = []
+    stopped = False
+
+    async def check(case: ClaimVerificationEvalCase, trial: int, name: str) -> None:
+        nonlocal stopped
+        inquiry = Inquiry(question=case.inquiry)
+        report = ResearchReport(
+            inquiry_id=inquiry.id,
+            title="Claim verification fixture",
+            summary="A single reviewed claim/evidence pair.",
+            claims=[case.claim],
+            evidence=[case.evidence],
+        )
+        recorder = _RecordingClient(client)
+        agent = ClaimVerificationAgent(
+            recorder, timeout_seconds=timeout_seconds, attempts=variants[name]
+        )
+        row = VariantObservation(
+            case_id=case.id,
+            trial=trial,
+            variant=name,
+            expected=case.expectation.verdict,
+        )
+        started = time.perf_counter()
+        try:
+            for found in await agent.verify_claims(inquiry, report, model=model):
+                score = score_claim_verification(case, found)
+                row.observed = score.observed_verdict
+                row.expected_passage = "missing_expected_quote" not in score.failures
+        except ResearchFailure as exc:
+            row.failure_code = exc.code.value
+            # Do not spend further calls once the account itself is refused.
+            stopped = stopped or refuses_all_calls(exc)
+        row.seconds = round(time.perf_counter() - started, 3)
+        row.calls = recorder.calls
+        row.gap, row.model_verdict = recorder.gap, recorder.raw_verdict
+        row.usage = client.drain_usage(inquiry.id)
+        observations.append(row)
+
+    async def run_case(place: int, case: ClaimVerificationEvalCase, trial: int) -> None:
+        async with slots:
+            shift = (place + trial) % len(names)
+            for name in names[shift:] + names[:shift]:
+                if stopped:
+                    return
+                await check(case, trial, name)
+
+    for trial in range(1, trials + 1):
+        await asyncio.gather(
+            *(run_case(place, case, trial) for place, case in enumerate(dataset.cases))
+        )
+    places = {case.id: place for place, case in enumerate(dataset.cases)}
+    observations.sort(
+        key=lambda row: (row.trial, places[row.case_id], names.index(row.variant))
+    )
+    summary, paired = summarize_variants(observations, names)
+    return VariantComparison(
+        dataset_version=dataset.version,
+        dataset_sha256=dataset_sha256,
+        prompt_version=PROMPT_VERSION,
+        prompt_sha256=hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest(),
+        model_alias=model,
+        model_revision=revision,
+        settings=describe_variants(variants),
+        trials=trials,
+        complete=len(observations) == trials * len(dataset.cases) * len(names),
+        observations=observations,
+        summary=summary,
+        paired=paired,
+    )
+
+
+def describe_variants(
+    variants: Mapping[str, Sequence[Attempt]],
+) -> dict[str, list[dict[str, Any]]]:
+    """List the exact settings of each variant in call order."""
+    return {
+        name: [
+            {"max_tokens": attempt.max_tokens, "reasoning": dict(attempt.reasoning)}
+            for attempt in attempts
+        ]
+        for name, attempts in variants.items()
+    }
+
+
+def configured_client() -> OpenRouterClient:
+    """Build the shared client from the same settings as a research run."""
+    settings = AbundanceSettings.from_environment()
+    return OpenRouterClient(
+        os.environ.get("OPENROUTER_API_KEY", ""),
+        base_url=settings.openrouter_base_url,
+        timeout_seconds=settings.provider_timeout_seconds,
+        max_retries=settings.provider_max_retries,
+    )
+
+
+async def _compare(args: argparse.Namespace, dataset: ClaimVerificationEvalDataset) -> int:
+    variants = {name: VARIANTS[name] for name in dict.fromkeys(args.variants)}
+    revision = ModelCatalog.resolve(args.compare)
+    if args.dry_run:
+        plan = {
+            "dataset_version": dataset.version,
+            "cases": len(dataset.cases),
+            "model_revision": revision,
+            "trials": args.runs,
+            "settings": describe_variants(variants),
+            "maximum_model_calls": (
+                args.runs * len(dataset.cases) * sum(map(len, variants.values()))
+            ),
+        }
+        json.dump(plan, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    result = await compare_variants(
+        dataset,
+        configured_client(),
+        model=args.compare,
+        revision=revision,
+        dataset_sha256=hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
+        variants=variants,
+        trials=args.runs,
+        max_concurrency=args.max_concurrency,
+    )
+    output = args.output or Path("evals/results/claim-verification-variants.json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    json.dump({"summary": result.summary, "paired": result.paired}, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0 if result.complete else 1
+
+
 def decide_promotion(
     baseline: ClaimVerificationEvalReport,
     candidate: ClaimVerificationEvalSuite,
@@ -386,12 +676,28 @@ def build_parser() -> argparse.ArgumentParser:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--validate-only", action="store_true")
     mode.add_argument("--legacy-baseline", action="store_true")
-    mode.add_argument("--model")
+    mode.add_argument("--model", help="Retired with verifier v4. See verification_gate.")
+    mode.add_argument(
+        "--compare",
+        metavar="MODEL",
+        help="Compare reasoning settings on the same pairs without a promotion gate.",
+    )
     mode.add_argument(
         "--summarize",
         type=Path,
         metavar="CANDIDATE",
         help="Read saved trials and the baseline offline, writing JSON to stdout.",
+    )
+    parser.add_argument(
+        "--variants",
+        nargs="+",
+        choices=VARIANTS,
+        default=["without-reasoning", "with-reasoning"],
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the settings and the call limit of --compare without any request.",
     )
     parser.add_argument("--runs", type=int, default=3, choices=range(1, 11))
     parser.add_argument("--max-concurrency", type=int, default=3, choices=range(1, 9))
@@ -407,64 +713,36 @@ def build_parser() -> argparse.ArgumentParser:
 async def _main() -> int:
     args = build_parser().parse_args()
     dataset = load_claim_verification_dataset(args.dataset)
+    if args.dry_run and not args.compare:
+        raise SystemExit("--dry-run requires --compare")
     if args.validate_only:
         return 0
-    if args.legacy_baseline:
-        output = args.output or Path("evals/baselines/claim-verification-legacy.json")
-        payload: BaseModel = evaluate_legacy_baseline(dataset)
-    else:
+    if args.compare:
+        return await _compare(args, dataset)
+    if args.model is not None:
+        # This gate requires free-text limitations, which v5 no longer returns.
+        raise SystemExit(
+            "--model measured verifiers up to v4. "
+            "Use python -m abundance_research.verification_gate for v5."
+        )
+    if args.summarize:
+        if args.output:
+            raise SystemExit("--summarize writes only to stdout")
         baseline = ClaimVerificationEvalReport.model_validate_json(
             args.baseline.read_text(encoding="utf-8")
         )
-        if args.summarize:
-            if args.output:
-                raise SystemExit("--summarize writes only to stdout")
-            candidate = ClaimVerificationCandidateArtifact.model_validate_json(
-                args.summarize.read_text(encoding="utf-8")
-            )
-            json.dump(candidate.summarize(dataset, baseline), sys.stdout, indent=2)
-            sys.stdout.write("\n")
-            return 0
-        if not args.model:
-            raise SystemExit("--model requires a nonempty alias")
-
-        from abundance_research.adapters.models import (
-            CLAIM_VERIFICATION_PROMPT_VERSION,
-            ModelCatalog,
+        candidate = ClaimVerificationCandidateArtifact.model_validate_json(
+            args.summarize.read_text(encoding="utf-8")
         )
-        from abundance_research.bootstrap import build_research_model
-
-        verifier = build_research_model()
-        trials = [
-            await evaluate_live_verifier(
-                dataset,
-                verifier,
-                model=args.model,
-                max_concurrency=args.max_concurrency,
-            )
-            for _ in range(args.runs)
-        ]
-        suite = ClaimVerificationEvalSuite(
-            dataset_version=dataset.version,
-            system=f"live:{args.model}",
-            trials=trials,
-        )
-        payload = ClaimVerificationCandidateArtifact(
-            model_alias=args.model,
-            model_revision=ModelCatalog.resolve(args.model),
-            verifier_version=CLAIM_VERIFICATION_PROMPT_VERSION,
-            suite=suite,
-            promotion=decide_promotion(baseline, suite),
-        )
-        output = args.output or Path("evals/results/claim-verification-candidate.json")
+        json.dump(candidate.summarize(dataset, baseline), sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    output = args.output or Path("evals/baselines/claim-verification-legacy.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(payload.model_dump_json(indent=2), encoding="utf-8")
-    return (
-        1
-        if isinstance(payload, ClaimVerificationCandidateArtifact)
-        and not payload.promotion.passed
-        else 0
+    output.write_text(
+        evaluate_legacy_baseline(dataset).model_dump_json(indent=2), encoding="utf-8"
     )
+    return 0
 
 
 if __name__ == "__main__":

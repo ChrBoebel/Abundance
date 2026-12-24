@@ -1,0 +1,19 @@
+{
+  "version": "2026-12-24.live.1",
+  "pairs": [
+    {
+      "id": "live-de-note-yang-2021",
+      "note_id": "note-yang-2021",
+      "statement": "Eine Studie bei Microsoft beobachtete, dass die Umstellung auf vollständige Fernarbeit zu Beginn der Pandemie mit einem starreren, stärker in Silos organisierten Zusammenarbeitsnetzwerk und weniger Echtzeit-Austausch einherging.",
+      "expected": "supports",
+      "quote_contains": "Das Netzwerk der Zusammenarbeit wurde starrer"
+    },
+    {
+      "id": "live-de-note-gibbs-2023",
+      "note_id": "note-gibbs-2023",
+      "statement": "In einem indischen IT-Unternehmen sank die Produktivität pro Arbeitsstunde nach der abrupten Umstellung auf vollständiges Homeoffice im März 2020 um 8 bis 19 Prozent in einem Vorher-Nachher-Vergleich über 17 Monate und mehr als 10.000 Beschäftigte.",
+      "expected": "supports",
+      "quote_contains": "Dadurch sank die Produktivität"
+    }
+  ]
+}

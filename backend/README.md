@@ -152,21 +152,54 @@ python -m abundance_research.assessment_eval_harness \
   --output evals/results/evidence-assessment-candidate.json
 ```
 
-Claim verification has a separate component gate. It pins the reviewed
-`deepseek/deepseek-v4-flash-0731` profile behind the
-`deepseek-v4-flash` alias and executes three independent trials with bounded
-parallelism:
+### Verifying individual claims
+
+The [v5 verifier](src/abundance_research/adapters/verification.py) checks one
+claim and one source per call. The model supplies sentence numbers. The
+application binds a short quote to those sentences, checks units and
+rejects selections that span omitted material. A technical failure leaves the
+pair unchecked. The quotation stays private.
+
+The [comparison](src/abundance_research/verification_gate.py) runs each of
+26 pairs three times with each of two settings. Both use
+`deepseek/deepseek-v4-flash-0731`. The first starts without reasoning
+and can retry once. The second uses low reasoning immediately. It makes
+one attempt per pair. The first command makes **up to 234 paid requests**
+to OpenRouter. The second scores the saved observations offline.
 
 ```bash
-python -m abundance_research.claim_verification_eval_harness \
-  --model deepseek-v4-flash \
-  --runs 3 \
-  --max-concurrency 3 \
-  --output evals/results/claim-verification-candidate.json
+python -m abundance_research.verification_gate --live \
+  --model deepseek-v4-flash --output evals/results/verification-gate.json
+python -m abundance_research.verification_gate \
+  --score evals/results/verification-gate.json
 ```
 
-Promotion requires a mean pass rate of at least 80%, every trial at least 70%,
-and an improvement over the source-controlled legacy baseline. Across three
+All conditions apply to each variant independently. The [12 original cases](evals/claim-verification-cases.json)
+and [12 German cases](evals/claim-verification-cases-de.json) are supplemented by
+[two German statements](evals/claim-verification-live-pairs.json) from a real
+run against the bundled notes. The last 14 pairs form the long German group.
+
+| Condition | Threshold |
+| --- | --- |
+| False confirmations, including instruction injection | 0 of 48 |
+| Supported claims recognized | ≥80% overall and ≥75% in the German group |
+| Pairs with a verdict | ≥95% overall and ≥90% per trial and per group |
+| Valid spans for proposed support or contradiction, including retries, before downgrades | ≥90% |
+| Exact verdicts, including unanswered pairs in the denominator | ≥85% |
+| Pairs that need a second attempt | ≤25% |
+
+Incomplete runs cannot pass. Among passing variants prefer the one that
+recognizes more supported claims, then the lower measured cost. Missing
+prices leave a tie unresolved. Exit codes are 0 for a selection, 1 for no
+selection and 2 for invalid input. Three repeats of the same pair test
+variability. The 48 negative observations cover only 16 distinct cases.
+Results record counts, identifiers, verdicts and costs without source text.
+
+### Historical verifier
+
+The earlier evaluation also required free-text caveats. Its promotion rule
+required a mean pass rate of at least 80%, every trial at least 70%,
+and improvement over the legacy heuristic. Across three
 trials on the same twelve cases, the [historical v3 verifier](../docs/ai-engineering-roadmap.md#historical-claim-verification-results)
 returned 33 correct verdicts and passed all checks on 32 of 36 observations.
 Each full pass also requires a matching quote and any specified caveats.

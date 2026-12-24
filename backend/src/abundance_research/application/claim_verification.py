@@ -7,6 +7,7 @@ import re
 from bisect import bisect_left
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 
 from abundance_research.application.errors import FailureCode
 from abundance_research.application.evidence_assessment import (
@@ -135,6 +136,48 @@ def verification_excerpt(statement: str, excerpt: str, *, limit: int) -> str:
     return excerpt[best : best + limit]
 
 
+def verification_context(
+    statement: str,
+    excerpt: str,
+    quote: str | None = None,
+    *,
+    max_sentences: int = 12,
+    max_chars: int = 1800,
+) -> list[tuple[int, int]]:
+    """Select whole neighboring sentences around the quote, or around the best match.
+
+    Only a single passage beyond the character limit is cut. The spans always
+    refer to the unchanged excerpt.
+    """
+    anchor = quote or verification_excerpt(statement, excerpt, limit=max_chars // 3)
+    start = excerpt.find(anchor)
+    if start < 0:
+        return []
+    end = start + len(anchor)
+    spans = sentence_spans(excerpt)
+    touched = [i for i, span in enumerate(spans) if span[0] < end and span[1] > start]
+    if not touched:
+        return []
+    first, last = touched[0], min(touched[-1], touched[0] + max_sentences - 1)
+    if spans[last][1] - spans[first][0] > max_chars:
+        window = verification_excerpt(statement, quote or excerpt, limit=max_chars).strip()
+        start = excerpt.index(window)
+        return [(start, start + len(window))]
+    grown = True
+    while grown:
+        grown = False
+        for low, high in ((-1, 0), (0, 1)):
+            left, right = first + low, last + high
+            if (
+                left >= 0
+                and right < len(spans)
+                and right - left < max_sentences
+                and spans[right][1] - spans[left][0] <= max_chars
+            ):
+                first, last, grown = left, right, True
+    return spans[first : last + 1]
+
+
 def claim_content_sha256(claim: Claim) -> str:
     """Fingerprint normalized claim text without exposing it to observability."""
     normalized = re.sub(r"\s+", " ", claim.statement).strip().casefold()
@@ -164,6 +207,7 @@ def unavailable_verification_summary(
         cited_claim_count=len(cited_claims),
         pair_count=pair_count,
         unverifiable_claim_count=len(report.claims),
+        not_checked_claim_count=len(report.claims),
         high_confidence_unsubstantiated_count=sum(
             claim.confidence is Confidence.HIGH for claim in report.claims
         ),
@@ -241,6 +285,7 @@ def evaluate_claim_verifications(
     counts = Counter(claim_verdicts.values())
     cited_claim_ids = {claim_id for claim_id, _ in expected_pairs}
     verified_claim_ids = {claim_id for claim_id, _ in bound}
+    open_claim_ids = {claim_id for claim_id, _ in expected_pairs - bound.keys()}
     verified_pair_count = len(bound)
     status = (
         VerificationStatus.COMPLETE
@@ -268,6 +313,11 @@ def evaluate_claim_verifications(
         contradicted_claim_count=counts[ClaimVerificationVerdict.CONTRADICTS],
         insufficient_claim_count=counts[ClaimVerificationVerdict.INSUFFICIENT],
         unverifiable_claim_count=counts[ClaimVerificationVerdict.UNVERIFIABLE],
+        not_checked_claim_count=sum(
+            verdict is ClaimVerificationVerdict.UNVERIFIABLE
+            and (claim_id not in cited_claim_ids or claim_id in open_claim_ids)
+            for claim_id, verdict in claim_verdicts.items()
+        ),
         high_confidence_unsubstantiated_count=sum(
             claim.confidence is Confidence.HIGH
             and claim_verdicts[claim.id] is not ClaimVerificationVerdict.SUPPORTS
@@ -280,3 +330,52 @@ def evaluate_claim_verifications(
             else 0.0
         ),
     )
+
+
+@dataclass(frozen=True)
+class ClaimOutcome:
+    """Name the records behind a claim verdict. None means that the check is incomplete."""
+
+    verdict: ClaimVerificationVerdict | None
+    supporting_ids: tuple[str, ...] = ()
+    contradicting_ids: tuple[str, ...] = ()
+    unchecked_ids: tuple[str, ...] = ()
+
+
+def claim_outcomes(
+    report: ResearchReport,
+    verifications: Sequence[ClaimEvidenceVerification],
+) -> dict[str, ClaimOutcome]:
+    """Decide each claim from bound rows only and keep technical gaps visible.
+
+    A missing check never becomes a negative verdict. A contradiction outweighs
+    support from another record.
+    """
+    rows, _ = evaluate_claim_verifications(report, verifications)
+    verdicts = {(row.claim_id, row.evidence_id): row.verdict for row in rows}
+    known = {record.id for record in report.evidence}
+    outcomes = {}
+    for claim in report.claims:
+        cited = [key for key in dict.fromkeys(claim.evidence_ids) if key in known]
+        ids: dict[ClaimVerificationVerdict | None, tuple[str, ...]] = {}
+        for key in cited:
+            found = verdicts.get((claim.id, key))
+            ids[found] = (*ids.get(found, ()), key)
+        verdict: ClaimVerificationVerdict | None = None
+        if ClaimVerificationVerdict.CONTRADICTS in ids:
+            verdict = ClaimVerificationVerdict.CONTRADICTS
+        elif ClaimVerificationVerdict.SUPPORTS in ids:
+            verdict = ClaimVerificationVerdict.SUPPORTS
+        elif cited and None not in ids:
+            verdict = (
+                ClaimVerificationVerdict.INSUFFICIENT
+                if ClaimVerificationVerdict.INSUFFICIENT in ids
+                else ClaimVerificationVerdict.UNVERIFIABLE
+            )
+        outcomes[claim.id] = ClaimOutcome(
+            verdict,
+            supporting_ids=ids.get(ClaimVerificationVerdict.SUPPORTS, ()),
+            contradicting_ids=ids.get(ClaimVerificationVerdict.CONTRADICTS, ()),
+            unchecked_ids=ids.get(None, ()),
+        )
+    return outcomes
