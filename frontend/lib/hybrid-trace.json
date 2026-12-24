@@ -1,0 +1,90 @@
+{
+  "metrics": {
+    "duration_ms": 87715,
+    "operations": [
+      {
+        "operation": "plan.create",
+        "start_ms": 7,
+        "duration_ms": 7574,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 7585,
+        "duration_ms": 2961,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 10547,
+        "duration_ms": 2635,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.search",
+        "start_ms": 13183,
+        "duration_ms": 2213,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "evidence.assess",
+        "start_ms": 15406,
+        "duration_ms": 25029,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "report.synthesize",
+        "start_ms": 40437,
+        "duration_ms": 29043,
+        "outcome": "succeeded"
+      },
+      {
+        "operation": "claim.verify",
+        "start_ms": 69484,
+        "duration_ms": 18228,
+        "outcome": "succeeded"
+      }
+    ],
+    "stage_duration_ms": {},
+    "event_count": 23,
+    "evidence_count": 9,
+    "claim_count": 5,
+    "model": "deepseek-v4.1-flash-1214",
+    "mode": "quick",
+    "usage": {
+      "input_tokens": 33586,
+      "output_tokens": 17191,
+      "total_tokens": 50777,
+      "cost_usd": 0.006400665216
+    }
+  },
+  "evaluation": {
+    "total_claims": 5,
+    "total_sources": 9,
+    "claim_evidence_coverage": 1,
+    "challenged_claim_ratio": 0.2,
+    "primary_source_ratio": 0,
+    "broken_evidence_links": 0,
+    "open_question_count": 3,
+    "evidence_assessment": {
+      "status": "complete",
+      "assessed_count": 9,
+      "evidence_count": 9
+    },
+    "claim_verification": {
+      "status": "partial",
+      "claim_count": 5,
+      "verified_claim_count": 2,
+      "pair_count": 5,
+      "verified_pair_count": 2,
+      "supported_claim_count": 2,
+      "contradicted_claim_count": 0,
+      "insufficient_claim_count": 0,
+      "unverifiable_claim_count": 3
+    }
+  },
+  "sourceUse": {
+    "used": 2,
+    "minimum": 0.25
+  }
+}

@@ -7,9 +7,7 @@ import { roles, reviewCoverage, timeline } from '@/lib/run-diagnostics'
 import { MODEL_DISPLAY_NAMES } from '@/lib/model-catalog'
 import { evaluationFromUnknown, metricsFromUnknown } from '@/lib/research-records'
 import example from '@/lib/example-trace.json'
-
-const measured = metricsFromUnknown(example.metrics)
-const verdicts = evaluationFromUnknown(example.evaluation)
+import hybrid from '@/lib/hybrid-trace.json'
 
 function ClaimReview({ review }: { review: ClaimVerification }) {
   const measured = review.status === 'complete' || review.status === 'partial'
@@ -157,9 +155,21 @@ export function RunDiagnostics({
   )
 }
 
-export function RecordedRun() {
+export function RecordedRun({
+  study = 'coding-assistants',
+}: {
+  study?: 'coding-assistants' | 'hybrid-work'
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
-  if (!measured || !verdicts) return null
+  const isHybrid = study === 'hybrid-work'
+  const recording = isHybrid ? hybrid : example
+  const measured = metricsFromUnknown(recording.metrics)
+  const verdicts = evaluationFromUnknown(recording.evaluation)
+  if (!measured || !verdicts?.total_sources) return null
+  const { used, minimum } = recording.sourceUse
+  const share = used / verdicts.total_sources
+  const percentage = (ratio: number) =>
+    ratio.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 1 })
   return (
     <>
       <button
@@ -185,22 +195,26 @@ export function RecordedRun() {
         </button>
         <h2>DeepSearch im Test</h2>
         <p>
-          Aufzeichnung vom 23. Dezember 2026 · Wie verändern KI-Assistenten die Bearbeitungszeit in der
-          Softwareentwicklung?
+          {isHybrid
+            ? 'Aufzeichnung vom 24. Dezember 2026 · Was ergaben zwei Tage Homeoffice bei Trip.com für Kündigungen und Leistungsbewertungen?'
+            : 'Aufzeichnung vom 23. Dezember 2026 · Wie verändern KI-Assistenten die Bearbeitungszeit in der Softwareentwicklung?'}
         </p>
         <p>
           Dieser Lauf ist von der redaktionellen Beispielanalyse getrennt. Es startet keine neue Recherche.
         </p>
         <RunDiagnostics metrics={measured} evaluation={verdicts} />
         <div className="runGate">
-          <h3>Qualitätsgrenze verfehlt</h3>
+          <h3>{share < minimum ? 'Qualitätsgrenze verfehlt' : 'Mindestanteil zitierter Quellen erreicht'}</h3>
           <p>
-            Der Bericht zitierte zwei von neun Quellen (22,2 %). Der Test verlangt mindestens 25 %. Die Zahl
-            der Zitate allein sagt wenig über die Richtigkeit einer Aussage aus.
+            Der Bericht zitierte {used} von {verdicts.total_sources} Quellen ({percentage(share)}). Der Test
+            verlangt mindestens {percentage(minimum)}. Die Zahl der Zitate allein sagt wenig über die
+            Richtigkeit einer Aussage aus.
           </p>
         </div>
         <a
-          href="https://github.com/ChrBoebel/Abundance/blob/main/docs/live.md"
+          href={
+            'https://github.com/ChrBoebel/Abundance/blob/main/docs/live.md' + (isHybrid ? '#hybrid-work' : '')
+          }
           target="_blank"
           rel="noreferrer"
         >

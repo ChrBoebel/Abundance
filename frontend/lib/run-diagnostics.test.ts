@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import recorded from './example-trace.json'
+import hybrid from './hybrid-trace.json'
 import { evaluationFromUnknown, metricsFromUnknown } from './research-records'
 import { timeline, reviewCoverage } from './run-diagnostics'
 import type { RunOperation } from './types'
@@ -9,6 +10,19 @@ const review = evaluation.claim_verification
 const parsed = metricsFromUnknown(metrics)!
 
 describe('measured DeepSearch trace', () => {
+  it('distinguishes partial verification from a successful stream in the second study', () => {
+    const second = metricsFromUnknown(hybrid.metrics)!
+    expect(second).toEqual(hybrid.metrics)
+    const report = evaluationFromUnknown(hybrid.evaluation)
+    expect(report).toEqual(hybrid.evaluation)
+    expect(reviewCoverage(report?.claim_verification)).toBe('2 von 5 Aussagen geprüft')
+    expect(report?.claim_verification?.unverifiable_claim_count).toBe(3)
+    expect(timeline(second)?.checks).toBe(49)
+    for (const { sourceUse, evaluation } of [recorded, hybrid]) {
+      expect(sourceUse.used).toBe(2)
+      expect(sourceUse.used / evaluation.total_sources).toBeLessThan(sourceUse.minimum)
+    }
+  })
   it('replays the exact aggregate counters without report content or provider payloads', () => {
     expect(parsed).toEqual(metrics)
     expect(evaluationFromUnknown(evaluation)).toEqual(evaluation)

@@ -82,5 +82,9 @@
       "insufficient_claim_count": 3,
       "unverifiable_claim_count": 0
     }
+  },
+  "sourceUse": {
+    "used": 2,
+    "minimum": 0.25
   }
 }

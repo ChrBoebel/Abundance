@@ -53,7 +53,60 @@ further requests. The example in Git remains pinned to the original run.
 ```bash
 cd frontend
 node --experimental-strip-types scripts/trace.mjs > /tmp/abundance-comparison.json
+node --experimental-strip-types scripts/trace.mjs hybrid-work > /tmp/abundance-hybrid.json
 ```
+
+## Hybrid work
+
+On 24 December 2026 an isolated Chrome session opened DeepSearch with the
+hybrid-work question in a fragment, entered the private workspace through
+the real login page, and selected Quick and DeepSeek V4.1 Flash 1214.
+A dry run verified that login and prefill made no submissions. The live
+session allowed one matching submission to the loopback server and blocked
+external browser requests. The server used OpenRouter and Tavily. Chrome
+received 25 events ending in `run.completed` and displayed the report and
+its operation timeline. The test used the graph v8 backend and in-memory
+storage. Only the [aggregate trace](../frontend/lib/hybrid-trace.json)
+is published.
+
+| Measurement | Observed |
+| --- | ---: |
+| End-to-end research operation | 87.715 s |
+| Successful searches / admitted records | 3 / 9 |
+| Sources assessed | 9 of 9 |
+| Claims with a resolved citation | 5 of 5 |
+| Pairs with a bound verdict | 2 of 5 |
+| Supported among checked pairs | 2 of 2 |
+| Sources cited by claims or objections | 2 of 9 (22.2%) |
+| Input / output tokens | 33,586 / 17,191 |
+| Model charges excluding Tavily | USD 0.006401 |
+
+**The report failed the 25% source-use check.** It relied on two versions
+of one experiment. Citing additional copies to cross the threshold would
+add little evidence. The verifier returned partial coverage without an
+error code. The archived metrics cannot tell which three claims lacked a
+bound verdict or why. All seven operation spans completed. A successful
+span alone does not establish that the verifier covered every claim.
+
+The report gave the correct sample size (1,612 participants),
+attrition rates (7.2% and 4.8%) and interpretation of the difference
+(2.4 percentage points, about one third). Its description of performance
+reviews matched the two-year equivalence tests in the
+[peer-reviewed paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/).
+It also identified the constraint of one company and two divisions.
+The [earlier NBER working paper, p. 5](https://www.nber.org/system/files/working_papers/w30292/revisions/w30292.rev0.pdf#page=5)
+reported roughly 8% more lines of code among IT engineers. The published
+analysis found no material effect using its equivalence test. Lines of
+code are a separate outcome from performance reviews, and the two versions
+are not independent replications. The report could have specified that
+the code measure covered engineers.
+
+The admission heuristic labeled none of the records as primary, even
+though the Nature article was present. A journal domain alone cannot
+establish study design or whether the document reports original results.
+One PDF also arrived with an unrelated document title. Follow the
+[paper record](https://www.nber.org/papers/w30292) and check the version
+before relying on a title returned by a search service.
 
 ## Interpret the results
 
