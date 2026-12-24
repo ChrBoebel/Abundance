@@ -6,14 +6,30 @@ import hashlib
 import json
 import lzma
 import os
+import re
 import sqlite3
 import tempfile
+import zlib
 from contextlib import closing
 from pathlib import Path
+from unicodedata import normalize
 
 import numpy as np
 
 from .scholar_vectors import train_vectors
+
+_TOKEN = re.compile(r"[^\W_]+")
+
+
+def tokens(text: str) -> list[str]:
+    """Keep ordered words including repeated words and stopwords."""
+    return _TOKEN.findall(normalize("NFC", text).lower())
+
+
+def title_bucket(words: list[str]) -> int:
+    """Narrow a title lookup to a small bucket. Verify its contents before use."""
+    return zlib.crc32(" ".join(words).encode("utf-8"))
+
 
 SCHEMA = """
 CREATE TABLE papers(id TEXT UNIQUE, doi TEXT, year INTEGER, citations INTEGER,
@@ -56,7 +72,7 @@ def generation(path: Path) -> str:
 
 def filter_data(directory: Path) -> tuple[list[str], np.ndarray, int, int]:
     """Read compact filters without scanning publication payloads on every startup."""
-    target = directory / "filters-v1.npz"
+    target = directory / "filters-v2.npz"
     if target.is_file():
         with np.load(target, allow_pickle=False) as archive:
             return (
@@ -71,15 +87,27 @@ def filter_data(directory: Path) -> tuple[list[str], np.ndarray, int, int]:
     codes: dict[str, int] = {}
     with closing(sqlite3.connect(uri, uri=True)) as db:
         rows = db.execute(
-            "SELECT year, coalesce(citations,-1), coalesce(oa,-1), field "
+            "SELECT year, coalesce(citations,-1), coalesce(oa,-1), field, title "
             "FROM papers ORDER BY rowid"
         )
         meta = np.fromiter(
             (
-                (year, cites, oa, codes.setdefault(field, len(codes)))
-                for year, cites, oa, field in rows
+                (
+                    year,
+                    cites,
+                    oa,
+                    codes.setdefault(field, len(codes)),
+                    title_bucket(tokens(title)),
+                )
+                for year, cites, oa, field, title in rows
             ),
-            dtype=[("year", "i4"), ("citations", "i8"), ("oa", "i1"), ("field", "i4")],
+            dtype=[
+                ("year", "i4"),
+                ("citations", "i8"),
+                ("oa", "i1"),
+                ("field", "i4"),
+                ("title_bucket", "u4"),
+            ],
         )
         with_doi = db.execute("SELECT COUNT(*) FROM papers WHERE doi != ''").fetchone()[
             0

@@ -230,3 +230,35 @@ def test_binary_retrieval_metrics():
     recall, ndcg = metrics(["C", "A", "B"], {"A", "B"}, 2)
     assert recall == 0.5
     assert ndcg == pytest.approx(1 / (1 + math.log2(3)))
+
+
+@pytest.mark.parametrize("method", ["lexical", "hybrid"])
+def test_quoted_complete_title_precedes_stronger_phrase_hits_and_respects_sort(
+    client, tmp_path, method, monkeypatch
+):
+    from abundance_research import scholar, scholar_index
+
+    # Place every work in the same bucket to ensure the actual title is checked.
+    monkeypatch.setattr(scholar_index, "title_bucket", lambda words: 1)
+    monkeypatch.setattr(scholar, "title_bucket", lambda words: 1)
+    papers = [
+        make_paper(1, "Ocean mixing", citations=1, field="Energy"),
+        make_paper(2, "Ocean mixing and ocean mixing", citations=1000),
+        make_paper(3, "Ocean mixing at high latitudes", citations=9),
+        make_paper(4, "Ocean meets mixing", citations=8),
+    ]
+    papers[0]["keywords"] = [" ".join(["fluid"] * 100)]
+    (tmp_path / "works.jsonl").write_text("\n".join(map(json.dumps, papers)))
+
+    def request(**params):
+        return client.get(
+            SEARCH, params={"method": method, "q": "„OCEAN mixing“", **params}
+        ).json()
+
+    result = request(limit=1)
+    assert result["total"] == 3
+    assert result["items"] == [papers[0]]
+    assert request(field="Biology")["items"] == papers[1:3]
+    assert request(offset=1)["items"] == papers[1:3]
+    assert request(sort="citations")["items"] == [papers[1], papers[2], papers[0]]
+    assert request(sort="year")["items"] == [papers[2], papers[1], papers[0]]

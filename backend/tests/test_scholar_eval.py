@@ -215,3 +215,17 @@ def test_hybrid_rewards_complete_title_coverage_despite_vector_distractor(
     index = Scholar(build(path, generation(path)))
     monkeypatch.setattr(index.vectors, "similarities", lambda _: np.array([0.1, 0.9]))
     assert index.search("role investor evidence")["items"] == records
+
+
+def test_quoted_title_comparison_on_bundled_catalog(tmp_path, monkeypatch):
+    from evals.quoted_titles import evaluate
+
+    monkeypatch.setenv("SCHOLAR_CACHE_DIR", str(tmp_path / "cache"))
+    path = Path(__file__).resolve().parents[1] / "data/catalog.jsonl.xz"
+    report = evaluate(path)
+    assert report["works"] == 26000
+    for name, count in (("sample", 53), ("transfer", 245)):
+        row = report[name]
+        assert row["questions"] == row["promoted_title_at_1"] == count
+        assert row["promoted_id_at_1"] > row["bm25_id_at_1"]
+        assert row["promoted_id_at_6"] >= row["bm25_id_at_6"]

@@ -64,7 +64,7 @@ Returns the exact index size, counts with a DOI or open-access flag, locally res
 
 Paste an OpenAlex ID, a bare DOI, a DOI with the `doi:` prefix or a resolver link. A resolver path is percent-decoded once. An identifier uses the 256-character bound and counts as a single lookup. On the extended index, all 2,278 percent-encoded resolver links returned exactly their original work ID via HTTP.
 
-For a contiguous phrase, enclose the entire input in matching quotation marks such as `"deep learning"`, `„deep learning“` or `“deep learning”`. In lexical and hybrid modes the server retains stopwords and repetitions and searches the token sequence in a single FTS field. BM25 orders the matches and the server skips vector expansion. SQLite's Unicode normalization and Porter stemming still apply, so related word forms can match. The standalone preview requires matching tokens without stemming. Semantic mode compares the submitted text as a whole.
+For a contiguous phrase, enclose the entire input in matching quotation marks such as `"deep learning"`, `„deep learning“` or `“deep learning”`. In lexical and hybrid modes the server retains stopwords and repetitions and searches the token sequence in a single FTS field. Complete title matches come first, with BM25 ordering within each group. The server skips vector expansion. SQLite's Unicode normalization and Porter stemming still apply, so related word forms can match. The standalone preview requires matching tokens without stemming. Semantic mode compares the submitted text as a whole.
 
 ## Ranking
 
@@ -231,6 +231,42 @@ The JSON contains field and period breakdowns. Hybrid MRR@10 was 0.9344 for 1800
 | `reyleri anksi yetesi` | `W3025517016` | Miss | Miss | Miss | Lowercasing Turkish `İ` introduced combining marks. The query generator split words into fragments and neither search returned any results. This case remains in the denominator. |
 
 Compare the JSON `sha256` to the [recorded corpus fingerprint](dataset.md#coverage-measured-on-23-december-2026) before comparing runs. The measured environment used Python 3.11.18, SQLite 3.54.1, NumPy 2.4.6 and scikit-learn 1.9.1. The test comparison with BM25 took about 34 seconds on the development host using an existing index. A fresh import can change both targets and rankings. Numerical library versions can also affect ordering.
+
+### Quoted short titles
+
+A phrase such as `„Segment Anything“` can occur in hundreds of other
+publications. The [index](../backend/src/abundance_research/scholar_index.py)
+now caches a four-byte bucket per row for ordered, lowercased title tokens
+with Unicode NFC normalization. After FTS phrase matching the ranker
+checks candidate titles against the actual words before giving them priority.
+Bucket collisions cannot add or promote an unrelated work. Existing caches
+refresh the filter file without rebuilding vectors. Explicit year and
+citation sorts still take priority over relevance.
+
+The [comparison](../backend/evals/quoted_titles.py) quotes the complete title
+and compares the same FTS matches before and after the change. The diagnostic
+set contains the 53 titles in the 1,008-work sample with at most three
+whitespace-separated words. A disjoint set takes up to ten titles of two or
+three words per field outside that sample in deterministic hash order.
+It requires 2–16 tokens and room for both quotation marks. In the compact
+catalog five fields had fewer than ten eligible works.
+
+| Catalog | Queries | Intended ID first, BM25 → new | Intended ID in top six, BM25 → new | Matching title first, BM25 → new |
+| --- | ---: | ---: | ---: | ---: |
+| 26,000 works | 53 diagnostic | 41 → 51 | 51 → 53 | 41 → 53 |
+| 26,000 works | 245 additional | 232 → 243 | 244 → 245 | 233 → 245 |
+| 603,095 works | 53 diagnostic | 33 → 48 | 43 → 53 | 35 → 53 |
+| 603,095 works | 260 additional | 238 → 250 | 258 → 260 | 244 → 260 |
+
+Multiple works can share a title. In the large collection, a search for
+`„Alzheimer's disease“` placed the intended review sixth even after title
+promotion. A DOI lookup can distinguish such works. This check covers known
+titles and says little about exploratory questions. Run from `backend/`.
+
+```bash
+python -m evals.quoted_titles
+python -m evals.quoted_titles --corpus data/extended.jsonl
+```
 
 ### Fixed questions on the sample
 

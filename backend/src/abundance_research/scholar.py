@@ -14,13 +14,12 @@ from contextlib import closing
 from pathlib import Path
 from threading import BoundedSemaphore, Lock
 from typing import Any, Literal
-from unicodedata import normalize
 from urllib.parse import unquote
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query
 
-from .scholar_index import build, corpus, filter_data, generation
+from .scholar_index import build, corpus, filter_data, generation, title_bucket, tokens
 from .scholar_multilingual import ARRAY, NeuralIndex
 from .scholar_translation import Translator, model_directory
 from .scholar_vectors import Vectors
@@ -28,7 +27,6 @@ from .scholar_vectors import Vectors
 Method = Literal["lexical", "hybrid", "semantic"]
 Sort = Literal["relevance", "year", "citations"]
 _STOP = set("a an and are as at by for from in is of on or the to with".split())
-_TOKEN = re.compile(r"[^\W_]+")
 _QUOTES = {'"': '"', "„": "“", "“": "”"}
 _WORK = re.compile(r"(?:https?://openalex.org/)?(W\d+)", re.I)
 _DOI_PREFIX = re.compile(r"(?P<resolver>https?://(?:dx\.)?doi\.org/)|doi:\s*", re.I)
@@ -44,19 +42,15 @@ def _doi(q: str) -> str | None:
     return q.lower() if _DOI.fullmatch(q) else None
 
 
-def _tokens(q: str) -> list[str]:
-    return _TOKEN.findall(normalize("NFC", q).lower())
-
-
 def _terms(q: str) -> list[str]:
-    return list(dict.fromkeys(t for t in _tokens(q) if t not in _STOP))
+    return list(dict.fromkeys(t for t in tokens(q) if t not in _STOP))
 
 
 def _query_terms(q: str, method: Method) -> tuple[list[str], bool]:
     """Keep stopwords and repetitions for a single quoted FTS phrase."""
     q = q.strip()
     if method != "semantic" and len(q) >= 2 and _QUOTES.get(q[0]) == q[-1]:
-        return _tokens(q[1:-1]), True
+        return tokens(q[1:-1]), True
     return _terms(q), False
 
 
@@ -130,6 +124,25 @@ class Scholar:
             "openAccess": int(np.count_nonzero(selected["oa"] == 1)),
         }
 
+    def _promote_complete_titles(
+        self,
+        db: sqlite3.Connection,
+        eligible: np.ndarray,
+        scores: np.ndarray,
+        terms: list[str],
+    ) -> None:
+        # A complete title should precede incidental phrase matches in
+        # longer titles or other fields. Preserve exact phrase admission
+        # and the BM25 order within each group. A hash hit is never proof.
+        bucket = self.meta["title_bucket"] == title_bucket(terms)
+        boost = scores.max()
+        for row in np.flatnonzero(bucket & eligible & (scores > 0)):
+            stored = db.execute(
+                "SELECT title FROM papers WHERE rowid=?", (int(row),)
+            ).fetchone()[0]
+            if tokens(stored) == terms:
+                scores[row] += boost
+
     def _scores(
         self, db: sqlite3.Connection, q: str, eligible: np.ndarray, method: Method
     ) -> np.ndarray:
@@ -170,7 +183,10 @@ class Scholar:
             dtype=[("row", "i8"), ("score", "f8")],
         )
         scores[hits["row"]] = hits["score"]
-        if method == "lexical" or quoted:
+        if quoted:
+            self._promote_complete_titles(db, eligible, scores, terms)
+            return scores
+        if method == "lexical":
             return scores
 
         cosine = self.vectors.similarities(" ".join(terms))
@@ -189,13 +205,13 @@ class Scholar:
             title = db.execute(
                 "SELECT title FROM papers WHERE rowid=?", (int(row),)
             ).fetchone()[0]
-            tokens = _terms(title)
-            coverage = len(set(tokens).intersection(terms)) / len(terms)
-            exact = f" {phrase} " in f" {' '.join(tokens)} "
+            words = _terms(title)
+            coverage = len(set(words).intersection(terms)) / len(terms)
+            exact = f" {phrase} " in f" {' '.join(words)} "
             # A vector neighbor can agree on the broad topic while omitting
             # a distinguishing word. Reward all query terms in any order.
             complete = len(terms) >= 2 and coverage == 1
-            scores[row] *= 1 + coverage + complete + exact + 4 * (tokens == terms)
+            scores[row] *= 1 + coverage + complete + exact + 4 * (words == terms)
         return scores
 
     def search(
