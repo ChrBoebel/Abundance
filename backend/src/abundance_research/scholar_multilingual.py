@@ -308,10 +308,13 @@ class NeuralIndex:
         self.documents = _load_array(directory, size)
         self.encoder = Encoder()
 
+    def vector(self, query: str) -> np.ndarray:
+        """Embed one question."""
+        return self.encoder.encode([query], query=True)[0]
+
     def similarities(self, query: str) -> np.ndarray:
         """Compute exact cosine scores without starting a BLAS thread pool."""
-        vector = self.encoder.encode([query], query=True)[0]
-        return np.einsum("ij,j->i", self.documents, vector)
+        return np.einsum("ij,j->i", self.documents, self.vector(query))
 
 
 def main() -> None:

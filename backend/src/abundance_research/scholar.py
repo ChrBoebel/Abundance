@@ -10,19 +10,28 @@ import os
 import re
 import sqlite3
 import sys
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Event, Lock, Thread
 from typing import Any, Literal
 from urllib.parse import unquote
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query
 
-from .scholar_index import build, corpus, filter_data, generation, title_bucket, tokens
+from .scholar_index import (
+    SCHEMA,
+    build,
+    corpus,
+    filter_data,
+    generation,
+    title_bucket,
+    tokens,
+)
 from .scholar_multilingual import ARRAY, NeuralIndex
 from .scholar_translation import Translator, model_directory
-from .scholar_vectors import Vectors
+from .scholar_vectors import LARGE, Shortlist, Vectors, closest
 
 Method = Literal["lexical", "hybrid", "semantic"]
 Sort = Literal["relevance", "year", "citations"]
@@ -31,6 +40,8 @@ _QUOTES = {'"': '"', "„": "“", "“": "”"}
 _WORK = re.compile(r"(?:https?://openalex.org/)?(W\d+)", re.I)
 _DOI_PREFIX = re.compile(r"(?P<resolver>https?://(?:dx\.)?doi\.org/)|doi:\s*", re.I)
 _DOI = re.compile(r"10\.\d{4,9}/\S+")
+# The smallest threshold that excludes a similarity of zero.
+_POSITIVE = float(np.nextafter(np.float32(0), np.float32(1)))
 
 
 def _doi(q: str) -> str | None:
@@ -63,6 +74,106 @@ def is_identifier(q: str) -> bool:
 def search_terms(q: str) -> list[str]:
     """Return the distinct words that catalog search would use."""
     return _terms(q)
+
+
+def _matches(db: sqlite3.Connection, expression: str) -> np.ndarray:
+    """Return every hit with its BM25 score. This costs over 1 us per hit."""
+    return np.fromiter(
+        db.execute(
+            "SELECT rowid, -bm25(words,8,2,4,1,1) FROM words WHERE words MATCH ?",
+            (expression,),
+        ),
+        dtype=[("row", "i8"), ("score", "f8")],
+    )
+
+
+def _stems(words: list[str]) -> list[str | None]:
+    """Stem words exactly as the index does. Words it splits have no stem."""
+    tokenizer = re.search(r"tokenize='[^']+'", SCHEMA)
+    assert tokenizer is not None
+    found: dict[int, list[str]] = {}
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(f"CREATE VIRTUAL TABLE t USING fts5(word, {tokenizer[0]})")
+        db.execute("CREATE VIRTUAL TABLE v USING fts5vocab(t, instance)")
+        db.executemany("INSERT INTO t(rowid, word) VALUES(?,?)", enumerate(words))
+        for term, row in db.execute("SELECT term, doc FROM v"):
+            found.setdefault(row, []).append(term)
+    stems = [found.get(row, []) for row in range(len(words))]
+    return [stem[0] if len(stem) == 1 else None for stem in stems]
+
+
+class _CommonTerms:
+    """Keep the BM25 scores of the few words that occur in very many works.
+
+    BM25 adds one independent value per query term. Adding stored values in
+    query order therefore gives exactly the score that SQLite computes. The
+    words come from the catalog and never from a query.
+    """
+
+    minimum = 250_000
+    postings = 30_000_000
+
+    def __init__(self) -> None:
+        self._terms: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+
+    def load(self, db: sqlite3.Connection, size: int) -> None:
+        """Find common words in a sample, then read their complete hit lists."""
+        words: Counter[str] = Counter()
+        sample = np.linspace(0, size - 1, min(size, 4000), dtype=int)
+        for paper in _papers(db, sample):
+            text = [paper["title"], paper["venue"], paper["field"]]
+            text += paper["keywords"] + paper["authors"]
+            words.update(set(tokens(" ".join(text))) - _STOP)
+        # Half the expected number tolerates sampling error. All words are then
+        # counted exactly, and the most common ones are loaded first.
+        least = len(sample) * self.minimum / size / 2
+        common: Counter[str] = Counter()
+        spelling: dict[str, str] = {}
+        ranked = words.most_common()
+        for (word, count), stem in zip(ranked, _stems([w for w, _ in ranked])):
+            # Single letters are mostly initials, which few questions contain.
+            if stem is not None and len(stem) > 1:
+                common[stem] += count
+                spelling.setdefault(stem, word)
+        total = memory = 0
+        for stem, count in common.most_common():
+            if count < least:
+                break
+            match = f'"{spelling[stem]}"'
+            hits = db.execute(
+                "SELECT count(*) FROM words WHERE words MATCH ?", (match,)
+            ).fetchone()[0]
+            if hits < self.minimum or total + hits > self.postings:
+                continue
+            found = _matches(db, match)
+            # Frequencies and lengths repeat, so few distinct scores exist.
+            values, codes = np.unique(found["score"], return_inverse=True)
+            codes = codes.astype(np.min_scalar_type(len(values)))
+            rows = found["row"].astype(np.uint32)
+            self._terms[stem] = rows, codes, values
+            total += hits
+            memory += rows.nbytes + codes.nbytes + values.nbytes
+        logging.getLogger(__name__).info(
+            "%d common words use %.1f GB of memory", len(self._terms), memory / 1e9
+        )
+
+    def add_scores(
+        self, db: sqlite3.Connection, terms: list[str], scores: np.ndarray
+    ) -> None:
+        """Add the BM25 score of any of these words to an array of zeros."""
+        stems = _stems(terms) if self._terms else [None] * len(terms)
+        stored = [self._terms.get(stem) if stem else None for stem in stems]
+        if not any(stored):
+            hits = _matches(db, " OR ".join(f'"{term}"' for term in terms))
+            scores[hits["row"]] = hits["score"]
+            return
+        for term, known in zip(terms, stored, strict=True):
+            if known:
+                rows, codes, values = known
+                scores[rows] += values[codes]
+            else:
+                hits = _matches(db, f'"{term}"')
+                scores[hits["row"]] += hits["score"]
 
 
 def _papers(db: sqlite3.Connection, rows: np.ndarray) -> list[dict[str, Any]]:
@@ -106,6 +217,21 @@ def _leading(rows: np.ndarray, columns: list[np.ndarray], end: int) -> np.ndarra
     return top[np.lexsort([-column[top] for column in reversed(columns)])]
 
 
+class _Columns:
+    """Store every filter contiguously. Packed records read 21 bytes per value."""
+
+    def __init__(self, records: np.ndarray) -> None:
+        self._size = len(records)
+        names = records.dtype.names or ()
+        self._columns = {name: records[name].copy() for name in names}
+
+    def __len__(self) -> int:
+        return self._size
+
+    def __getitem__(self, name: str) -> np.ndarray:
+        return self._columns[name]
+
+
 class Scholar:
     """Keep immutable filters and memory-mapped embeddings for one generation."""
 
@@ -113,12 +239,14 @@ class Scholar:
         """Load the catalog in rowid order, aligned with the document vectors."""
         self.uri = (directory / "papers.db").resolve().as_uri() + "?mode=ro&immutable=1"
         self.vectors = Vectors(directory)
-        self.fields, self.meta, with_doi, links = filter_data(directory)
+        self.fields, records, with_doi, links = filter_data(directory)
+        self.meta = _Columns(records)
+        self._whole = self.profile(np.arange(len(self.meta)))
         self.statistics = {
             "size": len(self.meta),
             "withDoi": with_doi,
             "links": links,
-            **self.profile(np.arange(len(self.meta))),
+            **self._whole,
         }
         self.neural: NeuralIndex | None = None
         if (directory / ARRAY).is_file():
@@ -139,15 +267,74 @@ class Scholar:
                     "Query translation unavailable. Check model files and dependencies."
                 )
 
+        self._common = _CommonTerms()
+        self._shortlists: list[Shortlist] = []
+        self.warmed = Event()
+        if len(self.meta) < LARGE:
+            self.warmed.set()
+            return
+        # Every request would otherwise read gigabytes from disk or cache.
+        if os.getenv("SCHOLAR_SEARCH_MEMORY") != "0":
+            self._shortlists = [
+                Shortlist(index.documents)
+                for index in (self.vectors, self.neural)
+                if index is not None and index.documents is not None
+            ]
+        Thread(target=self._warm, daemon=True).start()
+
+    def _warm(self) -> None:
+        """Load what every search reads, so that no request waits for the disk.
+
+        The default search comes first. Results are the same at every stage.
+        """
+        try:
+            for shortlist in self._shortlists[:1]:
+                shortlist.load()
+            with closing(self.connect()) as db:
+                # BM25 looks up the length of every hit in this small table.
+                # Reading it in order avoids one disk access per hit.
+                db.execute("SELECT sum(length(sz)) FROM words_docsize").fetchone()
+                for shortlist in self._shortlists[1:]:
+                    shortlist.load()
+                if os.getenv("SCHOLAR_SEARCH_MEMORY") != "0":
+                    self._common.load(db, len(self.meta))
+        except (sqlite3.Error, MemoryError) as exc:
+            logging.getLogger(__name__).warning(
+                "Search warm-up failed: %s", type(exc).__name__
+            )
+        finally:
+            self.warmed.set()
+
+    def _nearest(
+        self,
+        index: Vectors | NeuralIndex,
+        query: Any,
+        eligible: np.ndarray,
+        least: float,
+        k: int,
+    ) -> tuple[np.ndarray, np.ndarray] | None:
+        """Return the best eligible rows with their exact cosine similarity."""
+        for shortlist in self._shortlists:
+            if shortlist.documents is index.documents:
+                vector = index.vector(query)
+                if vector is None:
+                    return None
+                if found := shortlist.nearest(vector, eligible, least, k):
+                    return found
+        cosine = index.similarities(query)
+        if cosine is None:
+            return None
+        rows = np.flatnonzero(eligible)
+        return closest(cosine[rows], rows, least, k)
+
     def connect(self) -> sqlite3.Connection:
         """Open an independent read-only connection for one request."""
         return sqlite3.connect(self.uri, uri=True)
 
     def profile(self, rows: np.ndarray) -> dict[str, Any]:
         """Aggregate the whole result set, independent of the displayed page."""
-        selected = self.meta[rows]
-        fields = np.bincount(selected["field"], minlength=len(self.fields))
-        years = np.bincount(selected["year"])
+        fields = np.bincount(self.meta["field"][rows], minlength=len(self.fields))
+        years = np.bincount(self.meta["year"][rows])
         return {
             "fields": {
                 name: int(count)
@@ -155,8 +342,11 @@ class Scholar:
                 if count
             },
             "years": {str(year): int(years[year]) for year in np.flatnonzero(years)},
-            "openAccess": int(np.count_nonzero(selected["oa"] == 1)),
+            "openAccess": int(np.count_nonzero(self.meta["oa"][rows] == 1)),
         }
+
+    def _profile(self, rows: np.ndarray) -> dict[str, Any]:
+        return self._whole if len(rows) == len(self.meta) else self.profile(rows)
 
     def _promote_complete_titles(
         self,
@@ -199,38 +389,28 @@ class Scholar:
         if method == "semantic":
             if self.neural is None:
                 raise ValueError("Semantic index is not installed")
-            similarity = self.neural.similarities(q)
             # Neighbors are suggestions, not evidence. Cap this list even for
             # common queries and never interpret similarity as probability.
-            rows = _best(similarity, eligible & (similarity > 0), 100)
-            scores[rows] = similarity[rows]
+            if found := self._nearest(self.neural, q, eligible, _POSITIVE, 100):
+                scores[found[0]] = found[1]
             return scores
         # FTS checks adjacent tokens within one column using the index's Porter
         # stemming. Only extracted words enter the generated MATCH expression.
-        phrases = [" ".join(terms)] if quoted else terms
-        expression = " OR ".join(f'"{phrase}"' for phrase in phrases)
-        hits = np.fromiter(
-            db.execute(
-                "SELECT rowid, -bm25(words,8,2,4,1,1) FROM words WHERE words MATCH ?",
-                (expression,),
-            ),
-            dtype=[("row", "i8"), ("score", "f8")],
-        )
-        scores[hits["row"]] = hits["score"]
+        self._common.add_scores(db, [" ".join(terms)] if quoted else terms, scores)
         if quoted:
             self._promote_complete_titles(db, eligible, scores, terms)
             return scores
         if method == "lexical":
             return scores
 
-        cosine = self.vectors.similarities(" ".join(terms))
-        if cosine is None:
+        neighbors = self._nearest(self.vectors, " ".join(terms), eligible, 0.65, 100)
+        if neighbors is None:
             return scores
         # Weighted reciprocal rank fusion. Preserve lexical tail for pagination.
         lexical = np.flatnonzero(eligible & (scores > 0))
         lexical = lexical[np.argsort(-scores[lexical], kind="stable")]
         scores[lexical] = 1 / (30 + np.arange(len(lexical)))
-        semantic = _best(cosine, eligible & (cosine >= 0.65), 100)
+        semantic = neighbors[0]
         scores[semantic] += 0.65 / (30 + np.arange(len(semantic)))
 
         # Boost matching phrases and coverage in titles among leading candidates.
@@ -284,7 +464,7 @@ class Scholar:
             size=len(eligible),
             fields=self.fields,
             method=method,
-            **({"profile": self.profile(rows)} if profile else {}),
+            **({"profile": self._profile(rows)} if profile else {}),
             **({"semanticAvailable": True} if self.neural else {}),
         )
 
@@ -305,12 +485,10 @@ class Scholar:
             sources = _mask(len(cites), incoming)
             references = _best(cites, targets, 40)
             cited_by = _best(cites, sources, 40)
-            cosine = self.vectors.similarities(row)
-            if cosine is None:
-                related = np.array([], dtype=int)
-            else:
-                cosine[row] = -1
-                related = _best(cosine, cosine >= 0.5, 10)
+            others = np.ones(len(cites), dtype=bool)
+            others[row] = False
+            neighbors = self._nearest(self.vectors, row, others, 0.5, 10)
+            related = neighbors[0] if neighbors else np.array([], dtype=int)
             return dict(
                 paper=paper,
                 referenceCount=int(targets.sum()),
