@@ -126,11 +126,13 @@ Every dataset release must have a unique version. Live comparisons should pin
 the code revision, execute at least three trials for stochastic checks, and
 report pass rate, variance, latency, and cost.
 
-Claim verification applies that rule through a versioned 12-case component
-dataset spanning nine domains and all four verdict classes. Promotion requires
-three trials, at least 80% mean accuracy, at least 70% accuracy in every trial,
-and a strict improvement over the legacy baseline. The accepted DeepSeek V4
-Flash v3 result passed at 88.9% mean and 83.3% minimum accuracy.
+Claim verification uses [12 fixtures](../backend/evals/claim-verification-cases.json)
+in ten categories across all four verdict classes. The promotion gate requires
+at least three trials, an average **full pass rate** of at least 80%, at least
+70% in every trial and a higher average than the legacy baseline. A full pass
+requires the correct verdict, matching claim and evidence IDs and hashes, and
+a verbatim quote containing the expected passage. Where the fixture requires
+specific terms, the verifier must include them in its limitations.
 
 ## Phase 3: Evidence verification
 
@@ -149,12 +151,39 @@ and persisted, but admitted evidence and synthesis inputs are not rewritten.
 The source-controlled component dataset covers ten golden cases and preserves
 the legacy failure baseline for future comparison.
 
-After synthesis, `verify_claims` now checks whether cited excerpts support,
-contradict, or do not establish each claim. Deterministic claim, citation, and
-verbatim quote binding remains mandatory; the semantic judge cannot introduce
-new evidence. The dedicated `deepseek-v4-flash` profile is pinned to
-`deepseek/deepseek-v4-flash-0731` and passed its three-trial promotion gate at
-88.9% mean and 83.3% minimum accuracy, compared with a 0% legacy baseline.
+After synthesis, `verify_claims` checks whether cited excerpts support,
+contradict or fail to establish each claim. The verifier can only use the
+admitted citations.
+
+### Historical claim verification results
+
+The [legacy heuristic](../backend/evals/baselines/claim-verification-legacy.json)
+always returned `supports`. Four of the twelve fixtures had that label. It
+returned no quotes, so it could never pass all checks. The
+[accepted v3 artifact](../backend/evals/baselines/claim-verification-deepseek-v4-flash-v3.json)
+records three trials of `deepseek/deepseek-v4-flash-0731` on the same twelve
+fixtures (version `2026-08-25.1`).
+
+| System | Correct verdicts | Verbatim quotes | Verbatim quotes with expected passage | Full passes |
+| --- | ---: | ---: | ---: | ---: |
+| Legacy | 4/12 (33.3%) | 0/12 | 0/12 | 0/12 (0%) |
+| DeepSeek V4 Flash, verifier v3 | 33/36 (91.7%) | 36/36 | 36/36 | 32/36 (88.9%) |
+
+The three trials recorded 12, 10 and 11 correct verdicts. In trial one,
+`current-threshold-insufficient` failed only because the limitations omitted
+`current`. Full passes were therefore 11, 10 and 11 out of 12, clearing the
+gate with an 88.9% mean and 83.3% minimum.
+
+To reproduce these counts offline, run the following from `backend/` with the
+package installed. The command matches stored verdicts to fixture labels by
+case ID. It reads quote checks and full passes from the saved results. The
+artifacts omit the original quote text, so a fresh check of the quoted spans
+would require the original responses.
+
+```bash
+python -m abundance_research.claim_verification_eval_harness \
+  --summarize evals/baselines/claim-verification-deepseek-v4-flash-v3.json
+```
 
 Verification remains shadow-only. Before unsupported claims can be downgraded,
 marked, or removed, add a separate end-to-end report-quality experiment that

@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
+import sys
 from collections import Counter
 from pathlib import Path
 
 from pydantic import BaseModel, Field, model_validator
 
-from abundance_research.adapters.models import (
-    CLAIM_VERIFICATION_PROMPT_VERSION,
-    ModelCatalog,
-)
 from abundance_research.application.claim_verification import claim_content_sha256
 from abundance_research.application.contracts import ClaimVerificationModel
 from abundance_research.application.errors import ResearchFailure
@@ -20,7 +18,6 @@ from abundance_research.application.evidence_assessment import (
     bind_exact_quote,
     evidence_content_sha256,
 )
-from abundance_research.bootstrap import build_research_model
 from abundance_research.domain import (
     Claim,
     ClaimEvidenceVerification,
@@ -101,6 +98,29 @@ class ClaimVerificationEvalReport(BaseModel):
         """Return the fraction of cases passing every reviewed dimension."""
         return sum(result.passed for result in self.results) / len(self.results)
 
+    def counts(self, dataset: ClaimVerificationEvalDataset) -> dict[str, int]:
+        """Compare stored verdicts to labels and count recorded quote and pass checks."""
+        expected = {case.id: case.expectation.verdict for case in dataset.cases}
+        if self.dataset_version != dataset.version:
+            raise ValueError("report and fixtures must use the same dataset version")
+        if (
+            len(self.results) != len(expected)
+            or {row.case_id for row in self.results} != expected.keys()
+        ):
+            raise ValueError("expected exactly one result per fixture")
+        return {
+            "observations": len(self.results),
+            "correct_verdicts": sum(
+                row.observed_verdict is expected[row.case_id] for row in self.results
+            ),
+            "bound_quotes": sum(row.has_bound_quote for row in self.results),
+            "bound_quotes_with_expected_passage": sum(
+                row.has_bound_quote and "missing_expected_quote" not in row.failures
+                for row in self.results
+            ),
+            "passed": sum(row.passed for row in self.results),
+        }
+
 
 class ClaimVerificationEvalSuite(BaseModel):
     """Repeated candidate trials used to guard against lucky single runs."""
@@ -154,6 +174,32 @@ class ClaimVerificationCandidateArtifact(BaseModel):
     verifier_version: str
     suite: ClaimVerificationEvalSuite
     promotion: ClaimVerificationPromotionDecision
+
+    def summarize(
+        self,
+        dataset: ClaimVerificationEvalDataset,
+        baseline: ClaimVerificationEvalReport,
+    ) -> dict[str, object]:
+        """Summarize saved case results without invoking or rescoring a model."""
+        if self.suite.dataset_version != dataset.version:
+            raise ValueError("suite and fixtures must use the same dataset version")
+        if any(trial.system != self.suite.system for trial in self.suite.trials):
+            raise ValueError("candidate trials must use the same system")
+        trials = [trial.counts(dataset) for trial in self.suite.trials]
+        return {
+            "dataset_version": dataset.version,
+            "baseline_system": baseline.system,
+            "baseline": baseline.counts(dataset),
+            "model_revision": self.model_revision,
+            "verifier_version": self.verifier_version,
+            "candidate_trials": trials,
+            "candidate_total": {
+                key: sum(trial[key] for trial in trials) for key in trials[0]
+            },
+            "candidate_failures": self.suite.failure_signatures,
+            "candidate_mean_pass_rate": self.suite.mean_pass_rate,
+            "candidate_minimum_pass_rate": self.suite.minimum_pass_rate,
+        }
 
 
 def load_claim_verification_dataset(path: Path) -> ClaimVerificationEvalDataset:
@@ -337,9 +383,16 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("evals/claim-verification-cases.json"),
     )
-    parser.add_argument("--validate-only", action="store_true")
-    parser.add_argument("--legacy-baseline", action="store_true")
-    parser.add_argument("--model")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--validate-only", action="store_true")
+    mode.add_argument("--legacy-baseline", action="store_true")
+    mode.add_argument("--model")
+    mode.add_argument(
+        "--summarize",
+        type=Path,
+        metavar="CANDIDATE",
+        help="Read saved trials and the baseline offline, writing JSON to stdout.",
+    )
     parser.add_argument("--runs", type=int, default=3, choices=range(1, 11))
     parser.add_argument("--max-concurrency", type=int, default=3, choices=range(1, 9))
     parser.add_argument(
@@ -359,7 +412,28 @@ async def _main() -> int:
     if args.legacy_baseline:
         output = args.output or Path("evals/baselines/claim-verification-legacy.json")
         payload: BaseModel = evaluate_legacy_baseline(dataset)
-    elif args.model:
+    else:
+        baseline = ClaimVerificationEvalReport.model_validate_json(
+            args.baseline.read_text(encoding="utf-8")
+        )
+        if args.summarize:
+            if args.output:
+                raise SystemExit("--summarize writes only to stdout")
+            candidate = ClaimVerificationCandidateArtifact.model_validate_json(
+                args.summarize.read_text(encoding="utf-8")
+            )
+            json.dump(candidate.summarize(dataset, baseline), sys.stdout, indent=2)
+            sys.stdout.write("\n")
+            return 0
+        if not args.model:
+            raise SystemExit("--model requires a nonempty alias")
+
+        from abundance_research.adapters.models import (
+            CLAIM_VERIFICATION_PROMPT_VERSION,
+            ModelCatalog,
+        )
+        from abundance_research.bootstrap import build_research_model
+
         verifier = build_research_model()
         trials = [
             await evaluate_live_verifier(
@@ -375,9 +449,6 @@ async def _main() -> int:
             system=f"live:{args.model}",
             trials=trials,
         )
-        baseline = ClaimVerificationEvalReport.model_validate_json(
-            args.baseline.read_text(encoding="utf-8")
-        )
         payload = ClaimVerificationCandidateArtifact(
             model_alias=args.model,
             model_revision=ModelCatalog.resolve(args.model),
@@ -386,10 +457,6 @@ async def _main() -> int:
             promotion=decide_promotion(baseline, suite),
         )
         output = args.output or Path("evals/results/claim-verification-candidate.json")
-    else:
-        raise SystemExit(
-            "--legacy-baseline or --model is required unless --validate-only is used"
-        )
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(payload.model_dump_json(indent=2), encoding="utf-8")
     return (

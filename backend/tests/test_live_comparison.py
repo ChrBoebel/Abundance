@@ -52,3 +52,21 @@ def test_requires_metrics_and_a_report_before_scoring():
     client = Mock()
     client.post.return_value.status_code = 503
     assert runner.collect(client, "deepseek") == {"error": "http_503"}
+
+
+def test_stream_focus_uses_answer_text_only():
+    def failed_checks(summary, statement):
+        report = {
+            "markdown": "## Quellen\nPeng METR Copilot 2025",
+            "summary": summary,
+            "claims": [{"statement": statement}],
+        }
+        lines = [
+            event("report.completed", report=report, evaluation={}),
+            event("run.metrics", metrics={}),
+            event("run.completed"),
+        ]
+        return runner.score_stream(lines, runner.CASE)["failed_checks"]
+
+    assert "insufficient_topic_focus" in failed_checks("Summary", "No findings.")
+    assert "insufficient_topic_focus" not in failed_checks("Peng", "METR")

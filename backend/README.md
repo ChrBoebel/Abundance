@@ -145,13 +145,53 @@ python -m abundance_research.claim_verification_eval_harness \
 ```
 
 Promotion requires a mean pass rate of at least 80%, every trial at least 70%,
-and an improvement over the source-controlled legacy baseline. The accepted v3
-artifact records 88.9% mean and 83.3% minimum accuracy across three trials.
-Local candidate artifacts remain ignored; only reviewed baselines belong in
-version control.
+and an improvement over the source-controlled legacy baseline. Across three
+trials on the same twelve cases, the [historical v3 verifier](../docs/ai-engineering-roadmap.md#historical-claim-verification-results)
+returned 33 correct verdicts and passed all checks on 32 of 36 observations.
+Each full pass also requires a matching quote and any specified caveats.
+The legacy heuristic got 4 of 12 verdicts right, but supplied no quotes.
+Local candidate artifacts remain ignored.
 
-Create a live candidate artifact and compare it with an accepted, like-for-like
-baseline:
+Recompute the counts offline from the committed results.
+
+```bash
+python -m abundance_research.claim_verification_eval_harness \
+  --summarize evals/baselines/claim-verification-deepseek-v4-flash-v3.json
+```
+
+### End-to-end report comparison
+
+The 30 [reference cases](evals/reference-cases.json) exercise the entire
+research engine. The component baselines above cannot serve as report
+baselines. Run the following from `backend/`. Keep the resulting files in
+the ignored `evals/results/` directory.
+
+**Live runs incur model and search charges.** Export `OPENROUTER_API_KEY` and
+`TAVILY_API_KEY` in the shell for live runs. One full run permits up to 198
+searches per model. To try just the first case, add `--limit 1` to both
+live commands and to the preflight. Use separate files for this small check.
+
+First, record a potential baseline on the version you want to compare against.
+Inspect its case results and failures before accepting it. The command writes
+the artifact even if the absolute pass-rate threshold fails. Choose a new
+output path if you already have a baseline.
+
+```bash
+python -m abundance_research.eval_harness \
+  --models deepseek-v4.1-flash-1214 \
+  --output evals/results/baseline.json
+```
+
+Check the proposed comparison without provider calls. The live command
+repeats these checks before starting the first case.
+
+```bash
+python -m abundance_research.eval_harness --validate-only \
+  --models deepseek-v4.1-flash-1214 \
+  --baseline evals/results/baseline.json
+```
+
+Then run the candidate on the version under review.
 
 ```bash
 python -m abundance_research.eval_harness \
@@ -165,6 +205,24 @@ python -m abundance_research.eval_harness \
   --max-cost-increase-ratio 0.25
 ```
 
-The command exits unsuccessfully when the absolute quality gate or the baseline
-regression budgets fail. Comparison requires identical dataset versions, model
-profiles, and evaluated case sets.
+Recompare saved results locally without keys, a dataset file or provider
+calls. This uses the same default thresholds as the live example above.
+
+```bash
+python -m abundance_research.eval_harness \
+  --candidate evals/results/candidate.json \
+  --baseline evals/results/baseline.json \
+  --comparison-output evals/results/comparison.json
+```
+
+Both comparisons exit with status 1 if any candidate misses the absolute
+pass rate or a regression budget. The comparison JSON describes relative
+changes. Invalid inputs exit with status 2. Dataset versions, model aliases,
+case IDs and scoring scope must match. Keep the case definitions and model
+revisions fixed when comparing changes to the engine.
+
+New runs score topic focus on the summary and claim statements only.
+Older reports without a `focus_scope` field counted the full Markdown,
+including the bibliography. You can compare two such reports offline.
+Their stored scores cannot be converted to the new scope. Record a fresh
+baseline for comparisons with new runs.

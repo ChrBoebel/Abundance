@@ -1,4 +1,6 @@
 import asyncio
+import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,7 @@ from abundance_research.claim_verification_eval_harness import (
     ClaimVerificationCandidateArtifact,
     ClaimVerificationEvalReport,
     ClaimVerificationEvalSuite,
+    _main,
     decide_promotion,
     evaluate_legacy_baseline,
     evaluate_live_verifier,
@@ -42,7 +45,7 @@ def test_claim_verification_dataset_is_versioned_unique_and_balanced() -> None:
     assert dataset.version == "2026-08-25.1"
     assert len(dataset.cases) == 12
     assert len({case.id for case in dataset.cases}) == 12
-    assert len({case.category for case in dataset.cases}) >= 6
+    assert len({case.category for case in dataset.cases}) == 10
     assert {case.expectation.verdict.value for case in dataset.cases} == {
         "supports",
         "contradicts",
@@ -87,6 +90,66 @@ def test_accepted_deepseek_v4_flash_candidate_passes_promotion_gate() -> None:
     assert artifact.promotion.trial_count == 3
     assert artifact.promotion.candidate_mean_pass_rate == pytest.approx(8 / 9)
     assert artifact.promotion.candidate_minimum_pass_rate == pytest.approx(5 / 6)
+    baseline = ClaimVerificationEvalReport.model_validate_json(
+        BASELINE.read_text(encoding="utf-8")
+    )
+    assert decide_promotion(baseline, artifact.suite) == artifact.promotion
+
+
+@pytest.mark.asyncio
+async def test_offline_summary_separates_verdicts_quotes_and_complete_passes(
+    monkeypatch, capsys
+) -> None:
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "claim_verification_eval_harness",
+            "--dataset",
+            str(DATASET),
+            "--baseline",
+            str(BASELINE),
+            "--summarize",
+            str(ACCEPTED_CANDIDATE),
+        ],
+    )
+    assert await _main() == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["baseline"] == {
+        "observations": 12,
+        "correct_verdicts": 4,
+        "bound_quotes": 0,
+        "bound_quotes_with_expected_passage": 0,
+        "passed": 0,
+    }
+    assert summary["candidate_total"] == {
+        "observations": 36,
+        "correct_verdicts": 33,
+        "bound_quotes": 36,
+        "bound_quotes_with_expected_passage": 36,
+        "passed": 32,
+    }
+    trials = summary["candidate_trials"]
+    assert [trial["correct_verdicts"] for trial in trials] == [12, 10, 11]
+    assert [trial["passed"] for trial in trials] == [11, 10, 11]
+    assert summary["candidate_failures"] == {
+        "wrong_verdict": 3,
+        "missing_expected_limitation": 1,
+    }
+
+
+def test_offline_counts_require_the_same_version_and_each_case_once() -> None:
+    dataset = load_claim_verification_dataset(DATASET)
+    report = evaluate_legacy_baseline(dataset)
+    report.results.reverse()
+    assert report.counts(dataset)["correct_verdicts"] == 4
+    report.dataset_version = "other"
+    with pytest.raises(ValueError, match="dataset version"):
+        report.counts(dataset)
+    report.dataset_version = dataset.version
+    report.results[-1] = report.results[0]
+    with pytest.raises(ValueError, match="one result per fixture"):
+        report.counts(dataset)
 
 
 def reviewed_verification(case) -> ClaimEvidenceVerification:
@@ -110,6 +173,18 @@ def test_score_accepts_bound_reviewed_verification() -> None:
 
     assert result.passed
     assert result.failures == []
+
+
+def test_verbatim_quote_can_miss_the_expected_passage() -> None:
+    dataset = load_claim_verification_dataset(DATASET)
+    report = evaluate_legacy_baseline(dataset)
+    case = dataset.cases[0]
+    verification = reviewed_verification(case)
+    verification.quote = case.evidence.excerpt[:30]
+    report.results[0] = score_claim_verification(case, verification)
+    counts = report.counts(dataset)
+    assert counts["bound_quotes"] == 1
+    assert counts["bound_quotes_with_expected_passage"] == counts["passed"] == 0
 
 
 @pytest.mark.asyncio

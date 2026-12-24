@@ -85,7 +85,7 @@ def score_stream(lines: Iterable[str], case: EvalCase) -> dict[str, Any]:
         return result
 
     observation = EvalObservation(
-        content=result["report"]["markdown"],
+        report=result["report"],
         evaluation=result["evaluation"],
         metrics=result["metrics"],
     )

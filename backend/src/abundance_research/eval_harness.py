@@ -8,11 +8,12 @@ import math
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from abundance_research.adapters import ModelCatalog
 from abundance_research.application.contracts import ResearchCommand
 from abundance_research.bootstrap import build_research_engine
 from abundance_research.domain import Inquiry, ResearchMode
@@ -22,6 +23,8 @@ from abundance_research.evaluation import (
     ReportEvaluation,
     evaluate_threshold,
 )
+
+FOCUS_SCOPE: Literal["summary-and-claims"] = "summary-and-claims"
 
 
 class EvalExpectation(BaseModel):
@@ -68,10 +71,23 @@ class EvalDataset(BaseModel):
         return self
 
 
+class FocusClaim(BaseModel):
+    """Keep only the assertion, excluding notes, objections and references."""
+
+    statement: str
+
+
+class FocusReport(BaseModel):
+    """Select the answer text from the structured public report."""
+
+    summary: str
+    claims: list[FocusClaim]
+
+
 class EvalObservation(BaseModel):
     """Provider-independent output captured from one research run."""
 
-    content: str
+    report: FocusReport
     evaluation: ReportEvaluation
     metrics: dict[str, Any] = Field(default_factory=dict)
 
@@ -92,8 +108,34 @@ class EvalRunReport(BaseModel):
     """Machine-readable comparison report for one or more model aliases."""
 
     dataset_version: str
+    # Artifacts predating structured focus scoring have no scope marker.
+    focus_scope: Literal["full-markdown", "summary-and-claims"] = "full-markdown"
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    results_by_model: dict[str, list[EvalResult]]
+    results_by_model: dict[str, list[EvalResult]] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_cases(self) -> EvalRunReport:
+        """Require one result per case in each nonempty model run."""
+        for model, results in self.results_by_model.items():
+            if not results or len({row.case_id for row in results}) != len(results):
+                raise ValueError(f"expected nonempty, unique cases for {model}")
+        return self
+
+    def require_compatible(
+        self, dataset_version: str, focus_scope: str, cases: dict[str, set[str]]
+    ) -> None:
+        """Validate a baseline against a planned or completed run."""
+        if self.dataset_version != dataset_version:
+            raise ValueError("candidate and baseline must use the same dataset version")
+        if self.focus_scope != focus_scope:
+            raise ValueError("focus scoring differs. Record a new baseline")
+        if self.results_by_model.keys() != cases.keys():
+            raise ValueError("candidate and baseline must contain the same model profiles")
+        for model, results in self.results_by_model.items():
+            if {row.case_id for row in results} != cases[model]:
+                raise ValueError(
+                    f"candidate and baseline must contain the same cases for {model}"
+                )
 
     def pass_rate(self, model: str) -> float:
         """Return the fraction of cases meeting every deterministic threshold."""
@@ -178,29 +220,22 @@ def compare_eval_reports(
     max_cost_increase_ratio: float = 0.25,
 ) -> EvalComparisonReport:
     """Compare like-for-like eval artifacts through explicit release budgets."""
-    if candidate.dataset_version != baseline.dataset_version:
-        raise ValueError("candidate and baseline must use the same dataset version")
-    if set(candidate.results_by_model) != set(baseline.results_by_model):
-        raise ValueError("candidate and baseline must contain the same model profiles")
-    if min(
+    baseline.require_compatible(
+        candidate.dataset_version,
+        candidate.focus_scope,
+        {
+            model: {row.case_id for row in rows}
+            for model, rows in candidate.results_by_model.items()
+        },
+    )
+    _validate_budgets(
         max_pass_rate_drop,
         max_duration_increase_ratio,
         max_cost_increase_ratio,
-    ) < 0:
-        raise ValueError("regression budgets must be non-negative")
+    )
 
     comparisons: dict[str, EvalModelComparison] = {}
     for model in candidate.results_by_model:
-        candidate_cases = Counter(
-            result.case_id for result in candidate.results_by_model[model]
-        )
-        baseline_cases = Counter(
-            result.case_id for result in baseline.results_by_model[model]
-        )
-        if candidate_cases != baseline_cases:
-            raise ValueError(
-                f"candidate and baseline must contain the same cases for {model}"
-            )
         baseline_summary = baseline.summarize(model)
         candidate_summary = candidate.summarize(model)
         pass_rate_delta = candidate_summary.pass_rate - baseline_summary.pass_rate
@@ -239,6 +274,11 @@ def compare_eval_reports(
     )
 
 
+def _validate_budgets(*budgets: float) -> None:
+    if any(not math.isfinite(value) or value < 0 for value in budgets):
+        raise ValueError("regression budgets must be finite and non-negative")
+
+
 def _increase_ratio(candidate: float | None, baseline: float | None) -> float | None:
     if candidate is None or baseline is None or baseline == 0:
         return None
@@ -254,7 +294,9 @@ def score_observation(case: EvalCase, observation: EvalObservation) -> EvalResul
     """Score relevance, evidence structure, latency, and known provider cost."""
     expectation = case.expectations
     evaluation = observation.evaluation
-    normalized_content = observation.content.casefold()
+    normalized_content = "\n".join(
+        [observation.report.summary, *(claim.statement for claim in observation.report.claims)]
+    ).casefold()
     matched_terms = sum(term.casefold() in normalized_content for term in case.focus_terms)
     focus_coverage = matched_terms / len(case.focus_terms)
     checks = [
@@ -374,22 +416,22 @@ async def run_live_case(case: EvalCase, model: str) -> EvalResult:
         model=model,
         mode=case.mode,
     )
-    content = ""
+    report: FocusReport | None = None
     evaluation: ReportEvaluation | None = None
     metrics: dict[str, Any] = {}
     async for event in engine.stream(command):
         if event.type == "report.completed":
-            content = str(event.data.get("content", ""))
+            report = FocusReport.model_validate(event.data.get("report"))
             evaluation = ReportEvaluation.model_validate(event.data.get("evaluation", {}))
         elif event.type == "run.metrics":
             metrics = dict(event.data.get("metrics", {}))
         elif event.type == "run.failed":
             raise RuntimeError(f"Eval run failed with {event.data.get('code', 'unknown')}")
-    if evaluation is None:
+    if evaluation is None or report is None:
         raise RuntimeError("Eval run completed without a report evaluation")
     return score_observation(
         case,
-        EvalObservation(content=content, evaluation=evaluation, metrics=metrics),
+        EvalObservation(report=report, evaluation=evaluation, metrics=metrics),
     )
 
 
@@ -404,17 +446,27 @@ async def run_live_dataset(
     results: dict[str, list[EvalResult]] = {}
     for model in models:
         results[model] = [await run_live_case(case, model) for case in selected_cases]
-    return EvalRunReport(dataset_version=dataset.version, results_by_model=results)
+    return EvalRunReport(
+        dataset_version=dataset.version, focus_scope=FOCUS_SCOPE, results_by_model=results
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line contract used locally and in CI."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", type=Path, default=Path("evals/reference-cases.json"))
-    parser.add_argument("--validate-only", action="store_true")
-    parser.add_argument("--models", nargs="+", default=[])
+    parser.add_argument("--dataset", type=Path)
+    parser.add_argument(
+        "--validate-only", action="store_true", help="Check the planned run without provider calls"
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--models", nargs="+", choices=ModelCatalog.aliases(), help="Run billable evaluations"
+    )
+    mode.add_argument(
+        "--candidate", type=Path, help="Compare a saved run offline against --baseline"
+    )
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--output", type=Path, default=Path("evals/results/latest.json"))
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--min-pass-rate", type=float, default=0.9)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--comparison-output", type=Path)
@@ -424,31 +476,82 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _read_report(path: Path) -> EvalRunReport:
+    try:
+        return EvalRunReport.model_validate_json(path.read_bytes())
+    except ValidationError as exc:
+        raise ValueError(f"{path} is not a valid end-to-end evaluation report") from exc
+
+
 async def _main() -> int:
-    args = build_parser().parse_args()
-    dataset = load_dataset(args.dataset)
-    if args.validate_only:
-        return 0
-    if not args.models:
-        raise SystemExit("--models is required unless --validate-only is used")
-    report = await run_live_dataset(dataset, args.models, limit=args.limit)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
-    passed = all(report.pass_rate(model) >= args.min_pass_rate for model in args.models)
-    if args.baseline is not None:
-        baseline = EvalRunReport.model_validate_json(args.baseline.read_text(encoding="utf-8"))
-        comparison = compare_eval_reports(
-            report,
-            baseline,
-            max_pass_rate_drop=args.max_pass_rate_drop,
-            max_duration_increase_ratio=args.max_duration_increase_ratio,
-            max_cost_increase_ratio=args.max_cost_increase_ratio,
+    parser = build_parser()
+    args = parser.parse_args()
+    if not 0 <= args.min_pass_rate <= 1:
+        parser.error("--min-pass-rate must be between 0 and 1")
+    if (args.candidate or args.comparison_output) and not args.baseline:
+        parser.error("--candidate and --comparison-output require --baseline")
+    if args.candidate and (
+        args.validate_only or args.dataset or args.limit is not None or args.output
+    ):
+        parser.error("--candidate cannot be combined with live-run or validation options")
+    if not args.candidate and not args.models and (args.baseline or not args.validate_only):
+        parser.error("provide --models for a live run or --candidate for an offline comparison")
+
+    candidate_path = args.candidate or args.output or Path("evals/results/latest.json")
+    comparison_path = args.comparison_output or candidate_path.with_name(
+        f"{candidate_path.stem}-comparison.json"
+    )
+    try:
+        _validate_budgets(
+            args.max_pass_rate_drop,
+            args.max_duration_increase_ratio,
+            args.max_cost_increase_ratio,
         )
-        comparison_output = args.comparison_output or args.output.with_name(
-            f"{args.output.stem}-comparison.json"
-        )
-        comparison_output.parent.mkdir(parents=True, exist_ok=True)
-        comparison_output.write_text(
+        baseline = _read_report(args.baseline) if args.baseline else None
+        paths = (args.baseline, candidate_path, comparison_path)
+        if baseline and len({path.resolve() for path in paths}) != 3:
+            parser.error("baseline, candidate and comparison must use separate files")
+        if args.candidate:
+            report = _read_report(candidate_path)
+        else:
+            dataset_path = args.dataset or Path("evals/reference-cases.json")
+            dataset = load_dataset(dataset_path)
+            if args.limit is not None and not 1 <= args.limit <= len(dataset.cases):
+                parser.error(f"--limit must be between 1 and {len(dataset.cases)}")
+            if args.models and len(set(args.models)) != len(args.models):
+                parser.error("--models must contain distinct aliases")
+            outputs = [candidate_path, comparison_path] if baseline else [candidate_path]
+            if any(path.resolve() == dataset_path.resolve() or path.is_dir() for path in outputs):
+                parser.error("choose output files separate from the dataset")
+            if baseline:
+                ids = {case.id for case in dataset.cases[:args.limit]}
+                baseline.require_compatible(
+                    dataset.version, FOCUS_SCOPE, {model: ids for model in args.models}
+                )
+            if args.validate_only:
+                return 0
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
+    if baseline:
+        comparison_path.parent.mkdir(parents=True, exist_ok=True)
+    if not args.candidate:
+        candidate_path.parent.mkdir(parents=True, exist_ok=True)
+        report = await run_live_dataset(dataset, args.models, limit=args.limit)
+        candidate_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    passed = all(report.pass_rate(model) >= args.min_pass_rate for model in report.results_by_model)
+    if baseline:
+        try:
+            comparison = compare_eval_reports(
+                report,
+                baseline,
+                max_pass_rate_drop=args.max_pass_rate_drop,
+                max_duration_increase_ratio=args.max_duration_increase_ratio,
+                max_cost_increase_ratio=args.max_cost_increase_ratio,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        comparison_path.write_text(
             comparison.model_dump_json(indent=2),
             encoding="utf-8",
         )
