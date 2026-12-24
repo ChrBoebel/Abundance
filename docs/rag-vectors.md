@@ -129,6 +129,26 @@ finds one known abstract, and other relevant results still count as
 `other_only`. The question follows the title, so it may be closer to the
 abstract than a question from daily research.
 
+### Measurements on 45,756 abstracts
+
+The [English abstract corpus](rag-corpus.md) yielded 68,242 passages. The
+questions and the minimum similarity were fixed before this comparison.
+Both runs of each command produced byte-identical JSON on the test host.
+
+| Queries | Retrieval | Hit@1 | Hit@5 | Other works only | Empty |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [26 German questions](quality/rag-german.json) | FTS5 | 0 | 0 | 0 | 26 |
+| Same questions | FTS5 + local E5-small | 10 | 14 | 6 | 6 |
+| [260 English titles](quality/rag-titles.json) | FTS5 | 242 | 253 | 7 | 0 |
+| Same titles | FTS5 + local E5-small | 244 | 256 | 4 | 0 |
+
+These are counts of known works recovered. With German questions the
+combination recovered 14 targets in the first five results and missed 12.
+On the much easier title task, adding E5 recovered three more targets.
+The [question file](../backend/evals/rag_questions_de.json) and each
+report's version identifiers make the two tasks distinguishable. Neither
+task tests the faithfulness of a generated answer.
+
 ## Limits
 
 - Six negative controls cannot establish a false positive rate.

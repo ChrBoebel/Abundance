@@ -1,0 +1,416 @@
+{
+  "fields": {
+    "Agricultural and Biological Sciences": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Arts and Humanities": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 1
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Biochemistry, Genetics and Molecular Biology": {
+      "combined": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Business, Management and Accounting": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 1
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Chemical Engineering": {
+      "combined": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Chemistry": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Computer Science": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 1
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Decision Sciences": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Dentistry": {
+      "combined": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Earth and Planetary Sciences": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Economics, Econometrics and Finance": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Energy": {
+      "combined": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Engineering": {
+      "combined": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Environmental Science": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Health Professions": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Immunology and Microbiology": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 1
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Materials Science": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 1
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Mathematics": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Medicine": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Neuroscience": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Nursing": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Pharmacology, Toxicology and Pharmaceutics": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Physics and Astronomy": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 1,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Psychology": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 1,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Social Sciences": {
+      "combined": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    },
+    "Veterinary": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 1
+      },
+      "lexical": {
+        "empty": 1,
+        "hit@1": 0,
+        "hit@5": 0,
+        "other_only": 0
+      },
+      "queries": 1
+    }
+  },
+  "overall": {
+    "combined": {
+      "empty": 6,
+      "hit@1": 10,
+      "hit@5": 14,
+      "other_only": 6
+    },
+    "lexical": {
+      "empty": 26,
+      "hit@1": 0,
+      "hit@5": 0,
+      "other_only": 0
+    },
+    "queries": 26
+  },
+  "per_field": 1,
+  "protocol": "german-question-to-abstract-v1",
+  "versions": {
+    "local-corpus": "fts5-de-en-v2-1500-92402ec43578ecde",
+    "local-corpus-vectors": "e5-614241f622-passage-512-7cd55dea-v1",
+    "questions": "31fcc7d18abd3af4db1c1b8f627917da32db79f907e0c7a41ad2c52beac7b9fe"
+  }
+}
