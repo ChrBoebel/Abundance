@@ -30,8 +30,10 @@ from abundance_research.application.quantities import (
     unit_issue,
 )
 from abundance_research.application.wording import (
+    explain_equivalence,
     is_other_language,
     language_name,
+    without_finding_terms,
     without_labels,
     without_unstated_scope,
 )
@@ -992,7 +994,7 @@ class OpenRouterResearchModel:
                         for finding, narrow in counters
                     ],
                     confidence=item.confidence,
-                    uncertainty_notes=item.uncertainty_notes,
+                    uncertainty_notes=list(map(without_finding_terms, item.uncertainty_notes)),
                 )
             )
         return claims
@@ -1088,7 +1090,8 @@ class OpenRouterResearchModel:
         inquiry: Inquiry, labels: Mapping[str, Claim], draft: ReportDraft
     ) -> ReportText:
         """Drop sentences without a confirmed claim or with a number of their own."""
-        sentences = []
+        german = (inquiry.language or "de")[:2] == "de"
+        sentences: list[tuple[str, list[Claim]]] = []
         stated = " ".join(
             [inquiry.question, *(f"{c.statement} {' '.join(c.quotes.values())}" for c in labels.values())]
         )
@@ -1115,11 +1118,15 @@ class OpenRouterResearchModel:
                     text, [quote for claim in cited for quote in claim.quotes.values()]
                 )
             ):
-                sentences.append(text)
+                sentences.append((text, cited))
         return ReportText(
             title=without_labels(draft.title, stated) or inquiry.question[:300],
-            summary=" ".join(sentences)
-            or "\n\n".join(claim.statement for claim in labels.values()),
+            summary=" ".join(explain_equivalence(sentences, german=german))
+            or "\n\n".join(
+                explain_equivalence(
+                    [(claim.statement, [claim]) for claim in labels.values()], german=german
+                )
+            ),
             open_questions=tuple(
                 item.model_copy(update={"question": question, "why_it_matters": reason})
                 for item in draft.open_questions

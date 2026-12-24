@@ -7,7 +7,7 @@ import { excludedText } from '@/lib/notices'
 import { asMarkdown, confidence, groupEvidence, passageLabel } from '@/lib/report'
 import { RecordedRun } from './deepsearch/RunDiagnostics'
 import TrackLanes, { lanesOf, foundBy } from './deepsearch/TrackLanes'
-import Verdict, { verdictNames, verdictNote } from './deepsearch/Verdict'
+import Verdict, { ClaimCaveat, verdictNames, verdictNote } from './deepsearch/Verdict'
 import Icon from './Icon'
 import Excluded, { ExcludedList, NoticeLine, NoticeMark, NoticeState } from './Notice'
 import Mark from './Mark'
@@ -416,6 +416,7 @@ function Findings({ report, target }: { report: PublicResearchReport; target: nu
             <span>
               {claim.statement}
               {claim.verdict && claim.verdict !== 'supports' && <Verdict verdict={claim.verdict} />}
+              <ClaimCaveat claim={claim} />
               {warned(claim.evidence_ids) && (
                 <small className="claimNotice">
                   Quelle mit Hinweis: <NoticeMark notice={warned(claim.evidence_ids)} />

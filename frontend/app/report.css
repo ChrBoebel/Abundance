@@ -391,6 +391,14 @@
 .citations .noticeLine {
   margin: -3px 0 9px;
 }
+.findings summary .claimCaveat,
+.message-bubble .claimCaveat {
+  display: block;
+  margin-top: 6px;
+  font: 400 14.5px/1.4 var(--ui);
+  letter-spacing: 0;
+  color: var(--soft);
+}
 .findings summary .claimNotice {
   display: flex;
   flex-wrap: wrap;

@@ -400,6 +400,14 @@ class CounterEvidence(BaseModel):
     verdict: SkipJsonSchema[ClaimVerdict | None] = None
 
 
+class ClaimCaveat(str, Enum):
+    """A known way to read more into a statement than its evidence shows."""
+
+    # The statement denies an effect and rests on an equivalence test or names one.
+    # This does not say that the test was passed, nor which margin it used.
+    EQUIVALENCE_TEST = "equivalence_test"
+
+
 class Claim(BaseModel):
     """A falsifiable statement connected to supporting and opposing evidence."""
 
@@ -413,6 +421,8 @@ class Claim(BaseModel):
     quotes: SkipJsonSchema[dict[str, str]] = Field(default_factory=dict)
     # None only in reports made without verification or before graph v14.
     verdict: ClaimVerdict | None = None
+    # Set by the report contract alone, together with the matching uncertainty note.
+    caveat: SkipJsonSchema[ClaimCaveat | None] = None
 
 
 class ClaimEvidenceVerification(BaseModel):

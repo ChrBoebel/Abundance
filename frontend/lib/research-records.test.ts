@@ -462,6 +462,32 @@ describe('joint search contract', () => {
     expect(publicReportFromUnknown({ ...joint, tracks: 'x' })).not.toHaveProperty('tracks')
   })
 
+  it('keeps the caveat of an equivalence test apart from the verdict, also in browser storage', () => {
+    const note = 'Zur Einordnung: Ein Äquivalenztest prüft, ob eine Wirkung innerhalb festgelegter Grenzen liegt.'
+    const read = (claim: object) =>
+      publicReportFromUnknown({ ...joint, claims: [{ ...joint.claims[0], uncertainty_notes: [note], ...claim }] })!
+    for (const verdict of ['supports', 'insufficient', 'not_checked'])
+      expect(read({ caveat: 'equivalence_test', verdict }).claims[0]).toMatchObject({
+        caveat: 'equivalence_test', verdict, uncertainty_notes: [note],
+      })
+    expect(read({ caveat: 'equivalence_test', verdict: undefined }).claims[0]).not.toHaveProperty('verdict')
+    // The text alone is no marker, and a value of a newer server is not guessed.
+    expect(read({}).claims[0]).not.toHaveProperty('caveat')
+    for (const caveat of ['future', 'Equivalence_Test', '', true, null, ['equivalence_test'], { name: 'equivalence_test' }])
+      expect(read({ caveat })).toEqual(read({}))
+
+    const run = { id: 'r', status: 'completed', inquiry: { question: 'Q' }, report: read({ caveat: 'equivalence_test' }) }
+    const entry = archiveEntryFromStoredRun(run)!
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) })
+    try {
+      saveEntry(entry)
+      expect(getHistory()[0].structuredReport?.claims[0].caveat).toBe('equivalence_test')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('separates claims without an answer from an unverifiable verdict', () => {
     const verification = {
       status: 'partial',

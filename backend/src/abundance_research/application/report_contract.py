@@ -12,6 +12,7 @@ from abundance_research.application.wording import null_effect_note
 from abundance_research.application.works import publication_id, title_key
 from abundance_research.domain import (
     Claim,
+    ClaimCaveat,
     ClaimVerdict,
     Confidence,
     CounterEvidence,
@@ -178,6 +179,7 @@ def _bind_claim(
             else "A notice of concern is on record for a cited source, see sources."
         )
 
+    caveat: ClaimCaveat | None = None
     if cited:
         cautions = measurement_cautions(
             claim.statement,
@@ -187,10 +189,12 @@ def _bind_claim(
         )
         if note := null_effect_note(
             claim.statement,
-            [*claim.quotes.values(), *(record.excerpt for record in cited)],
+            # Elsewhere, a long article may test another outcome for equivalence.
+            [*claim.quotes.values()],
             german=german,
         ):
             cautions = [*cautions, note]
+            caveat = ClaimCaveat.EQUIVALENCE_TEST
         notes.extend(cautions)
         if conflict := unit_issue(claim.statement, [record.excerpt for record in cited]):
             confidence = Confidence.LOW
@@ -206,6 +210,8 @@ def _bind_claim(
             "counter_evidence": counters,
             "confidence": confidence,
             "uncertainty_notes": list(dict.fromkeys(notes)),
+            # Never keep a value from elsewhere.
+            "caveat": caveat,
         }
     )
 

@@ -340,6 +340,28 @@ The [metadata replay](../paired-eval.md#checking-for-copies-without-another-paid
 documents the effect on previously selected sources. Truncated titles
 and ambiguous labels can still leave duplicates.
 
+### Interpreting equivalence tests in graph v20
+
+Both [hybrid-work answers in the third comparison](../paired-eval.md#third-comparison-with-shorter-claims)
+described the performance effect as zero. The [study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/)
+tested equivalence within a margin. A successful test still allows a
+difference inside that range. [Equivalence and noninferiority](https://pmc.ncbi.nlm.nih.gov/articles/PMC9106130/)
+answer different questions.
+
+The report contract can attach `caveat: "equivalence_test"` to a claim
+that denies an effect. The claim must name an equivalence test or cite
+a single sentence attributing a null result to one. Other paragraphs in
+the paper cannot trigger the note. The check skips qualified statements
+that give a bound, statements about statistical significance and references
+to noninferiority. A single sentence describing two outcomes can still
+associate the test with the wrong result.
+
+The marker is optional and comes from code. It gives neither a test outcome
+nor a numerical bound. The report shows a short explanation with the claim
+and keeps the longer version in `uncertainty_notes`. A summary using a
+confirmed claim of this kind includes the explanation once. Neither the
+verified statement nor its verdict changes. No extra model call is made.
+
 ### Claim verification
 
 - One pair per call. A failed pair never stops another.

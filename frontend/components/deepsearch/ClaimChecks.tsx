@@ -1,6 +1,6 @@
 import type { ClaimCheck, PublicResearchReport } from '@/lib/types'
 import { foundBy } from './TrackLanes'
-import Verdict, { verdictNote } from './Verdict'
+import Verdict, { ClaimCaveat, verdictNote } from './Verdict'
 
 /** Private diagnostic. The share, printed report and exports use only the public report. */
 export function ClaimChecks({ report, checks }: { report: PublicResearchReport; checks: ClaimCheck[] }) {
@@ -20,6 +20,7 @@ export function ClaimChecks({ report, checks }: { report: PublicResearchReport; 
           return (
             <li key={claim.id}>
               <b>{claim.statement}</b>
+              <ClaimCaveat claim={claim} />
               <p>
                 {matches.size} von {ids.length} {ids.length === 1 ? 'Quelle' : 'Quellen'} geprüft
               </p>

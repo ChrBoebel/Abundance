@@ -135,10 +135,21 @@ const revealed = {
 }
 const uncheckedNotices = 'Hinweise auf zurückgezogene Arbeiten konnten nicht vollständig geprüft werden.'
 
+const equivalenceNote = 'Zur Einordnung: Ein Äquivalenztest prüft, ob eine Wirkung innerhalb festgelegter Grenzen liegt. ' +
+  'Auch ein erfolgreicher Test würde nicht zeigen, dass sie genau null ist.'
+const caveatText = 'Ein Äquivalenztest zeigt nicht, dass eine Wirkung genau null ist.'
+/** Only the marker of the service counts, neither an unknown one nor the words in a claim or its notes. */
+const equivalence = [
+  { statement: 'Die Leistung unterschied sich laut Äquivalenztest nicht.', caveat: 'equivalence_test', uncertainty_notes: [equivalenceNote] },
+  { caveat: 'future_test' },
+  { statement: 'Ein Äquivalenztest wurde nicht berichtet.', uncertainty_notes: ['Ein Äquivalenztest fehlt.'] },
+]
+
 /** Two retracted works were removed. An uncertain match and a concern stay as warnings. */
 const noted = {
   report: {
     ...report, title: 'Bericht mit Publikationshinweisen',
+    claims: claims.map((claim, i) => ({ ...claim, ...equivalence[i] })),
     evidence: evidence.map((source) => ({
       ...source, ...(source.id === 'original' ? { notice: concern } : source.id === 'reply' ? { notice: possible } : {}),
     })),
@@ -412,6 +423,26 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
     assert.doesNotMatch(await page.content(), /PRIVATE/)
     await fits()
   }
+  // A closed claim shows the caveat next to its unchanged verdict, and only the marked claim does.
+  const checkCaveat = async (shared = false) => {
+    const claim = section('Durch Quellen gestützt').locator('details').filter({ hasText: equivalence[0].statement })
+    await expect(claim).not.toHaveAttribute('open')
+    await expect(claim.locator('summary small.claimCaveat')).toBeVisible()
+    await expect(page.locator('.findings summary small.claimCaveat')).toHaveText([caveatText])
+    const rating = page.locator('details').filter({ has: page.getByText('Aussagen bewerten', { exact: true }) })
+    if (shared) return expect(page.locator('.claimCaveat')).toHaveCount(1)
+    // The private lists repeat it, since they show the claim without its report.
+    const privateLists = [[protocol, page.locator('.pairChecks')], [rating.locator('summary'), rating]]
+    for (const [toggle, list] of privateLists) {
+      const caveat = list.locator('small.claimCaveat')
+      await expect(caveat).toHaveText([caveatText])
+      await expect(caveat).toBeHidden()
+      await toggle.click()
+      await expect(caveat).toBeVisible()
+      await fits()
+    }
+    for (const [toggle] of privateLists.reverse()) await toggle.click()
+  }
   await checkExcluded()
   finish(noted)
   await expect(heading(noted.report.title)).toBeVisible()
@@ -420,10 +451,14 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   await evidenceCounts(2, 1, 1, 1)
   // A closed claim already warns about its source.
   await expect(section('Durch Quellen gestützt').locator('.claimNotice')).toHaveText(/Quelle mit Hinweis:\s*Bedenken der Redaktion/)
+  await checkCaveat()
   assert.match(await stored(), /"excluded"/)
+  assert.match(await stored(), /"caveat":"equivalence_test"/)
+  assert.doesNotMatch(await stored(), /future_test/)
   assert.doesNotMatch(await stored(), leaked)
   const notices = await exported()
   const [sources, removed] = notices.split('## Ausgeschlossene Arbeiten')
+  assert.equal(sources.split(equivalenceNote).length, 2, 'The full note belongs to the marked claim, once')
   assert.match(sources, /Kritische Replikation[^\n]+Möglicherweise zurückgezogen, Zuordnung unsicher laut Retraction Watch/)
   assert.match(sources, /Randomisiertes Experiment[^\n]+Bedenken der Redaktion laut Seite der Publikation/)
   assert.doesNotMatch(sources, /gesperrte Studie/)
@@ -435,6 +470,9 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   assert.doesNotMatch(notices, leaked)
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.printVersion').getByRole('heading', { name: '2 zurückgezogene Werke ausgeschlossen' })).toBeVisible()
+  // Print shows every note in full and needs no short form.
+  await expect(page.locator('.printVersion').getByText(equivalenceNote)).toBeVisible()
+  await expect(page.locator('.printVersion')).not.toContainText(caveatText)
   await page.emulateMedia({ media: 'screen' })
 
   await start('Lauf mit defekten Feldern')
@@ -476,6 +514,7 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
     record('joint', 'Gespeicherter v14-Lauf', { report, evaluation, claim_checks, metrics }),
     record('older', 'Gespeicherter v13-Lauf', older),
     record('unchecked', 'Gespeicherter Lauf ohne Prüfung', unchecked),
+    record('noted', 'Gespeicherter Lauf mit Hinweisen', noted),
   ]
   await page.evaluate(() => localStorage.removeItem('abundance_history'))
   await Promise.all([page.waitForResponse('**/api/research-runs'), page.reload()])
@@ -487,6 +526,10 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
   await open(/^Gespeicherter v14-Lauf/)
   await expect(section('Nicht bestätigt').locator('summary')).toHaveCount(3)
   await expect(lanes).toHaveCount(3)
+  await expect(page.locator('.claimCaveat')).toHaveCount(0)
+  await open(/^Gespeicherter Lauf mit Hinweisen/)
+  await expect(heading(noted.report.title)).toBeVisible()
+  await checkCaveat()
   await open(/^Gespeicherter v13-Lauf/)
   await expect(heading(older.report.title)).toBeVisible()
   await expect(section('Kernaussagen').locator('summary')).toHaveCount(4)
@@ -529,8 +572,14 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
     await evidenceCounts(...counts)
     // Reports from before the check say nothing about it.
     await expect(noticeState).toHaveCount(0)
-    if (run === noted) await checkExcluded()
-    else await expect(excluded).toHaveCount(0)
+    if (run === noted) {
+      assert.doesNotMatch(body, /future_test/)
+      await checkCaveat(true)
+      await checkExcluded()
+    } else {
+      await expect(page.locator('.claimCaveat')).toHaveCount(0)
+      await expect(excluded).toHaveCount(0)
+    }
     await fits()
   }
   // The bundled catalog sample has no list of notices and must say so.

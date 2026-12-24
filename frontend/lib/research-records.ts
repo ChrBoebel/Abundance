@@ -213,6 +213,7 @@ export function publicReportFromUnknown(value: unknown): PublicResearchReport | 
       confidence: item.confidence as 'low' | 'medium' | 'high',
       uncertainty_notes: item.uncertainty_notes,
       ...(CLAIM_VERDICTS.includes(item.verdict) ? { verdict: item.verdict as ClaimVerdict } : {}),
+      ...(item.caveat === 'equivalence_test' ? { caveat: 'equivalence_test' as const } : {}),
     }]
   })
 

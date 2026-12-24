@@ -199,6 +199,18 @@ The result was identical for every record. The scan reproduced the
 catalog digest. This checks for unintended changes to stored titles.
 The same papers can appear under different headings in web search.
 
+## Checking the interpretation of a null result
+
+The [v20 reporting rule](adr/0005-joint-multi-agent-deepsearch.md#interpreting-equivalence-tests-in-graph-v20)
+adds a visible caveat when an equivalence result reads as an exact zero.
+We replayed the 148 statement strings from the same 31 completed reports
+without sending any new requests. The check used a placeholder source
+and no private quotations. Fourteen statements triggered the caveat,
+including the performance claim in both v18 hybrid-work reports.
+All 148 statements remained unchanged. This tests the reporting rule on
+the statements alone. It does not recheck their evidence or measure
+how often a future reader will interpret a claim correctly.
+
 ## Matched conditions
 
 Run the cases on one checkout, in fresh processes, with the same model,

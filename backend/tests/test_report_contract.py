@@ -4,6 +4,7 @@ from abundance_research.application.rendering import (
     finalize_report,
     public_report_payload,
 )
+from abundance_research.application.wording import null_effect_note
 from abundance_research.domain import (
     Claim,
     Confidence,
@@ -354,3 +355,41 @@ def test_a_low_quality_primary_record_cannot_clear_a_measurement_warning():
     result = finalize_report(draft(claim), evidence=[source("a"), source("b"), weak])
     assert result.claims[0].confidence is Confidence.MEDIUM
     assert "primary source" in result.claims[0].uncertainty_notes[0]
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_only_the_cited_passage_can_bring_up_an_equivalence_test(language):
+    tested = "Equivalence tests showed no change in quality."
+    other = "Costs were the same in both groups."
+    article = source("a", excerpt=f"{tested} {other} The equivalence margin was 2 points.")
+
+    def notes(statement, quote):
+        claim = Claim(statement=statement, evidence_ids=["a"], quotes={"a": quote})
+        [bound] = finalize_report(draft(claim), evidence=[article], language=language).claims
+        assert bound.statement == statement
+        return [note for note in bound.uncertainty_notes if "quivalen" in note]
+
+    assert notes("There was no change in costs.", other) == []
+    assert notes("There was no significant change in quality.", tested) == []
+    assert notes("There was no change in quality.", tested) == [
+        null_effect_note("There was no change in quality.", [tested], german=language == "de")
+    ]
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_the_caveat_marks_exactly_the_claims_with_the_equivalence_note(language):
+    tested = "Equivalence tests showed no change in quality."
+    claims = [
+        Claim(statement="There was no change in quality.", evidence_ids=["a"], quotes={"a": tested}),
+        # A caveat from elsewhere is neither trusted nor published.
+        Claim(statement="Costs rose.", evidence_ids=["a"], caveat="equivalence_test"),
+        Claim(statement="There was no change in quality.", evidence_ids=[], quotes={"a": tested}),
+    ]
+    report = finalize_report(draft(*claims), evidence=[source("a", excerpt=tested)], language=language)
+    marked, *others = public_report_payload(report)["claims"]
+    assert marked["caveat"] == "equivalence_test"
+    assert sum("quivalen" in note for note in marked["uncertainty_notes"]) == 1
+    # Clients of older reports see the same fields as before.
+    assert all("caveat" not in claim for claim in others)
+    assert Claim.model_validate({"statement": "An older claim."}).caveat is None
+    assert "caveat" not in Claim.model_json_schema()["properties"]

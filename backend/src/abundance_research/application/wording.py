@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from abundance_research.domain import Claim
+
 _END = r"(?:e[nmrs]?)?"
 _NO_MEDIUM = r"(?![\s-]+(?:text|article|paper|pdf|version|issue|access|sample|model|dataset|data)\b)"
 _COMPLETE_SOURCE = (
@@ -159,23 +161,90 @@ _NO_EFFECT = re.compile(
     r"|\bunaffected\b|\bunverändert\b",
     re.IGNORECASE,
 )
-_EQUIVALENCE = re.compile(
-    r"\bequivalence\s+(?:test|margin|bound)|\btost\b|\bnon-?inferior|äquivalenztest|äquivalenzgrenz|nichtunterlegen",
+_EQUIVALENCE_TEST = re.compile(r"\bequivalence\s+test|\btost\b|äquivalenztest", re.IGNORECASE)
+# Here the test itself is the subject that reports the result. A test that was only
+# planned, failed or ran elsewhere in the study does not match.
+_TEST_REPORTS = re.compile(
+    r"(?:\bequivalence\s+tests?|\btost)\s+(?:showed|shows?|found|indicated?|confirmed|demonstrated)\s+(?:that|no)\b"
+    r"|äquivalenztests?\s+(?:zeig(?:t|te|ten|en)|erg(?:ab|aben|ibt|eben)|bestätig(?:t|te|ten|en)|belegt?e?n?)"
+    r"(?:,\s+dass|\s+kein\w*)\b",
     re.IGNORECASE,
 )
+# Neither a missing significance nor a one-sided test is a test of equivalence.
+_OTHER_TEST = re.compile(r"signifi|non[\s-]?inferior|nicht[\s-]?unterlegen", re.IGNORECASE)
+_SEVERAL_SENTENCES = re.compile(r"[.!?]\s+\S")
 _BOUNDS = re.compile(r"\b(?:margin|bounds?|grenze\w*|within|innerhalb|höchstens|at most)\b", re.IGNORECASE)
 
 
+def _reports_equivalence_test(passage: str) -> bool:
+    """Tell whether the whole passage is the null result of an equivalence test.
+
+    With a second sentence, a claim could rest on that one and on another outcome.
+    """
+    return bool(
+        _TEST_REPORTS.search(passage)
+        and _NO_EFFECT.search(passage)
+        and not _OTHER_TEST.search(passage)
+        and not _SEVERAL_SENTENCES.search(passage)
+    )
+
+
 def null_effect_note(statement: str, passages: Sequence[str], *, german: bool) -> str | None:
-    """Explain what an equivalence test shows if a claim reads as `no effect at all`."""
-    if not _NO_EFFECT.search(statement) or _BOUNDS.search(statement):
+    """Explain equivalence tests if a claim based on one reads as `no effect at all`.
+
+    `passages` are the cited quotes of the claim and never the text around them. The
+    note says what such a test can show, not that one was passed.
+    """
+    if (
+        not _NO_EFFECT.search(statement)
+        or _BOUNDS.search(statement)
+        or _OTHER_TEST.search(statement)
+    ):
         return None
-    if not any(_EQUIVALENCE.search(text) for text in (statement, *passages)):
+    if not _EQUIVALENCE_TEST.search(statement) and not any(map(_reports_equivalence_test, passages)):
         return None
     return (
-        "Ein Äquivalenztest spricht gegen Effekte oberhalb einer festgelegten Grenze. "
-        "Er beweist nicht, dass die Wirkung genau null ist."
+        "Zur Einordnung: Ein Äquivalenztest prüft, ob eine Wirkung innerhalb festgelegter Grenzen "
+        "liegt. Auch ein erfolgreicher Test würde nicht zeigen, dass sie genau null ist."
         if german
-        else "An equivalence test speaks against effects beyond a set margin. "
-        "It does not prove that the effect is exactly zero."
+        else "For context: An equivalence test checks whether an effect lies within set margins. "
+        "Even a successful test would not show that it is exactly zero."
     )
+
+
+def explain_equivalence(
+    parts: Sequence[tuple[str, Sequence[Claim]]], *, german: bool
+) -> list[str]:
+    """Add the note of a claim to the first summary text that cites such a claim.
+
+    Each text comes with its confirmed claims. The condition is the same as for the
+    note on the claim itself, and the verified statement stays as it was checked.
+    """
+    texts = [text for text, _ in parts]
+    for place, (text, claims) in enumerate(parts):
+        for claim in claims:
+            if note := null_effect_note(claim.statement, [*claim.quotes.values()], german=german):
+                texts[place] = f"{text} {note}"
+                return texts
+    return texts
+
+
+# German notes sometimes use the English name of an input field. It stands for the
+# passage that was read. The whole source may well contain what the passage lacks.
+_FINDING_TERMS = tuple(
+    (re.compile(rf"\b{term}(?![\w-])"), plain)
+    for term, plain in (
+        (r"([Ii])(?:m|n dem) Finding", "n der zitierten Textstelle"),
+        (r"([Ii])n den Findings", "n den zitierten Textstellen"),
+        (r"([Ll])aut (?:dem )?Finding", "aut der zitierten Textstelle"),
+        (r"([Dd])as Finding", "ie zitierte Textstelle"),
+        (r"([Dd])es Findings", "er zitierten Textstelle"),
+    )
+)
+
+
+def without_finding_terms(note: str) -> str:
+    """Replace the internal word `Finding` where its German phrase is unambiguous."""
+    for term, plain in _FINDING_TERMS:
+        note = term.sub(rf"\g<1>{plain}", note)
+    return note

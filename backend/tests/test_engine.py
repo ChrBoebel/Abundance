@@ -122,7 +122,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     assert data["evaluation"]["evidence_assessment"]["status"] == "complete"
 
     metrics = events[-2].data["metrics"]
-    assert metrics["manifest"]["graph_version"] == "research-graph-v19"
+    assert metrics["manifest"]["graph_version"] == "research-graph-v20"
     assert {item["operation"] for item in metrics["operations"]} == {
         "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",
@@ -714,6 +714,25 @@ async def test_optional_roles_may_fail_after_the_evidence_is_paid_for() -> None:
     assert report["summary"] == report["claims"][0]["statement"]
     assert events[-2].data["metrics"]["failed_operation_count"] == 3
     assert "private provider details" not in str(events)
+
+
+async def test_an_equivalence_test_is_explained_even_without_a_written_summary() -> None:
+    statement = "An equivalence test showed that the outcome did not change."
+
+    class Unwritten(FakeModel):
+        async def compose_claims(self, *args, **options):
+            claims = await super().compose_claims(*args, **options)
+            return [claims[0].model_copy(update={"statement": statement})]
+
+        async def write_report(self, *args, model):
+            raise unavailable()
+
+    verifier = FakeVerifier()
+    report = published(await collect(joint(Unwritten(), verifier=verifier)))["report"]
+    assert report["claims"][0]["statement"] == statement
+    assert report["claims"][0]["verdict"] == "supports"
+    assert report["summary"].startswith(f"{statement} ")
+    assert "exactly zero" in report["summary"] or "genau null" in report["summary"]
 
 
 async def test_soft_cost_limit_skips_only_optional_work() -> None:

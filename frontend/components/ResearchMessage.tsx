@@ -6,6 +6,7 @@ import { Check, Download, Printer, Share2, ThumbsDown, ThumbsUp } from 'lucide-r
 import { ReportBody } from './Report'
 import { RunDiagnostics } from './deepsearch/RunDiagnostics'
 import { ClaimChecks } from './deepsearch/ClaimChecks'
+import { ClaimCaveat } from './deepsearch/Verdict'
 import { reviewCoverage } from '@/lib/run-diagnostics'
 import { MODEL_DISPLAY_NAMES } from '@/lib/model-catalog'
 import { asMarkdown } from '@/lib/report'
@@ -177,6 +178,7 @@ export default function ResearchMessage({ question, message }: ResearchMessagePr
                 >
                   <p className="mb-2 text-sm">
                     <strong>Aussage {index + 1}:</strong> {claim.statement}
+                    <ClaimCaveat claim={claim} />
                   </p>
                   <div
                     className="flex flex-wrap gap-2"

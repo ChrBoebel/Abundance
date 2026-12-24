@@ -77,6 +77,7 @@ from abundance_research.application.settlement import (
     unread_question,
 )
 from abundance_research.application.wording import (
+    explain_equivalence,
     is_other_language,
     language_name,
     language_of,
@@ -113,7 +114,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v19"
+RESEARCH_GRAPH_VERSION = "research-graph-v20"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 
@@ -1547,10 +1548,13 @@ class AbundanceResearchGraph:
                 data={"run_id": command.run_id, "confirmed_claim_count": len(confirmed)},
             ),
         )
+        german = (command.inquiry.language or "de")[:2] == "de"
         # Without a summary, the deterministic contract states what is missing.
         text = ReportText(
             title=plan.objective[:300],
-            summary="\n\n".join(claim.statement for claim in confirmed),
+            summary="\n\n".join(
+                explain_equivalence([(claim.statement, [claim]) for claim in confirmed], german=german)
+            ),
         )
         if confirmed:
             try:
@@ -1574,7 +1578,6 @@ class AbundanceResearchGraph:
                 # The checked claims are paid for and complete without prose.
                 pass
         evidence = order_evidence(_validated(state["evidence"], EvidenceRecord), claims)
-        german = (command.inquiry.language or "de")[:2] == "de"
         report = finalize_report(
             ResearchReport(
                 inquiry_id=command.inquiry.id,

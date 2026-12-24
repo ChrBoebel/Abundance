@@ -230,6 +230,12 @@ export interface CounterEvidence {
 /** `not_checked` marks a technical failure and is never a judgement about the claim. */
 export type ClaimVerdict = 'supports' | 'contradicts' | 'insufficient' | 'unverifiable' | 'not_checked'
 
+/**
+ * How to read a claim that denies an effect and mentions an equivalence test. It does not say whether the
+ * test succeeded or which margin it used. The full text is always part of `uncertainty_notes`.
+ */
+export type ClaimCaveat = 'equivalence_test'
+
 export interface PublicClaim {
   id: string
   statement: string
@@ -239,6 +245,8 @@ export interface PublicClaim {
   uncertainty_notes: string[]
   /** Missing if the run did not verify claims or predates published verdicts. */
   verdict?: ClaimVerdict
+  /** Independent of the verdict. Missing in older reports. */
+  caveat?: ClaimCaveat
 }
 
 export interface OpenQuestion {

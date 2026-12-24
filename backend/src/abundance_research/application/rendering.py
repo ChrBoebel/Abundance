@@ -227,14 +227,18 @@ def finalize_report(
 
 
 def _public_claim(claim: Claim) -> dict[str, Any]:
-    """Drop private quotes, and the verdict if the claim was never verified."""
-    payload = claim.model_dump(mode="json", exclude={"quotes", "verdict"})
+    """Drop private quotes, and optional fields that say nothing about this claim."""
+    payload = claim.model_dump(mode="json", exclude={"quotes", "verdict", "caveat"})
     for counter in payload["counter_evidence"]:
         counter.pop("quotes", None)
         counter.pop("narrows", None)
         if counter["verdict"] is None:
             del counter["verdict"]
-    return payload | ({"verdict": claim.verdict.value} if claim.verdict else {})
+    return (
+        payload
+        | ({"verdict": claim.verdict.value} if claim.verdict else {})
+        | ({"caveat": claim.caveat.value} if claim.caveat else {})
+    )
 
 
 def public_report_payload(report: ResearchReport) -> dict[str, Any]:

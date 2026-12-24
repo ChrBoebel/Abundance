@@ -415,6 +415,21 @@ def test_summary_keeps_only_sentences_that_confirmed_claims_carry() -> None:
     )
 
 
+def test_the_summary_explains_an_equivalence_test_without_touching_the_claim() -> None:
+    claim = Claim(
+        statement="Null-Äquivalenztests zeigten, dass Licht die Ernte nicht beeinflusste.",
+        quotes={"e": "Null equivalence tests showed that light did not affect yield."},
+    )
+    inquiry = INQUIRY.model_copy(update={"language": "de"})
+    stated = "Das Licht hatte bei der Ernte keinen Einfluss auf die Menge."
+    for sentences in ([{"text": stated, "claims": ["C1"]}], []):
+        draft = ReportDraft(title="Bericht", summary=sentences)
+        report = OpenRouterResearchModel.bind_report(inquiry, {"C1": claim}, draft)
+        opening = stated if sentences else claim.statement
+        assert report.summary.startswith(f"{opening} Zur Einordnung: Ein Äquivalenztest ")
+        assert report.summary.count("genau null") == 1
+
+
 def test_summary_falls_back_to_the_confirmed_claims() -> None:
     assert summarize(("Attrition fell by 99 percent.", ["C1"])) == (
         "Attrition fell by 33 percent.\n\nGrades did not differ over 24 months."
