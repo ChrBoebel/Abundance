@@ -28,7 +28,9 @@ def _source(number: int, title: str, url: str, **fields: Any) -> dict[str, Any]:
         "is_primary": True,
         "published_at": None,
         "origins": ["web"],
+        "cited": True,
         "used": True,
+        "secondary": False,
         **fields,
     }
 
@@ -38,7 +40,8 @@ def unchecked_result() -> dict[str, Any]:
     result = joint_result()
     del result["claim_checks"]
     for claim in result["report"]["claims"]:
-        claim |= {"verdict": "not_checked", "counter_evidence": []}
+        for item in (claim, *claim["counter_evidence"]):
+            item["verdict"] = "not_checked"
     for source in result["report"]["evidence"]:
         source["used"] = False
     summary = result["evaluation"]["claim_verification"]
@@ -70,7 +73,7 @@ def joint_result() -> dict[str, Any]:
         ),
         _source(2, "Second", "https://example.org/two?page=2&access_token=PRIVATE#x"),
         _source(3, "Third", "https://user:PRIVATE@example.org/three"),
-        _source(4, "Fourth", "https://example.org/four", used=False),
+        _source(4, "Fourth", "https://example.org/four", used=False, secondary=True),
     ]
     ids = [item["id"] for item in evidence]
     claims = [
@@ -87,7 +90,17 @@ def joint_result() -> dict[str, Any]:
             [
                 ([ids[0]], []),
                 ([ids[1], ids[3]], []),
-                ([ids[2]], [{"summary": PRIVATE, "evidence_ids": [ids[1]], "impact": "low"}]),
+                (
+                    [ids[2]],
+                    [
+                        {
+                            "summary": PRIVATE,
+                            "evidence_ids": [ids[1]],
+                            "impact": "low",
+                            "verdict": "supports",
+                        }
+                    ],
+                ),
             ],
             1,
         )
@@ -117,6 +130,7 @@ def joint_result() -> dict[str, Any]:
                         "query_count": 1,
                         "hit_count": 4,
                         "opened_count": int(origin == "catalog"),
+                        "cited_count": 2,
                         "used_count": 1,
                     }
                     for origin in origins

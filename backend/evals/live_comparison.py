@@ -216,8 +216,9 @@ def acceptance_failures(result: dict[str, Any]) -> list[str]:
 def all_unchecked(result: dict[str, Any]) -> bool:
     """Confirm that a run without verification presents nothing as checked."""
     return not result.get("claim_checks") and all(
-        item.get("verdict") == "not_checked" and not item.get("counter_evidence")
-        for item in result["report"]["claims"]
+        item.get("verdict") == "not_checked"
+        for claim in result["report"]["claims"]
+        for item in (claim, *claim.get("counter_evidence", []))
     )
 
 

@@ -29,8 +29,36 @@ def test_export_links_claims_to_sources_without_private_data():
         {"source": "S4", "verdict": "insufficient", "bound": True},
     ]
     assert trace["claims"][2]["counter"] == ["S2"]
+    assert trace["claims"][2]["counterVerdicts"] == {"S2": "supports"}
+    assert "counterVerdicts" not in trace["claims"][0]
+    assert [item["cited"] for item in trace["sources"]] == [True] * 4
+    assert [item["secondary"] for item in trace["sources"]] == [False, False, False, True]
+    assert trace["tracks"][0]["cited_count"] == 2
     assert trace["sourceUse"] == {"used": 3, "minimum": 0.5}
     assert trace["question"] == recorder.CASES["hybrid-work"].inquiry
+
+
+def test_older_reports_leave_the_new_fields_unknown():
+    result = joint_result()
+    for item in result["report"]["evidence"]:
+        del item["cited"], item["secondary"]
+    for row in result["report"]["tracks"]:
+        row["cited_count"] = None
+    del result["report"]["claims"][2]["counter_evidence"][0]["verdict"]
+    trace = recorder.record(result)
+    assert trace["claims"][2]["counter"] == ["S2"]
+    text = json.dumps(trace)
+    assert not any(name in text for name in ("cited", "secondary", "counterVerdicts"))
+
+
+def test_source_of_an_unchecked_objection_is_never_reported_as_checked():
+    result = joint_result()
+    objections = result["report"]["claims"][2]["counter_evidence"]
+    objections[:0] = [{**objections[0], "verdict": "not_checked"}]
+    assert recorder.record(result)["claims"][2]["counterVerdicts"] == {"S2": "not_checked"}
+    objections[0]["verdict"] = "contradicts"
+    with pytest.raises(ValueError):
+        recorder.record(result)
 
 
 def test_export_keeps_cost_credits_models_and_sizes():
@@ -79,6 +107,7 @@ def test_run_without_verification_marks_every_claim_and_pair(monkeypatch, tmp_pa
     pairs = [pair for claim in trace["claims"] for pair in claim["pairs"]]
     assert all((pair["verdict"], pair["bound"]) == ("not_checked", False) for pair in pairs)
     assert trace["sourceUse"]["used"] == 0
+    assert trace["claims"][2]["counterVerdicts"] == {"S2": "not_checked"}
     path = tmp_path / "result.json"
     path.write_text(json.dumps(unchecked_result()))
     monkeypatch.setattr(sys, "argv", ["record", str(path)])
@@ -86,10 +115,12 @@ def test_run_without_verification_marks_every_claim_and_pair(monkeypatch, tmp_pa
     assert "verification was off" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("verdict", ["supports", "insufficient"])
-def test_run_without_verification_may_not_show_a_verdict(verdict):
+@pytest.mark.parametrize("verdict", ["supports", "insufficient", None])
+@pytest.mark.parametrize("objection", [False, True])
+def test_run_without_verification_may_not_show_a_verdict(verdict, objection):
     result = unchecked_result()
-    result["report"]["claims"][0]["verdict"] = verdict
+    claim = result["report"]["claims"][2]
+    (claim["counter_evidence"][0] if objection else claim)["verdict"] = verdict
     with pytest.raises(ValueError):
         recorder.record(result)
 

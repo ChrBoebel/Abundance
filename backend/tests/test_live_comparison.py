@@ -442,6 +442,17 @@ def test_run_without_verification_must_mark_every_claim():
     assert runner.acceptance_failures(result) == ["unchecked_claim_not_marked"]
 
 
+@pytest.mark.parametrize("verdict", ["supports", "contradicts", None])
+def test_objection_without_verification_must_be_marked(verdict):
+    result = unchecked_result()
+    objection = result["report"]["claims"][2]["counter_evidence"][0]
+    assert objection["verdict"] == "not_checked" and runner.all_unchecked(result)
+    objection["verdict"] = verdict
+    assert runner.acceptance_failures(result) == ["unchecked_claim_not_marked"]
+    del objection["verdict"]
+    assert not runner.all_unchecked(result)
+
+
 def test_joint_run_needs_every_track_and_an_opened_original():
     result = joint_result()
     assert runner.track_failures(result, strict=True) == []

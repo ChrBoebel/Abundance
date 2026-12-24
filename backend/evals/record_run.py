@@ -78,6 +78,8 @@ VERIFICATION = (
 TRACK = ("origin", "status", "query_count", "hit_count", "opened_count", "used_count")
 SEARCH = ("origin", "round", "relation", "hits", "leads", "failed")
 ROUND = ("round", "leads", "opened", "gaps", "followUps")
+# The only results that a report publishes for an objection.
+COUNTER_VERDICTS = {"supports", "not_checked"}
 PASSAGE = ("text_basis", "document_id", "start", "end")
 _SECRET_PARAMETER = re.compile(
     r"key|token|auth|secret|passw|signature|credential|session|jwt|^(?:sig|sid|code|x-amz-.*|x-goog-.*)$",
@@ -169,6 +171,27 @@ def _checks(result: Mapping[str, Any]) -> list[dict[str, Any]]:
     return checks
 
 
+def _objections(claim: Mapping[str, Any], names: Mapping[str, str]) -> dict[str, Any]:
+    """Name the sources of all objections and keep unchecked ones recognizable."""
+    counter: dict[str, None] = {}
+    verdicts: dict[str, str] = {}
+    for item in claim["counter_evidence"]:
+        verdict = item.get("verdict")
+        if verdict is not None and verdict not in COUNTER_VERDICTS:
+            raise ValueError("An objection has an unexpected verdict.")
+        for key in item["evidence_ids"]:
+            counter[names[key]] = None
+            # One unchecked use is enough, since the export does not list objections.
+            if verdict and verdicts.get(names[key]) != "not_checked":
+                verdicts[names[key]] = verdict
+    return {"counter": list(counter), **({"counterVerdicts": verdicts} if verdicts else {})}
+
+
+def _optional(row: Mapping[str, Any], *keys: str) -> dict[str, Any]:
+    """Copy fields of newer reports. A missing value stays unknown."""
+    return {key: row[key] for key in keys if row.get(key) is not None}
+
+
 def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, Any]:
     """Project one joint run and refuse a result that cannot prove its numbers."""
     if result.get("error") or not {"report", "metrics", "trace", "setup"} <= result.keys():
@@ -190,6 +213,7 @@ def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, 
             "url": public_url(item["url"]),
             "origins": list(item["origins"]),
             "used": item["used"],
+            **_optional(item, "cited", "secondary"),
             **({"passage": _pick(item["passage"], PASSAGE)} if item.get("passage") else {}),
         }
         for item in report["evidence"]
@@ -206,14 +230,13 @@ def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, 
                     "bound": bool(row and row["has_exact_quote"]),
                 }
             )
-        counter = (key for item in claim["counter_evidence"] for key in item["evidence_ids"])
         claims.append(
             {
                 "id": f"A{number}",
                 "verdict": claim["verdict"],
                 **({"statement": claim["statement"]} if statements else {}),
                 "pairs": pairs,
-                "counter": [names[key] for key in dict.fromkeys(counter)],
+                **_objections(claim, names),
             }
         )
     return {
@@ -233,7 +256,9 @@ def record(result: Mapping[str, Any], *, statements: bool = False) -> dict[str, 
             "abstracts": encoder_name(origin["corpus_vectors"]),
             "notes": encoder_name(origin["vectors"]),
         },
-        "tracks": [_pick(row, TRACK) for row in report["tracks"]],
+        "tracks": [
+            {**_pick(row, TRACK), **_optional(row, "cited_count")} for row in report["tracks"]
+        ],
         "searches": [_pick(row, SEARCH) for row in result["trace"]["searches"]],
         "rounds": [_pick(row, ROUND) for row in result["trace"]["rounds"]],
         "sources": sources,
