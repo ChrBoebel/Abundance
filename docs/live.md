@@ -88,6 +88,11 @@ error code. The archived metrics cannot tell which three claims lacked a
 bound verdict or why. All seven operation spans completed. A successful
 span alone does not establish that the verifier covered every claim.
 
+An offline [five-pair regression](../backend/tests/test_engine.py) reproduced
+the same coverage with a simulated timeout. Graph v9 now preserves a known
+batch failure code alongside retained results. This is a possible cause of
+partial coverage. It does not diagnose the earlier live run retroactively.
+
 The report gave the correct sample size (1,612 participants),
 attrition rates (7.2% and 4.8%) and interpretation of the difference
 (2.4 percentage points, about one third). Its description of performance

@@ -14,8 +14,10 @@ from langchain_openrouter import ChatOpenRouter
 from pydantic import BaseModel, Field, SecretStr, ValidationError
 
 from abundance_research.application.claim_verification import (
+    PartialClaimVerifications,
     claim_content_sha256,
     verification_excerpt,
+    verification_quote,
 )
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.evidence_assessment import (
@@ -690,6 +692,7 @@ class OpenRouterResearchModel:
             if evidence_id in evidence
         ][: self._verification_max_pairs]
         verifications: list[ClaimEvidenceVerification] = []
+        failure: ResearchFailure | None = None
         size = self._verification_batch_size
         # Two independent batches per wave bound parallel requests and keep
         # all successful verdicts in report order, even after a sibling fails.
@@ -702,18 +705,23 @@ class OpenRouterResearchModel:
                 ),
                 return_exceptions=True,
             )
-            failure: ResearchFailure | None = None
+            batch_lost = False
             for result in results:
-                if isinstance(result, ResearchFailure):
-                    failure = failure or result
-                elif isinstance(result, BaseException):
+                if isinstance(result, BaseException):
                     raise result
-                else:
-                    verifications.extend(result)
-            if failure is not None:
-                if verifications:
-                    return verifications
+                rows, batch_failure = result
+                verifications.extend(rows)
+                if batch_failure is not None:
+                    # Preserve the first known failure in report order. As
+                    # before, only a fully lost batch stops later waves.
+                    failure = failure or batch_failure
+                    batch_lost = batch_lost or not rows
+            if batch_lost:
+                break
+        if failure is not None:
+            if not verifications:
                 raise failure
+            return PartialClaimVerifications(verifications, failure.code)
         return verifications
 
     async def _verify_batch(
@@ -722,7 +730,7 @@ class OpenRouterResearchModel:
         pairs: Sequence[tuple[Claim, EvidenceRecord]],
         *,
         model: str,
-    ) -> list[ClaimEvidenceVerification]:
+    ) -> tuple[list[ClaimEvidenceVerification], ResearchFailure | None]:
         """Retry truncated batches in smaller pieces without losing their offset."""
         excerpts = {
             (claim.id, record.id): verification_excerpt(
@@ -767,14 +775,12 @@ class OpenRouterResearchModel:
                     timeout=self._verification_timeout_seconds,
                 )
             except TimeoutError as exc:
-                if verifications:
-                    return verifications
-                raise ResearchFailure(
+                return verifications, ResearchFailure(
                     FailureCode.PROVIDER_UNAVAILABLE,
                     "Die Claim-Verifikation hat das Zeitlimit überschritten.",
                     retryable=True,
                     cause=exc,
-                ) from exc
+                )
             except ResearchFailure as exc:
                 if (
                     exc.code is FailureCode.MODEL_OUTPUT_INVALID
@@ -785,15 +791,11 @@ class OpenRouterResearchModel:
                     batch_size = max(1, len(batch) // 2)
                     attempt += 1
                     continue
-                # Preserve earlier bound verdicts. The graph reports partial
-                # coverage when any expected pairs are missing.
-                if verifications:
-                    return verifications
-                raise
+                return verifications, exc
             verifications.extend(self.bind_verifications(batch, draft, excerpts=excerpts))
             offset += len(batch)
             attempt = 0
-        return verifications
+        return verifications, None
 
     @staticmethod
     def bind_verifications(
@@ -813,9 +815,8 @@ class OpenRouterResearchModel:
                 continue
             seen.add(pair_id)
             claim, record = pair
-            quote = bind_exact_quote(record, item.quote)
-            if excerpts is not None and quote and quote not in excerpts.get(pair_id, ""):
-                quote = None
+            passage = excerpts.get(pair_id, "") if excerpts is not None else record.excerpt
+            quote = bind_exact_quote(record, verification_quote(item.quote, passage))
             limitations = list(item.limitations)
             if item.quote and quote is None:
                 limitations.append(

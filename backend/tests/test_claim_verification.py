@@ -1,9 +1,14 @@
+import pytest
+
 from abundance_research.application.claim_verification import (
+    PartialClaimVerifications,
     claim_content_sha256,
     summarize_claim_verifications,
     unavailable_verification_summary,
     verification_excerpt,
+    verification_quote,
 )
+from abundance_research.application.errors import FailureCode
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.domain import (
     Claim,
@@ -114,6 +119,47 @@ def test_excerpt_selection_distinguishes_relative_percent_and_percentage_points(
 
     assert relative in verification_excerpt("Anstieg um 4 %.", source, limit=500)
     assert absolute in verification_excerpt("Anstieg um 4 Prozentpunkte.", source, limit=500)
+
+
+@pytest.mark.parametrize(
+    ("proposed", "passage"),
+    [
+        ("12 percent.", "112\npercent."),
+        ("12 percent.", "-12\npercent."),
+        ("12 percent.", "12\npercentages."),
+        ("12 percent.", "12\nPercent."),
+        ("12 percent.", "12\npercent"),
+        ("12 percent.", "12\tpercent. 12\npercent."),
+        ("word word", "word\tword\nword"),
+        ("12 percent.", "12" + " " * 2000 + "percent."),
+        ("fell by 12 percent.", "fell by at most 12\npercent."),
+    ],
+)
+def test_whitespace_recovery_rejects_changed_ambiguous_or_overlong_spans(
+    proposed: str, passage: str
+) -> None:
+    assert verification_quote(proposed, passage) is None
+
+
+def test_only_known_batch_failures_reach_partial_summaries() -> None:
+    report = report_fixture()
+    row = verification(
+        report,
+        claim_id="claim-supported",
+        evidence_id="ev-support",
+        verdict=ClaimVerificationVerdict.UNVERIFIABLE,
+        quote=None,
+    )
+    ordinary = summarize_claim_verifications(report, [row])
+    assert ordinary.status is VerificationStatus.PARTIAL
+    assert ordinary.failure_code is None
+    assert ordinary.verified_pair_count == 1
+    assert ordinary.supported_claim_count == 0
+
+    partial = PartialClaimVerifications([row], FailureCode.RATE_LIMITED)
+    assert summarize_claim_verifications(report, partial).failure_code == "rate_limited"
+    setattr(partial, "failure_code", "private provider detail")
+    assert summarize_claim_verifications(report, partial).failure_code is None
 
 
 def test_summary_uses_contradiction_precedence_and_counts_unlinked_claims() -> None:

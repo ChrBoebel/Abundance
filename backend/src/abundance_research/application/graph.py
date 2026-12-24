@@ -16,6 +16,7 @@ from langgraph.types import Overwrite, Send, StreamWriter
 from pydantic import BaseModel, ValidationError
 
 from abundance_research.application.claim_verification import (
+    PartialClaimVerifications,
     evaluate_claim_verifications,
     unavailable_verification_summary,
 )
@@ -58,7 +59,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v8"
+RESEARCH_GRAPH_VERSION = "research-graph-v9"
 OperationResult = TypeVar("OperationResult")
 ShadowRow = TypeVar("ShadowRow", bound=BaseModel)
 
@@ -643,9 +644,10 @@ class AbundanceResearchGraph:
                     report.model_copy(deep=True),
                     model=verification_model,
                 )
-                return evaluate_claim_verifications(
-                    report, _validate_shadow_rows(rows, ClaimEvidenceVerification)
-                )
+                validated = _validate_shadow_rows(rows, ClaimEvidenceVerification)
+                if isinstance(rows, PartialClaimVerifications):
+                    validated = PartialClaimVerifications(validated, rows.failure_code)
+                return evaluate_claim_verifications(report, validated)
 
             verifications, summary = await self._observe_operation(
                 writer,

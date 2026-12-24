@@ -14,6 +14,9 @@ from abundance_research.adapters.models import (
     PlanDraft,
     SynthesisDraft,
 )
+from abundance_research.application.claim_verification import (
+    summarize_claim_verifications,
+)
 from abundance_research.application.errors import ResearchFailure
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.domain import (
@@ -307,17 +310,18 @@ async def test_claim_verification_binds_pairs_and_requires_verbatim_decisive_quo
 
 
 @pytest.mark.parametrize(
-    ("tokens", "size", "truncated_calls", "expected", "verified_count"),
+    ("tokens", "size", "truncated_calls", "expected", "skipped_indices"),
     [
-        (1200, 8, set(), [2, 2, 1], 5),
-        (2400, 3, set(), [3, 2], 5),
-        (256, 8, set(), [1] * 5, 5),
-        (1200, 8, {2}, [2, 2, 1, 1, 1], 5),
-        (1200, 8, {2, 3}, [2, 2, 1], 2),
+        (1200, 8, set(), [2, 2, 1], set()),
+        (2400, 3, set(), [3, 2], set()),
+        (256, 8, set(), [1] * 5, set()),
+        (1200, 8, {2}, [2, 2, 1, 1, 1], set()),
+        (1200, 8, {2, 3}, [2, 2, 1], {2, 3, 4}),
+        (1200, 8, {2, 4, 5}, [2, 2, 1, 1, 1, 1], {3}),
     ],
 )
 async def test_verification_respects_batch_and_token_budgets(
-    tokens, size, truncated_calls, expected, verified_count
+    tokens, size, truncated_calls, expected, skipped_indices
 ) -> None:
     batches: list[int] = []
 
@@ -368,7 +372,68 @@ async def test_verification_respects_batch_and_token_budgets(
     )
     results = await adapter.verify_claims(inquiry, report, model="deepseek-v4-flash")
     assert batches == expected
-    assert [item.evidence_id for item in results] == ids[:verified_count]
+    assert [item.evidence_id for item in results] == [
+        evidence_id for i, evidence_id in enumerate(ids) if i not in skipped_indices
+    ]
+    summary = summarize_claim_verifications(report, results)
+    assert summary.failure_code == ("model_output_invalid" if skipped_indices else None)
+
+
+@pytest.mark.asyncio
+async def test_verification_retains_an_exact_span_and_timeout_after_a_split() -> None:
+    calls = []
+
+    class FakeChatModel:
+        def with_structured_output(self, schema, **kwargs):
+            return self
+
+        async def ainvoke(self, messages):
+            pairs = json.loads(messages[1].content)["pairs"]
+            calls.append([pair["evidence_id"] for pair in pairs])
+            if len(pairs) > 1:
+                return {"parsed": None}
+            pair = pairs[0]
+            if pair["evidence_id"] == "ev-2":
+                await asyncio.Event().wait()
+            return {
+                "verifications": [
+                    {
+                        "claim_id": pair["claim_id"],
+                        "evidence_id": pair["evidence_id"],
+                        "verdict": "supports",
+                        "quote": "The value fell by 12 percent.",
+                    }
+                ]
+            }
+
+    adapter = OpenRouterResearchModel(
+        "test-key",
+        verification_timeout_seconds=0.05,
+        chat_model_factory=lambda model_id, max_tokens: FakeChatModel(),
+    )
+    inquiry = Inquiry(question="Did the measured value fall?")
+    quote = "The value\nfell by 12\u00a0percent."
+    report = ResearchReport(
+        inquiry_id=inquiry.id,
+        title="Result",
+        summary="One claim.",
+        claims=[Claim(statement="The value fell.", evidence_ids=["ev-1", "ev-2"])],
+        evidence=[
+            EvidenceRecord(
+                id=f"ev-{idx}",
+                title="Result",
+                url=f"https://example.org/{idx}",
+                excerpt=f"Results. {quote} Discussion.",
+            )
+            for idx in (1, 2)
+        ],
+    )
+    rows = await adapter.verify_claims(inquiry, report, model="deepseek-v4-flash")
+    assert calls == [["ev-1", "ev-2"], ["ev-1"], ["ev-2"]]
+    assert [row.quote for row in rows] == [quote]
+    summary = summarize_claim_verifications(report, rows)
+    assert summary.verified_pair_count == summary.supported_claim_count == 1
+    assert summary.failure_code == "provider_unavailable"
 
 
 @pytest.mark.asyncio

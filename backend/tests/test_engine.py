@@ -4,6 +4,7 @@ import json
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
+from abundance_research.adapters.models import OpenRouterResearchModel
 from abundance_research.application.claim_verification import claim_content_sha256
 from abundance_research.application.contracts import ResearchCommand
 from abundance_research.application.engine import AbundanceResearchEngine
@@ -190,7 +191,7 @@ async def test_engine_emits_domain_events_and_enforces_evidence_boundary() -> No
     assert events[-2].data["metrics"]["evidence_count"] == 4
     manifest = events[-2].data["metrics"]["manifest"]
     assert manifest["schema_version"] == "1.0"
-    assert manifest["graph_version"] == "research-graph-v8"
+    assert manifest["graph_version"] == "research-graph-v9"
     assert manifest["outcome"] == "completed"
     assert manifest["requested_model"] == "mercury"
     assert events[-2].data["metrics"]["operation_count"] == 6
@@ -406,6 +407,77 @@ class FailingShadowVerifier:
             retryable=True,
             cause=RuntimeError("private verification provider details"),
         )
+
+
+@pytest.mark.asyncio
+async def test_partial_claim_verification_keeps_only_bound_rows_and_safe_failure_code() -> None:
+    class FiveClaims:
+        async def synthesize(self, inquiry, plan, evidence, *, model):
+            return ResearchReport(
+                inquiry_id=inquiry.id,
+                title="Results",
+                summary="Five observations.",
+                claims=[
+                    Claim(id=f"c-{i}", statement=f"Observation {i}", evidence_ids=[evidence[0].id])
+                    for i in range(5)
+                ],
+            )
+
+    calls = []
+
+    class FakeChatModel:
+        def with_structured_output(self, schema, **kwargs):
+            return self
+
+        async def ainvoke(self, messages):
+            pairs = json.loads(messages[1].content)["pairs"]
+            calls.append([pair["claim_id"] for pair in pairs])
+            if pairs[0]["claim_id"] == "c-2":
+                raise TimeoutError("private provider details")
+            return {
+                "verifications": [
+                    {
+                        "claim_id": pair["claim_id"],
+                        "evidence_id": pair["evidence_id"],
+                        "verdict": "supports",
+                        "quote": pair["evidence_excerpt"],
+                    }
+                    for pair in pairs
+                ]
+            }
+
+    engine = AbundanceResearchEngine(
+        FakePlanner(),
+        [TrackingEvidenceSource()],
+        FiveClaims(),
+        verifier=OpenRouterResearchModel(
+            "test-key", chat_model_factory=lambda model_id, max_tokens: FakeChatModel()
+        ),
+        verification_model_alias="deepseek-v4-flash",
+        checkpointer=InMemorySaver(),
+    )
+    events = [event async for event in engine.stream(command())]
+    snapshot = await engine.workflow.compiled.aget_state(
+        {"configurable": {"thread_id": "run-test"}}
+    )
+    assert sorted(calls) == [["c-0", "c-1"], ["c-2", "c-3"]]
+    assert events[-1].type == "run.completed"
+    metrics = next(event.data["metrics"] for event in events if event.type == "run.metrics")
+    operation = next(op for op in metrics["operations"] if op["operation"] == "claim.verify")
+    assert operation["outcome"] == "succeeded"
+    assert operation["result_count"] == 2
+    completed = next(event for event in events if event.type == "report.completed")
+    summary = completed.data["evaluation"]["claim_verification"]
+    verification = next(event for event in events if event.type == "claim.verification.completed")
+    assert summary == verification.data["summary"]
+    assert summary == snapshot.values["claim_verification_summary"]
+    assert summary["status"] == "partial"
+    assert summary["failure_code"] == "provider_unavailable"
+    assert summary["pair_count"] == 5
+    assert summary["verified_pair_count"] == summary["supported_claim_count"] == 2
+    assert summary["unverifiable_claim_count"] == 3
+    assert [row["claim_id"] for row in snapshot.values["claim_verifications"]] == ["c-0", "c-1"]
+    assert "private provider details" not in str(events) + str(snapshot.values)
 
 
 @pytest.mark.asyncio

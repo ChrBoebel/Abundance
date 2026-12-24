@@ -8,6 +8,7 @@ from bisect import bisect_left
 from collections import Counter
 from collections.abc import Sequence
 
+from abundance_research.application.errors import FailureCode
 from abundance_research.application.evidence_assessment import (
     bind_exact_quote,
     evidence_content_sha256,
@@ -26,6 +27,37 @@ _TERM = re.compile(
     r"\d+(?:[.,]\d+)?(?:[ \t]*(?:%|percent\b|prozent\b))?|[^\W\d_]{4,}",
     re.IGNORECASE,
 )
+
+
+class PartialClaimVerifications(list[ClaimEvidenceVerification]):
+    """Keep a known batch failure alongside usable rows, without the provider exception."""
+
+    def __init__(
+        self, rows: Sequence[ClaimEvidenceVerification], failure_code: FailureCode
+    ) -> None:
+        """Retain the sequence interface expected by existing verifiers and evaluators."""
+        super().__init__(rows)
+        self.failure_code = failure_code
+
+
+def verification_quote(quote: str, excerpt: str) -> str | None:
+    """Recover a verbatim span from the displayed passage, allowing only whitespace changes."""
+    candidate = quote.strip()
+    if not candidate:
+        return None
+    if candidate in excerpt:
+        return candidate
+
+    # Preserve token boundaries, case, punctuation, signs and units. Reject
+    # ambiguous matches, including overlaps, and never truncate a quotation.
+    words = candidate.split()
+    if len(words) < 2:
+        return None
+    pattern = re.compile(r"(?<!\S)" + r"\s+".join(map(re.escape, words)) + r"(?!\S)")
+    match = pattern.search(excerpt)
+    if not match or len(match[0]) > 2000 or pattern.search(excerpt, match.start() + 1):
+        return None
+    return match[0]
 
 
 def _search_term(value: str) -> str:
@@ -181,6 +213,13 @@ def evaluate_claim_verifications(
     )
     return list(bound.values()), ClaimVerificationSummary(
         status=status,
+        failure_code=(
+            verifications.failure_code.value
+            if status is VerificationStatus.PARTIAL
+            and isinstance(verifications, PartialClaimVerifications)
+            and isinstance(verifications.failure_code, FailureCode)
+            else None
+        ),
         claim_count=len(report.claims),
         cited_claim_count=len(cited_claim_ids),
         verified_claim_count=len(verified_claim_ids),

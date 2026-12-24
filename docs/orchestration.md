@@ -85,6 +85,16 @@ requests. This adds at most two model calls. It keeps earlier results and
 does not split on transport failures. The separate claim verifier retries
 invalid batches within its configured schema retry budget and can return
 successful verdicts from a concurrent batch even if its sibling failed.
+Graph v9 retains the first confirmed batch failure code in report order
+for partial results. A sampling limit, a missing ID or an unverifiable
+claim alone does not establish a provider failure. The operation itself
+can complete with partial coverage. Inspect the summary separately.
+
+When whitespace differs in a proposed quote, the verifier accepts a
+single unambiguous span with the same case, words and punctuation in
+the passage it received. It saves the verbatim source span and checks
+it against the admitted record. It does not repair digits or units.
+
 Planning and synthesis failures stop the run. The engine holds back the report
 and success event until the graph finishes pending checkpoint writes. Closing
 the stream cancels active graph work and releases the run's concurrency gate.
