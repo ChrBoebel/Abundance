@@ -6,15 +6,17 @@ import json
 import lzma
 import re
 import sys
+from array import array
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from statistics import median
 from typing import Any, BinaryIO
 from urllib.parse import quote
 
 SAMPLE = Path(__file__).resolve().parents[1] / "data/sample.jsonl"
 WINDOWS = ("1800-2019", "2020-2023", "2024-2026")
+# These exports append snapshot files to the original API records.
+SUPPLEMENTED = ("extended.jsonl", "atlas.jsonl")
 WORK_ID = re.compile(r"W[0-9]+")
 KEYS = set(
     "id title authors year venue doi url citations field references openAccess source keywords".split()
@@ -22,13 +24,60 @@ KEYS = set(
 
 
 @dataclass(slots=True)
-class _Work:
-    """Keep only the metadata and local link counts needed across both passes."""
+class _Works:
+    """Store the values needed across both passes in arrays, one slot per work."""
 
-    year: int
-    citations: int | None
-    incoming: int = 0
-    has_local_reference: bool = False
+    positions: dict[str, int] = field(default_factory=dict)
+    years: "array[int]" = field(default_factory=lambda: array("H"))
+    # An unknown citation count is stored as -1.
+    citations: "array[int]" = field(default_factory=lambda: array("q"))
+    incoming: "array[int]" = field(default_factory=lambda: array("I"))
+    has_local_reference: bytearray = field(default_factory=bytearray)
+
+    def add(self, key: str, year: int, citations: int | None) -> None:
+        self.positions[key] = len(self.years)
+        self.years.append(year)
+        self.citations.append(-1 if citations is None else citations)
+        self.incoming.append(0)
+        self.has_local_reference.append(False)
+
+
+class _TitleGroups:
+    """Count works sharing a title and year without keeping titles in memory."""
+
+    def __init__(self) -> None:
+        self.buckets = [bytearray() for _ in range(256)]
+
+    def add(self, title: str, year: int) -> None:
+        # JSON escapes may contain lone surrogates that UTF-8 rejects by default.
+        value = f"{year} {title.casefold()}".encode("utf-8", "surrogatepass")
+        digest = hashlib.blake2b(value, digest_size=16).digest()
+        self.buckets[digest[0]] += digest
+
+    def shared(self) -> int:
+        total = 0
+        for bucket in self.buckets:
+            groups = Counter(
+                bytes(bucket[i : i + 16]) for i in range(0, len(bucket), 16)
+            )
+            total += sum(n for n in groups.values() if n > 1)
+        return total
+
+
+def _median(counts: Counter[int]) -> int | float | None:
+    """Return the median from value counts, matching statistics.median."""
+    total = counts.total()
+    if not total:
+        return None
+    lower: int | None = None
+    passed = 0
+    for value in sorted(counts):
+        passed += counts[value]
+        if lower is None and passed > (total - 1) // 2:
+            lower = value
+        if lower is not None and passed > total // 2:
+            return value if total % 2 else (lower + value) / 2
+    raise AssertionError("unreachable")
 
 
 def _validate(work: dict[str, Any]) -> None:
@@ -63,7 +112,7 @@ def _validate(work: dict[str, Any]) -> None:
         ):
             raise ValueError(f"invalid {name}")
     cites, oa = work["citations"], work["openAccess"]
-    if cites is not None and (type(cites) is not int or cites < 0):
+    if cites is not None and (type(cites) is not int or not 0 <= cites < 2**63):
         raise ValueError("invalid citation count")
     if oa is not None and not isinstance(oa, bool):
         raise ValueError("invalid openAccess flag")
@@ -86,8 +135,8 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _scan(
     stream: BinaryIO | lzma.LZMAFile, base: tuple[int, str] | None
-) -> tuple[dict[str, _Work], str]:
-    works: dict[str, _Work] = {}
+) -> tuple[_Works, str]:
+    works = _Works()
     dois: set[str] = set()
     digest = hashlib.sha256()
     for number, line in enumerate(stream, 1):
@@ -97,31 +146,30 @@ def _scan(
                 raise ValueError("snapshot base SHA-256 mismatch")
             work = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_keys)
             _validate(work)
-            if work["id"] in works:
+            if work["id"] in works.positions:
                 raise ValueError("duplicate work ID")
-            works[work["id"]] = _Work(work["year"], work["citations"])
+            works.add(work["id"], work["year"], work["citations"])
             if doi := work["doi"]:
                 if doi in dois:
                     raise ValueError("duplicate DOI")
                 dois.add(doi)
         except ValueError as exc:
             raise ValueError(f"line {number}: {exc}") from exc
-    if not works:
+    if not works.positions:
         raise ValueError("empty corpus")
     return works, digest.hexdigest()
 
 
-def _profile(
-    stream: BinaryIO | lzma.LZMAFile, works: dict[str, _Work]
-) -> dict[str, Any]:
+def _profile(stream: BinaryIO | lzma.LZMAFile, works: _Works) -> dict[str, Any]:
     totals: Counter[str] = Counter()
     years: Counter[str] = Counter()
     by_field: dict[str, Counter[str]] = defaultdict(Counter)
     by_doi: dict[str, Counter[str]] = defaultdict(Counter)
     by_window = {w: Counter[str]() for w in WINDOWS}
     fields = {w: Counter[str]() for w in WINDOWS}
-    citations: dict[str, list[int]] = defaultdict(list)
-    titles: Counter[tuple[str, int]] = Counter()
+    citations = {w: Counter[int]() for w in WINDOWS}
+    titles = _TitleGroups()
+    find, incoming, published = works.positions.get, works.incoming, works.years
     later: Counter[int] = Counter()
     for line in stream:
         row = json.loads(line)
@@ -131,22 +179,22 @@ def _profile(
         )
         years[str(year)] += 1
         fields[window][field] += 1
-        titles[row["title"].casefold(), year] += 1
+        titles.add(row["title"], year)
         if row["citations"] is not None:
-            citations[window].append(row["citations"])
+            citations[window][row["citations"]] += 1
         local_links = 0
         # The first pass rejected duplicate references and self-links.
         for key in row["references"]:
-            target = works.get(key)
+            target = find(key)
             if target is None:
                 continue
             local_links += 1
-            target.incoming += 1
-            gap = target.year - year
+            incoming[target] += 1
+            gap = published[target] - year
             if gap > 0:
                 later[gap] += 1
         if local_links:
-            works[row["id"]].has_local_reference = True
+            works.has_local_reference[works.positions[row["id"]]] = True
         counts = {
             "works": 1,
             "with_doi": bool(row["doi"]),
@@ -177,13 +225,14 @@ def _profile(
             w: {
                 **by_window[w],
                 "fields": fields[w],
-                "median_citations": median(citations[w]) if citations[w] else None,
+                "median_citations": _median(citations[w]),
             }
             for w in WINDOWS
         },
-        "locally_cited": sum(w.incoming > 0 for w in works.values()),
+        "locally_cited": sum(n > 0 for n in incoming),
         "isolated": sum(
-            not w.incoming and not w.has_local_reference for w in works.values()
+            not n and not linked
+            for n, linked in zip(incoming, works.has_local_reference, strict=True)
         ),
         "citation_diagnostics": {
             "later_target_links": sum(later.values()),
@@ -192,11 +241,11 @@ def _profile(
             "at_least_10_years_later": sum(n for gap, n in later.items() if gap >= 10),
             "max_gap_years": max(later, default=0),
             "works_above_global_count": sum(
-                w.citations is not None and w.incoming > w.citations
-                for w in works.values()
+                0 <= known < n
+                for known, n in zip(works.citations, incoming, strict=True)
             ),
         },
-        "works_sharing_title_and_year": sum(n for n in titles.values() if n > 1),
+        "works_sharing_title_and_year": titles.shared(),
     }
 
 
@@ -246,7 +295,7 @@ def audit(path: Path) -> dict[str, Any]:
     )
     if not isinstance(manifest, dict):
         raise ValueError("invalid manifest")
-    base = _snapshot_base(manifest) if path.name == "extended.jsonl" else None
+    base = _snapshot_base(manifest) if path.name in SUPPLEMENTED else None
     report = inspect_export(path, base)
 
     expected = {
@@ -258,9 +307,9 @@ def audit(path: Path) -> dict[str, Any]:
         "years": report["years"],
         "fields": {k: v["works"] for k, v in report["by_field"].items()},
     }
-    if path.name in ("sample.jsonl", "works.jsonl", "extended.jsonl"):
+    if path.name in ("sample.jsonl", "works.jsonl", *SUPPLEMENTED):
         expected["sample"] = path.name == "sample.jsonl"
-    if path.name in ("extended.jsonl", "catalog.jsonl.xz"):
+    if path.name in (*SUPPLEMENTED, "catalog.jsonl.xz"):
         expected["source"] = "https://openalex.org/"
     if path.name == "catalog.jsonl.xz":
         expected["reference_scope"] = "local"

@@ -4,6 +4,11 @@ Abundance searches bibliographic records from [OpenAlex](https://openalex.org/).
 
 ## Evidence for retrieval-augmented generation
 
+The [larger optional build](atlas.md) keeps the original 603,095-work run
+available for comparison and adds 36 pinned snapshot parts. Both catalog and
+abstract exports are local. The counts in the tables below still describe
+the original four exports.
+
 The search catalog helps find publications and follow references. Answer
 generation needs passages to support its claims. The [curated evidence sample](rag-sample.md)
 provides 16 German research notes for a fresh checkout. A separate, optional

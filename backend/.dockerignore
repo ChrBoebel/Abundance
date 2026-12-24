@@ -11,3 +11,6 @@ data/works*
 data/rag/
 evals/results/
 data/extended*
+data/atlas*
+data/*.tmp
+data/*.partial

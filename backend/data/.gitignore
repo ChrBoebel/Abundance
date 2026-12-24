@@ -3,6 +3,8 @@
 /works.manifest.json
 /extended.jsonl
 /extended.manifest.json
+/atlas.jsonl
+/atlas.manifest.json
 /*.tmp
 /*.partial
 /rag/

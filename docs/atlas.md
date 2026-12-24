@@ -1,0 +1,54 @@
+# Build the atlas export
+
+The atlas is an optional larger stage of the [scholarly dataset](dataset.md). It merges the API export
+with the three snapshot files used for `extended.jsonl` and the additional files listed in
+[atlas-shards.json](../backend/scripts/atlas-shards.json). The existing exports keep their names and content.
+
+Each pin is an object with the strings `date`, `part` and `sha256` and the integer `size`. The list
+contains only additional files from the snapshot revision in the
+[supplement builder](../backend/scripts/extend_snapshot.py).
+
+The [source snapshot](https://huggingface.co/datasets/hashassemble/openalex-snapshot-2026-10-16/tree/8eb855a6543d1aff38d1e6bb906f481406e1125b)
+is a third-party mirror of the October 2026 OpenAlex Works data. We pinned 36
+additional parts across 21 update dates. Within each date we excluded the three
+existing parts and sorted the rest by the SHA-256 of
+`abundance:YYYY-MM-DD:NNNN`, where NNNN is the zero-padded part number.
+The pins retain that order. The dates and counts were chosen to span several
+large partitions within a local disk budget. An update date is not a
+publication date. Treat this as a convenience sample.
+
+The additional input is 24,605,612,299 bytes. The entire input cache needs
+26,692,734,685 bytes, plus space for the original API selection, the exports
+and indexes. The first step does not require an embedding or generation API.
+Both steps verify all input parts. The separate 603,095-work and 45,756-abstract
+exports still reproduced their [catalog](dataset.md) and
+[corpus](rag-corpus.md) checksums after the importer was refactored.
+
+## Steps
+
+Build `works.jsonl` as described in the [dataset guide](dataset.md#build-resume-and-refresh). Then run from
+`backend/` with the snapshot extra installed.
+
+```bash
+python scripts/build_atlas.py catalog --download
+python scripts/audit_corpus.py data/atlas.jsonl
+python scripts/build_atlas.py abstracts
+```
+
+Omit `--download` to work offline. The [builder](../backend/scripts/build_atlas.py) then stops if a pinned
+file is missing. Every run verifies the size and SHA-256 of all files. An existing result is kept unless
+`--replace` is given. `--data-dir`, `--cache-dir` and `--pins` accept independent paths, and `abstracts`
+also accepts `--report`.
+
+| Step | Output |
+| --- | --- |
+| `catalog` | `data/atlas.jsonl` and `data/atlas.manifest.json` |
+| `abstracts` | `data/rag/atlas.jsonl` and `docs/quality/rag-atlas.json` |
+
+The catalog begins with the same bytes as an `extended.jsonl` built from the same API export. The first
+work ID or DOI wins, in the order of the built-in files followed by the pins. The second step requires a
+catalog built from the same pins. It applies the rules of the [abstract corpus](rag-corpus.md) without
+changes and removes duplicates across all files.
+
+The abstract step reads one Parquet file at a time and keeps candidate text in a temporary directory
+under the cache. Results replace earlier files only after all checksums and checks succeed.

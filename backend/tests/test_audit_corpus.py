@@ -2,7 +2,10 @@
 
 import hashlib
 import json
+import random
+import statistics
 import sys
+from collections import Counter
 
 import pytest
 
@@ -129,6 +132,32 @@ def test_local_citation_gaps_and_global_counts_in_either_file_order(tmp_path):
         }
 
 
+def test_median_from_counts_matches_the_standard_library():
+    assert audit_corpus._median(Counter()) is None
+    values = random.Random(1)
+    for size in [*range(1, 12), 500, 501]:
+        for spread in (1, 3, 1000):
+            sample = [values.randrange(spread) for _ in range(size)]
+            result = audit_corpus._median(Counter(sample))
+            expected = statistics.median(sample)
+            assert (result, type(result)) == (expected, type(expected))
+
+
+def test_title_groups_respect_case_year_and_unusual_unicode():
+    groups = audit_corpus._TitleGroups()
+    for title, year in [
+        ("STRASSE", 2020),
+        ("Straße", 2020),
+        ("Straße", 2021),
+        ("Alone", 2020),
+        ("\ud800", 2020),
+        ("\ud800", 2020),
+        ("\ud801", 2020),
+    ]:
+        groups.add(title, year)
+    assert groups.shared() == 4
+
+
 @pytest.mark.parametrize("line", [b'{"id":"W1","id":"W2"}', b"{", b"\xff"])
 def test_invalid_json_line(export, line):
     with export.open("ab") as stream:
@@ -148,6 +177,8 @@ def test_invalid_json_line(export, line):
         ({"title": " "}, "title"),
         ({"authors": [None]}, "authors"),
         ({"citations": True}, "citation"),
+        ({"citations": -1}, "citation"),
+        ({"citations": 2**63}, "citation"),
         ({"openAccess": 1}, "openAccess"),
         ({"references": ["W1"]}, "reference"),
         ({"references": ["W2", "W2"]}, "reference"),

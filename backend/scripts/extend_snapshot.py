@@ -159,7 +159,9 @@ def _work(row: dict[str, Any]) -> dict[str, Any] | None:
     return work
 
 
-def _write(base: Path, output: Path, files: list[tuple[Shard, Path]]) -> dict[str, Any]:
+def _write(
+    base: Path, output: Path, files: list[tuple[Shard, Path]], allow_empty: bool = False
+) -> dict[str, Any]:
     import duckdb
 
     original = json.loads(base.with_suffix(".manifest.json").read_text("utf-8"))
@@ -232,7 +234,7 @@ def _write(base: Path, output: Path, files: list[tuple[Shard, Path]]) -> dict[st
                         stats["added"] += 1
                         languages[row["language"] or "unknown"] += 1
                         types[row["type"]] += 1
-            if not stats["added"]:
+            if not stats["added"] and not allow_empty:
                 raise ValueError(f"No usable additions from {shard.name}")
             parts.append(
                 {"url": shard.url, "sha256": shard.sha256, "bytes": shard.size, **stats}
@@ -264,8 +266,8 @@ def _write(base: Path, output: Path, files: list[tuple[Shard, Path]]) -> dict[st
     }
 
 
-def extend(data: Path, cache: Path, download: bool = False) -> None:
-    """Append eligible snapshot works while preserving the original API export."""
+def find_base(data: Path) -> Path:
+    """Locate the original API export before any expensive verification starts."""
     if find_spec("duckdb") is None:
         raise ValueError(
             'Install the backend snapshot extra with pip install -e ".[snapshot]".'
@@ -275,17 +277,32 @@ def extend(data: Path, cache: Path, download: bool = False) -> None:
         raise FileNotFoundError(
             "Run ingest_openalex.py first to build works.jsonl and its manifest."
         )
-    files = [(s, prepare(cache, s, download)) for s in SHARDS]
+    return base
+
+
+def publish(
+    base: Path, files: list[tuple[Shard, Path]], name: str, allow_empty: bool = False
+) -> dict[str, Any]:
+    """Merge verified files into one export and replace it with its manifest."""
+    data = base.parent
     with TemporaryDirectory(dir=data, suffix=".tmp") as tmp:
-        output = Path(tmp) / "extended.jsonl"
-        summary = _write(base, output, files)
+        output = Path(tmp) / name
+        summary = _write(base, output, files, allow_empty)
         manifest = output.with_suffix(".manifest.json")
         manifest.write_text(
             json.dumps(summary, indent=2, sort_keys=True) + "\n", "utf-8"
         )
         output.replace(data / output.name)
         manifest.replace(data / manifest.name)
-        logging.info("Extended export: %d works", summary["totals"]["works"])
+        logging.info("%s: %d works", name, summary["totals"]["works"])
+    return summary
+
+
+def extend(data: Path, cache: Path, download: bool = False) -> None:
+    """Append eligible snapshot works while preserving the original API export."""
+    base = find_base(data)
+    files = [(s, prepare(cache, s, download)) for s in SHARDS]
+    publish(base, files, "extended.jsonl")
 
 
 def main() -> None:

@@ -9,7 +9,7 @@ import os
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from importlib.util import find_spec
 from pathlib import Path
@@ -273,9 +273,10 @@ def assess(
     return defect(work["title"], text), text, repairs
 
 
-def _assess(
+def assess_pair(
     pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> tuple[str | None, str, set[str]]:
+    """Unpack one argument for process pools."""
     return assess(*pair)
 
 
@@ -283,57 +284,77 @@ def _key(text: str) -> str:
     return "".join(WORD.findall(unicodedata.normalize("NFKC", text).casefold()))
 
 
+def fingerprint(text: str) -> bytes:
+    """Compare normalized text without retaining it in memory."""
+    return hashlib.blake2b(_key(text).encode(), digest_size=16).digest()
+
+
+def mark_duplicates(
+    documents: Iterable[dict[str, Any]], copies: Counter[bytes]
+) -> Iterator[tuple[dict[str, Any], str | None]]:
+    """Pair each document in ID order with the reason to drop it, if any."""
+    kept = 0
+    titles: set[bytes] = set()
+    seen: dict[bytes, int] = {}
+    for item in documents:
+        if copies[fingerprint(item["text"])] > 1:
+            # Identical text under several IDs cannot be attributed reliably.
+            yield item, "shared_abstract"
+            continue
+        title = fingerprint(item["title"]) + str(item["year"]).encode()
+        sentences = {
+            fingerprint(part)
+            for part in SENTENCE.split(item["text"])
+            if len(part) >= 60
+        }
+        overlap = Counter(seen[part] for part in sentences if part in seen)
+        if title in titles:
+            yield item, "same_title_year"
+        elif sentences and overlap and max(overlap.values()) * 2 >= len(sentences):
+            yield item, "near_duplicate"
+        else:
+            titles.add(title)
+            for part in sentences:
+                seen.setdefault(part, kept)
+            kept += 1
+            yield item, None
+
+
 def deduplicate(
     documents: Iterable[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """Drop ambiguous shared abstracts and keep one record per publication."""
     documents = sorted(documents, key=lambda item: int(item["id"][1:]))
-    dropped: Counter[str] = Counter()
-    copies = Counter(_key(item["text"]) for item in documents)
+    copies = Counter(fingerprint(item["text"]) for item in documents)
     kept: list[dict[str, Any]] = []
-    titles: set[tuple[str, int]] = set()
-    seen: dict[str, int] = {}
-    for item in documents:
-        if copies[_key(item["text"])] > 1:
-            # Identical text under several IDs cannot be attributed reliably.
-            dropped["shared_abstract"] += 1
-            continue
-        title = (_key(item["title"]), item["year"])
-        sentences = {
-            _key(part) for part in SENTENCE.split(item["text"]) if len(part) >= 60
-        }
-        overlap = Counter(seen[part] for part in sentences if part in seen)
-        if title in titles:
-            dropped["same_title_year"] += 1
-        elif sentences and overlap and max(overlap.values()) * 2 >= len(sentences):
-            dropped["near_duplicate"] += 1
+    dropped: Counter[str] = Counter()
+    for item, reason in mark_duplicates(documents, copies):
+        if reason:
+            dropped[reason] += 1
         else:
-            titles.add(title)
-            for part in sentences:
-                seen.setdefault(part, len(kept))
             kept.append(item)
     return kept, dropped
 
 
-def _catalog(
-    path: Path, wanted: Collection[str]
-) -> tuple[dict[str, dict[str, Any]], str]:
-    """Hash every byte but parse only the rows with an eligible abstract."""
+def read_catalog(path: Path, wanted: Collection[str]) -> Iterator[dict[str, Any]]:
+    """Yield wanted rows, then fail unless every byte matches the manifest.
+
+    Callers must exhaust the iterator before publishing anything derived from it.
+    """
     manifest = json.loads(path.with_suffix(".manifest.json").read_text("utf-8"))
-    digest, works = hashlib.sha256(), {}
+    digest = hashlib.sha256()
     with path.open("rb") as source:
         for line in source:
             digest.update(line)
             match = CATALOG_ID.match(line)
             if match and match[1].decode() in wanted:
-                work = json.loads(line)
-                works[work["id"]] = work
+                yield json.loads(line)
     if digest.hexdigest() != manifest["sha256"]:
         raise ValueError(f"{path.name} does not match its manifest")
-    return works, digest.hexdigest()
 
 
-def _select(files: list[Path]) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+def select(files: list[Path]) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+    """Collect gated rows by work ID and count what remains after every gate."""
     import duckdb
 
     names = [str(path) for path in files]
@@ -368,6 +389,59 @@ def _quantiles(values: list[int]) -> dict[str, int]:
     }
 
 
+def make_document(work: dict[str, Any], text: str) -> dict[str, Any]:
+    """Apply the record contract shared with the retrieval index."""
+    return {
+        **{name: work[name] for name in ("id", "title", "url", "year", "authors")},
+        "field": work["field"],
+        "license": LICENSE,
+        "text": text,
+    }
+
+
+def encode(document: dict[str, Any]) -> bytes:
+    """Serialize one record as a compact UTF-8 line."""
+    line = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+    return (line + "\n").encode()
+
+
+def describe(
+    entries: Iterable[tuple[dict[str, Any], str, Iterable[str]]],
+) -> dict[str, Any]:
+    """Aggregate retained records with their work type and applied repairs."""
+    fields: defaultdict[str, Counter[str]] = defaultdict(Counter)
+    periods: Counter[str] = Counter()
+    licenses: Counter[str] = Counter()
+    types: Counter[str] = Counter()
+    repaired: Counter[str] = Counter()
+    years, characters, words = [], [], []
+    for item, kind, repairs in entries:
+        first, last = next(p for p in PERIODS if p[0] <= item["year"] <= p[1])
+        fields[item["field"]][f"{first}-{last}"] += 1
+        periods[f"{first}-{last}"] += 1
+        licenses[item["license"]] += 1
+        types[kind] += 1
+        repaired.update(repairs)
+        years.append(item["year"])
+        characters.append(len(item["text"]))
+        words.append(len(item["text"].split()))
+    if not years:
+        raise ValueError("No abstract passed the quality checks")
+    return {
+        "documents": len(years),
+        "repairs": repaired,
+        "licenses": licenses,
+        "types": types,
+        "years": {"min": min(years), "max": max(years)},
+        "periods": periods,
+        "fields": {
+            name: {"total": count.total(), **count} for name, count in fields.items()
+        },
+        "characters": _quantiles(characters),
+        "words": _quantiles(words),
+    }
+
+
 def build(data: Path, cache: Path, report: Path) -> dict[str, Any]:
     """Write the ignored corpus and a report containing aggregates only."""
     if find_spec("duckdb") is None:
@@ -382,76 +456,41 @@ def build(data: Path, cache: Path, report: Path) -> dict[str, Any]:
                 lambda shard: snapshot.prepare(cache, shard, False), snapshot.SHARDS
             )
         )
-    rows, funnel = _select(files)
-    works, catalog_sha = _catalog(data / "extended.jsonl", rows)
+    rows, funnel = select(files)
+    catalog = data / "extended.jsonl"
+    manifest = json.loads(catalog.with_suffix(".manifest.json").read_text("utf-8"))
+    works = {work["id"]: work for work in read_catalog(catalog, rows)}
     pairs = [
         (rows[key], works[key]) for key in sorted(works, key=lambda key: int(key[1:]))
     ]
     funnel["in_extended_catalog"] = len(pairs)
     rejected: Counter[str] = Counter()
-    documents, repaired = [], {}
+    documents, details = [], {}
     with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
-        results = pool.map(_assess, pairs, chunksize=256)
+        results = pool.map(assess_pair, pairs, chunksize=256)
         for (row, work), (reason, text, repairs) in zip(pairs, results, strict=True):
             if reason:
                 rejected[reason] += 1
                 continue
-            key = api.work_id(row["id"])
-            repaired[key] = (repairs, row["type"])
-            documents.append(
-                {
-                    "id": key,
-                    **{
-                        name: work[name]
-                        for name in ("title", "url", "year", "authors", "field")
-                    },
-                    "license": LICENSE,
-                    "text": text,
-                }
-            )
+            details[work["id"]] = (row["type"], repairs)
+            documents.append(make_document(work, text))
     kept, duplicates = deduplicate(documents)
-    if not kept:
-        raise ValueError("No abstract passed the quality checks")
-
-    fields: defaultdict[str, Counter[str]] = defaultdict(Counter)
-    periods: Counter[str] = Counter()
-    for item in kept:
-        first, last = next(p for p in PERIODS if p[0] <= item["year"] <= p[1])
-        fields[item["field"]][f"{first}-{last}"] += 1
-        periods[f"{first}-{last}"] += 1
-    lines = [
-        (json.dumps(item, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-        for item in kept
-    ]
-    payload = b"".join(lines)
-    summary = {
+    summary = describe((item, *details[item["id"]]) for item in kept)
+    payload = b"".join(map(encode, kept))
+    summary |= {
         "schema_version": 1,
         "file": "abstracts.jsonl",
         "sha256": hashlib.sha256(payload).hexdigest(),
         "bytes": len(payload),
-        "documents": len(kept),
         "duckdb": duckdb.__version__,
         "inputs": {
-            "catalog_sha256": catalog_sha,
+            "catalog_sha256": manifest["sha256"],
             "revision": snapshot.REVISION,
             "shards": {shard.name: shard.sha256 for shard in snapshot.SHARDS},
         },
         "funnel": funnel,
         "rejected": rejected,
         "duplicates_removed": duplicates,
-        "repairs": Counter(name for item in kept for name in repaired[item["id"]][0]),
-        "licenses": Counter(item["license"] for item in kept),
-        "types": Counter(repaired[item["id"]][1] for item in kept),
-        "years": {
-            "min": min(x["year"] for x in kept),
-            "max": max(x["year"] for x in kept),
-        },
-        "periods": periods,
-        "fields": {
-            name: {"total": count.total(), **count} for name, count in fields.items()
-        },
-        "characters": _quantiles([len(item["text"]) for item in kept]),
-        "words": _quantiles([len(item["text"].split()) for item in kept]),
     }
     target = data / "rag"
     target.mkdir(exist_ok=True)
