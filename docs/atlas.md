@@ -140,3 +140,43 @@ array with a rename. Keep the underlying export unchanged during a build.
 Use fewer workers on smaller hosts. With multiple workers the total number
 of inference threads is limited to six. Omit the multilingual step for a
 lexical and SVD index alone.
+
+## Operating a large index
+
+The first request opens the selected index. Call
+`GET /api/v1/scholar/stats` before sending traffic and probe each search
+method you use. Statistics can be available while the background thread is
+still preparing the vector indexes. A query can occupy one of four search
+slots while it waits for its own matrix. Test a cold restart as well as a
+warm server.
+
+At 250,000 works or more, each worker can keep a signed one-byte copy of
+each vector component, plus eight bytes per row for scale and error.
+At this size that is about 0.93 GB for SVD and 2.67 GB more for E5.
+The [shortlist](../backend/src/abundance_research/scholar_vectors.py) uses
+the reconstruction error of each row and the query norm to rule out rows
+that cannot enter the top results. It scores the remaining candidates with
+the original floating-point vectors. Equal scores prefer the lower row ID.
+The original files stay on disk.
+
+The same worker can cache BM25 contributions for frequent stems drawn
+from catalog metadata. The cache holds up to 30 million postings. User
+queries never populate it. The memory check for a vector copy uses the
+smaller of host and detected Linux cgroup headroom. It skips a copy
+requiring over half that space. That check cannot predict the memory
+other workers will subsequently need. Start with one worker. On a
+constrained host use `SCHOLAR_SEARCH_MEMORY=0` to skip both the vector
+copies and the BM25 cache. Searches then scan the original arrays.
+
+From `backend/`, compare full responses, including result order, counts
+and profiles, against the same index with both optimizations disabled.
+Pass the directory containing `papers.db` and `filters-v2.npz`.
+
+```bash
+python -m evals.atlas_latency /path/to/index --verify
+```
+
+This benchmark runs in process and exercises lexical and SVD searches.
+It excludes HTTP overhead and multilingual inference. The
+[regression tests](../backend/tests/test_scholar_speed.py) also cover
+ties, an interrupted startup, memory limits and damaged vector files.

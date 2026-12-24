@@ -280,30 +280,47 @@ class Scholar:
                 for index in (self.vectors, self.neural)
                 if index is not None and index.documents is not None
             ]
-        Thread(target=self._warm, daemon=True).start()
+        try:
+            Thread(target=self._warm, daemon=True).start()
+        except RuntimeError:
+            logging.getLogger(__name__).warning("Search warm-up could not start")
+            self._finish_warming()
 
     def _warm(self) -> None:
         """Load what every search reads, so that no request waits for the disk.
 
         The default search comes first. Results are the same at every stage.
         """
+        steps = [shortlist.load for shortlist in self._shortlists]
+        steps.insert(1, self._read_lengths)
+        if os.getenv("SCHOLAR_SEARCH_MEMORY") != "0":
+            steps.append(self._load_common)
         try:
-            for shortlist in self._shortlists[:1]:
-                shortlist.load()
-            with closing(self.connect()) as db:
-                # BM25 looks up the length of every hit in this small table.
-                # Reading it in order avoids one disk access per hit.
-                db.execute("SELECT sum(length(sz)) FROM words_docsize").fetchone()
-                for shortlist in self._shortlists[1:]:
-                    shortlist.load()
-                if os.getenv("SCHOLAR_SEARCH_MEMORY") != "0":
-                    self._common.load(db, len(self.meta))
-        except (sqlite3.Error, MemoryError) as exc:
-            logging.getLogger(__name__).warning(
-                "Search warm-up failed: %s", type(exc).__name__
-            )
+            for step in steps:
+                try:
+                    step()
+                except Exception as exc:
+                    # Every step is optional and independent of the others.
+                    logging.getLogger(__name__).warning(
+                        "Search warm-up failed: %s", type(exc).__name__
+                    )
         finally:
-            self.warmed.set()
+            self._finish_warming()
+
+    def _finish_warming(self) -> None:
+        for shortlist in self._shortlists:
+            shortlist.release()
+        self.warmed.set()
+
+    def _read_lengths(self) -> None:
+        # BM25 looks up the length of every hit in this small table. Reading
+        # it in order avoids one disk access per hit.
+        with closing(self.connect()) as db:
+            db.execute("SELECT sum(length(sz)) FROM words_docsize").fetchone()
+
+    def _load_common(self) -> None:
+        with closing(self.connect()) as db:
+            self._common.load(db, len(self.meta))
 
     def _nearest(
         self,

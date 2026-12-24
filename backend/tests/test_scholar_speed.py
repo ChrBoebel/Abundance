@@ -2,9 +2,12 @@
 
 import json
 import logging
+import shutil
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from copy import copy
 from itertools import product
+from threading import Thread
 
 import numpy as np
 import pytest
@@ -182,3 +185,144 @@ def test_latency_report_checks_every_case(directory, large):
     report = atlas_latency.measure(directory, repeat=1, parallel=4, verify=True)
     assert report["works"] == 900 and len(report["cases"]) == len(atlas_latency.CASES)
     assert all(row["equal"] for row in report["cases"])
+
+
+class TitleIndex:
+    """Replace the optional neural index, which needs a model."""
+
+    def __init__(self, directory, size):
+        self.documents = np.random.default_rng(1).normal(size=(size, 16)).astype(np.float32)
+        self.documents /= np.linalg.norm(self.documents, axis=1, keepdims=True)
+
+    def vector(self, query):
+        return self.documents[len(query)]
+
+    def similarities(self, query):
+        return np.einsum("ij,j->i", self.documents, self.vector(query))
+
+
+def within(seconds, function):
+    """Fail instead of blocking the test run if a search never returns."""
+    results = []
+    thread = Thread(target=lambda: results.append(function()), daemon=True)
+    thread.start()
+    thread.join(seconds)
+    assert results, "The search is still waiting"
+    return results[0]
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+@pytest.mark.parametrize(
+    ("failure", "copies"),
+    [
+        ("nothing", [True, True]),
+        ("lengths", [True, True]),
+        ("first copy", [False, True]),
+        ("second copy", [True, False]),
+        ("thread", [False, False]),
+        ("exit", [True, False]),
+    ],
+)
+def test_no_warm_up_failure_blocks_a_search(directory, tmp_path, large, monkeypatch, caplog, failure, copies):
+    target = tmp_path / "index"
+    shutil.copytree(directory, target)
+    (target / scholar.ARRAY).touch()
+    monkeypatch.setattr(scholar, "NeuralIndex", TitleIndex)
+    compress = Shortlist._compress
+
+    def fail_one(shortlist):
+        if (shortlist.documents.shape[1] == 16) == (failure == "second copy"):
+            raise ValueError("private detail")
+        compress(shortlist)
+
+    def fail_lengths(_):
+        # SystemExit is no Exception and ends the thread at once.
+        raise SystemExit if failure == "exit" else sqlite3.OperationalError("private detail")
+
+    def no_thread(_):
+        raise RuntimeError("can't start new thread")
+
+    with monkeypatch.context() as patch:
+        if failure.endswith("copy"):
+            patch.setattr(Shortlist, "_compress", fail_one)
+        elif failure in {"lengths", "exit"}:
+            patch.setattr(Scholar, "_read_lengths", fail_lengths)
+        elif failure == "thread":
+            patch.setattr(scholar.Thread, "start", no_thread)
+        index = Scholar(target)
+        if failure != "thread":
+            assert index.warmed.wait(10)
+    assert index.warmed.is_set()
+    assert [shortlist._codes is not None for shortlist in index._shortlists] == copies
+    assert "private detail" not in caplog.text
+    plain = atlas_latency.without_memory(index, target)
+    for method in ("hybrid", "semantic", "lexical"):
+        result = within(10, lambda: index.search("protein science", method=method))
+        assert result == plain.search("protein science", method=method)
+        assert result["items"]
+
+
+def write(root, files):
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+HOST = {"proc/meminfo": "MemTotal: 9000 kB\nMemAvailable: 8000 kB\n"}
+V2, V1 = "sys/fs/cgroup", "sys/fs/cgroup/memory"
+
+
+@pytest.mark.parametrize(
+    ("files", "expected"),
+    [
+        ({}, 8_192_000),
+        # Version 2: cached files count as free, and "max" is no limit.
+        (
+            {
+                "proc/self/cgroup": "0::/\n",
+                f"{V2}/memory.max": "5000000\n",
+                f"{V2}/memory.current": "4000000\n",
+                f"{V2}/memory.stat": "file 9\ninactive_file 500000\n",
+            },
+            1_500_000,
+        ),
+        (
+            {
+                "proc/self/cgroup": "0::/a/b\n",
+                f"{V2}/a/b/memory.max": "max\n",
+                f"{V2}/a/memory.max": "3000000\n",
+                f"{V2}/a/memory.current": "1000000\n",
+                f"{V2}/a/memory.stat": "",
+            },
+            2_000_000,
+        ),
+        # Version 1 in a container names the host's group, which is not visible.
+        (
+            {
+                "proc/self/cgroup": "5:cpu:/x\n4:memory:/docker/abc\n0::/x\n",
+                f"{V1}/memory.limit_in_bytes": "2000000\n",
+                f"{V1}/memory.usage_in_bytes": "1500000\n",
+                f"{V1}/memory.stat": "inactive_file 1\ntotal_inactive_file 100000\n",
+            },
+            600_000,
+        ),
+        # Version 1 without a limit reports a huge number.
+        (
+            {
+                "proc/self/cgroup": "4:memory:/\n",
+                f"{V1}/memory.limit_in_bytes": "9223372036854771712\n",
+                f"{V1}/memory.usage_in_bytes": "1\n",
+                f"{V1}/memory.stat": "",
+            },
+            8_192_000,
+        ),
+    ],
+)
+def test_available_memory_respects_container_limits(tmp_path, files, expected):
+    write(tmp_path, HOST | files)
+    assert scholar_vectors._available_memory(tmp_path) == expected
+
+
+def test_unknown_memory_is_not_a_limit(tmp_path):
+    assert scholar_vectors._available_memory(tmp_path) == float("inf")

@@ -9,7 +9,7 @@ import os
 import re
 from collections import Counter
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from threading import Event
 
 import numpy as np
@@ -121,13 +121,53 @@ def closest(
     return rows[order], scores[order]
 
 
-def _available_memory() -> float:
+def _container_memory(root: Path) -> float:
+    """Return what the strictest cgroup limit of this process still allows."""
+    free = float("inf")
     try:
-        info = Path("/proc/meminfo").read_text("ascii")
+        groups = (root / "proc/self/cgroup").read_text("utf-8").splitlines()
     except OSError:
-        return float("inf")
+        return free
+    for line in groups:
+        _, controllers, name = line.split(":", 2)
+        if not controllers:  # Version 2
+            base = root / "sys/fs/cgroup"
+            files = "memory.max", "memory.current", "inactive_file"
+        elif "memory" in controllers.split(","):  # Version 1
+            base = root / "sys/fs/cgroup/memory"
+            files = (
+                "memory.limit_in_bytes",
+                "memory.usage_in_bytes",
+                "total_inactive_file",
+            )
+        else:
+            continue
+        # A parent may be stricter. Inside a container, the name can also be
+        # that of the host, while the container's own group is the mount point.
+        group = PurePosixPath("/", name)
+        for folder in (group, *group.parents):
+            directory = base / folder.relative_to("/")
+            try:
+                limit = int((directory / files[0]).read_text("ascii"))
+                used = int((directory / files[1]).read_text("ascii"))
+                stat = (directory / "memory.stat").read_text("ascii")
+            except (OSError, ValueError):
+                continue  # No such group, or "max" for no limit.
+            # The kernel drops cached files before it refuses memory.
+            cached = re.search(rf"^{files[2]} (\d+)$", stat, re.MULTILINE)
+            free = min(free, limit - used + (int(cached[1]) if cached else 0))
+    return free
+
+
+def _available_memory(root: Path = Path("/")) -> float:
+    """Return the memory left on the host and in this container."""
+    try:
+        info = (root / "proc/meminfo").read_text("ascii")
+    except OSError:
+        info = ""
     match = re.search(r"MemAvailable:\s+(\d+) kB", info)
-    return int(match[1]) * 1024 if match else float("inf")
+    host = int(match[1]) * 1024 if match else float("inf")
+    return min(host, _container_memory(root))
 
 
 class Shortlist:
@@ -140,7 +180,7 @@ class Shortlist:
     """
 
     def __init__(self, documents: np.ndarray) -> None:
-        """Wait for `load`, which may run in another thread."""
+        """Block searches until `load` or `release`, called by another thread."""
         self.documents = documents
         self._ready = Event()
         self._codes: np.ndarray | None = None
@@ -158,7 +198,11 @@ class Shortlist:
         except (MemoryError, OSError) as exc:
             logger.warning("Vector shortlist unavailable: %s", type(exc).__name__)
         finally:
-            self._ready.set()
+            self.release()
+
+    def release(self) -> None:
+        """Let waiting searches continue. Without a copy, they scan the matrix."""
+        self._ready.set()
 
     def _compress(self) -> None:
         size, dimensions = self.documents.shape
