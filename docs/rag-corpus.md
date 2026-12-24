@@ -144,9 +144,13 @@ DOIs resolved to journal articles with the same title apart from markup.
 The label was therefore not independently confirmed for 29 records, including one direct conflict.
 Check the publisher page before reusing a particular abstract.
 
-Operators decide whether to connect this file. An external model provider then receives passages from
-it. Review the terms for that use, including the publisher license and the provider agreement, before
-configuring such a connection. This page describes the data and gives no legal assurance.
+When this file is configured as an extra corpus, the
+[passage agent](../backend/src/abundance_research/adapters/local_corpus.py)
+searches the abstracts locally. It returns bibliographic details such as title,
+year, DOI and URL. DeepSearch can send these details to a provider to find
+and read a public original. The indexed abstract text stays local. Only
+documents explicitly marked `original-note` can leave the passage agent as
+text. Check the applicable terms before using another collection.
 
 ## Quality limits
 

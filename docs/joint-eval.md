@@ -34,11 +34,16 @@ checks. Each run searched the same 603,095 publications, 45,756 abstracts,
 16 editorial notes and the live web. Each had two rounds. The next run
 used a fresh process. Model outputs and web results can vary.
 
-| Run | Leads opened | Cited / read | Used for support / read | Checked pairs | Seconds | Model USD | Tavily credits |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 | 2/8 | 2/8 | 5/5 | 127.734 | 0.003232 | 14 |
-| 2 | 4 | 3/8 | 3/8 | 5/5 | 147.347 | 0.004417 | 12 |
-| 3 | 3 | 5/8 | 4/8 | 5/5 | 130.878 | 0.005044 | 13 |
+| Run | Leads opened | Assessed / selected | Cited | Used for support | Checked pairs | Seconds | Model USD | Tavily credits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 8/8 | 2 | 2 | 5/5 | 127.734 | 0.003232 | 14 |
+| 2 | 4 | 6/8 | 3 | 3 | 5/5 | 147.347 | 0.004417 | 12 |
+| 3 | 3 | 8/8 | 5 | 4 | 5/5 | 130.878 | 0.005044 | 13 |
+
+Two reading calls failed in run 2. They count against the budget and
+remain in the denominator of eight selected documents. The
+[aggregate results](quality/hybrid-work-v14.json) separate successful
+assessments, citations and support.
 
 A citation can also occur in an unchecked objection. A source contributes
 to support only when it is used for a confirmed finding. A commentary and

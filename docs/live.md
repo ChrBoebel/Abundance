@@ -25,10 +25,17 @@ cd backend
 .venv/bin/python -m evals.live_comparison --live --models deepseek-v4.1-flash-1214 gemini-3.8-flash
 ```
 
-The script uses an in-process test client and in-memory storage. Each model
-plans its own searches in quick mode, with up to three searches and nine
-admitted sources. The models may receive different evidence. The separate
-claim verifier stays pinned to `deepseek-v4-flash` for both runs.
+The script uses an in-process test client and in-memory storage. It defaults
+to `--retrieval-mode web`, while the app itself defaults to `hybrid`. Quick
+mode allows three web searches in the first round and up to two for the gaps
+found. It selects at most eight works for reading. A failed read still uses a
+slot. The models may receive different evidence.
+
+The selected model plans, looks for gaps and writes the report. The reading
+agent stays pinned to `deepseek-v4.1-flash-1214`. Pass `--verify-claims` to
+have `deepseek-v4-flash` check the claims against their sources. Without it,
+every claim is reported as not checked. See the [run budgets](adr/0005-joint-multi-agent-deepsearch.md)
+for the model and tool limits.
 
 The second fixed question asks about the randomized hybrid work trial at
 Trip.com. Use `--case hybrid-work --models deepseek-v4.1-flash-1214` with
@@ -39,31 +46,57 @@ reports 7.2% for the control group and 4.8% for the hybrid group. The
 absolute difference is 2.4 percentage points, about one third in relative
 terms. Other outcomes require their own evidence.
 
-The default question overwrites `backend/evals/results/live-<alias>.json`.
-The hybrid case uses `live-hybrid-work-<alias>.json`. Keep these
+The results go to `backend/evals/results/`. In web mode, the default question
+writes `live-<alias>.json` and the hybrid work case writes
+`live-hybrid-work-<alias>.json`. The other modes write
+`live-<mode>-<embeddings>-<case>-<alias>.json`. The script never overwrites a
+result. Further runs end in `-2`, `-3` and so on. Keep these
 ignored files local. They contain report text, source links and metrics.
 The script exits unsuccessfully on search or stream failures and on failed
 [deterministic checks](../backend/src/abundance_research/eval_harness.py).
 
 ### Combining web evidence and study notes
 
-The local and hybrid comparison modes always use the bundled study notes.
-They disable automatic transport and verification retries. After preparing
-the [OpenRouter vectors](embeddings.md), run from `backend/`.
+Hybrid mode searches the paper catalog, the bundled study notes and the web in
+one run. Local mode leaves out the web. Both take exactly one model and disable
+automatic transport retries. The notes use the local encoder unless you pass
+`--embeddings openrouter`. An optional `--corpus` adds paper abstracts with
+local vectors, which only give leads to originals. After preparing the
+[OpenRouter vectors](embeddings.md) and the [catalog](search.md), run from
+`backend/`.
 
 ```bash
 python -m evals.live_comparison --live --case hybrid-work \
   --retrieval-mode hybrid --embeddings openrouter --require-vectors \
-  --models deepseek-v4.1-flash-1214
+  --verify-claims --models deepseek-v4.1-flash-1214
 ```
 
-The command refuses to start a paid run if the selected vector file is
-missing. It checks the exact encoder version, requires a cited passage and
-verifies each note's ID, title, URL, text basis and character bounds. The
+The command refuses to start a paid run if the selected vector file or the
+catalog is missing. It checks the exact encoder version, requires a cited
+passage from a note and verifies each note's ID, title, URL, text basis and character bounds. The
 run manifest can show that vectors were active. The ranking also uses lexical
 matches, so the manifest cannot attribute one citation to the encoder alone.
-Incomplete assessment or verification now fails the comparison even if
-every citation resolves.
+A report that cites only originals therefore fails `--require-vectors`, even if
+all vectors were active. With `--verify-claims`, a hybrid run is also checked
+against the [acceptance criteria](adr/0005-joint-multi-agent-deepsearch.md#acceptance).
+
+Run the command three times, then compare the saved files offline.
+
+```bash
+python -m evals.joint_series \
+  evals/results/live-hybrid-openrouter-hybrid-work-deepseek-v4.1-flash-1214.json \
+  evals/results/live-hybrid-openrouter-hybrid-work-deepseek-v4.1-flash-1214-2.json \
+  evals/results/live-hybrid-openrouter-hybrid-work-deepseek-v4.1-flash-1214-3.json
+```
+
+The [series script](../backend/evals/joint_series.py) prints counts, states,
+the median duration and the cost. It leaves out report text, titles, links, paths
+and queries. It refuses repeated runs and runs with different settings. An
+unknown price stays unknown. The summary does not approve a release, because
+a person must still compare the quotes with the originals. The
+[first v14 series](quality/hybrid-work-v14.json) and its
+[source review](joint-eval.md) show how accepted individual claims can
+leave part of the question unanswered.
 
 On 24 December 2026, we ran the same Trip.com question three times with
 DeepSeek V4.1 Flash 1214, the separate DeepSeek V4 Flash 0731 verifier,
