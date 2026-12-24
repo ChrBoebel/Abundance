@@ -1,0 +1,284 @@
+{
+  "as_of": "2026-12-23",
+  "corpora": {
+    "data/atlas.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 12,
+          "missing": 1508245,
+          "reliable": 5299897
+        },
+        "file": "atlas.jsonl",
+        "records": 6808154,
+        "sha256": "089d712fc09e23462ae86d6cefcae1fc0574e9edda5f6dd1f2c30ed979ec0af4"
+      },
+      "matched": {
+        "distinct_dois": 121,
+        "records": 121,
+        "status": {
+          "corrected": 40,
+          "expression_of_concern": 61,
+          "reinstated": 9,
+          "retracted": 11
+        },
+        "uncertain": {
+          "correction_after_expression_of_concern": 3
+        },
+        "uncertain_records": 3,
+        "with_notice_type": {
+          "Correction": 44,
+          "Expression of concern": 61,
+          "Reinstatement": 9,
+          "Retraction": 11
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 34,
+        "with_reliable_doi": 5299776,
+        "without_reliable_doi": 1508257
+      }
+    },
+    "data/catalog.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 2406,
+          "reliable": 23594
+        },
+        "file": "catalog.jsonl",
+        "records": 26000,
+        "sha256": "1a942e5d0713d0628400de08f829592ce5845f2b7af867feb9cab7f78102088f"
+      },
+      "matched": {
+        "distinct_dois": 1,
+        "records": 1,
+        "status": {
+          "corrected": 1
+        },
+        "uncertain": {},
+        "uncertain_records": 0,
+        "with_notice_type": {
+          "Correction": 1
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 0,
+        "with_reliable_doi": 23593,
+        "without_reliable_doi": 2406
+      }
+    },
+    "data/extended.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 4,
+          "missing": 64975,
+          "reliable": 538116
+        },
+        "file": "extended.jsonl",
+        "records": 603095,
+        "sha256": "042d94da4b23a7c3dc450c6f60d3149e2c412273e572181de86af10dca006d9b"
+      },
+      "matched": {
+        "distinct_dois": 27,
+        "records": 27,
+        "status": {
+          "corrected": 15,
+          "expression_of_concern": 8,
+          "reinstated": 3,
+          "retracted": 1
+        },
+        "uncertain": {
+          "correction_after_expression_of_concern": 2
+        },
+        "uncertain_records": 2,
+        "with_notice_type": {
+          "Correction": 18,
+          "Expression of concern": 8,
+          "Reinstatement": 3,
+          "Retraction": 1
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 2,
+        "with_reliable_doi": 538089,
+        "without_reliable_doi": 64979
+      }
+    },
+    "data/rag-sample.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 6,
+          "reliable": 10
+        },
+        "file": "rag-sample.jsonl",
+        "records": 16,
+        "sha256": "519af797ab471ddeac8f6821e87df6d4cdbf647cf2e57dfe1e6e7af0a9d97970"
+      },
+      "matched": {
+        "distinct_dois": 0,
+        "records": 0,
+        "status": {},
+        "uncertain": {},
+        "uncertain_records": 0,
+        "with_notice_type": {}
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 0,
+        "with_reliable_doi": 10,
+        "without_reliable_doi": 6
+      }
+    },
+    "data/rag/abstracts.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reliable": 45756
+        },
+        "file": "abstracts.jsonl",
+        "records": 45756,
+        "sha256": "92402ec43578ecde55c4c62fa3079f7e2a381fb3ca2a9786b1c3da750cf3640b"
+      },
+      "matched": {
+        "distinct_dois": 1,
+        "records": 1,
+        "status": {
+          "retracted": 1
+        },
+        "uncertain": {},
+        "uncertain_records": 0,
+        "with_notice_type": {
+          "Retraction": 1
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 0,
+        "with_reliable_doi": 45755,
+        "without_reliable_doi": 0
+      }
+    },
+    "data/rag/atlas-en-de.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 0,
+          "reliable": 499839
+        },
+        "file": "atlas-en-de.jsonl",
+        "records": 499839,
+        "sha256": "4e3f96c8814b1f6122608274e5f31eb474554aa3309fa242f934847cc1bf7bf5"
+      },
+      "matched": {
+        "distinct_dois": 26,
+        "records": 26,
+        "status": {
+          "corrected": 8,
+          "expression_of_concern": 16,
+          "reinstated": 1,
+          "retracted": 1
+        },
+        "uncertain": {
+          "correction_after_expression_of_concern": 1
+        },
+        "uncertain_records": 1,
+        "with_notice_type": {
+          "Correction": 9,
+          "Expression of concern": 16,
+          "Reinstatement": 1,
+          "Retraction": 1
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 2,
+        "with_reliable_doi": 499813,
+        "without_reliable_doi": 0
+      }
+    },
+    "data/sample.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 158,
+          "reliable": 850
+        },
+        "file": "sample.jsonl",
+        "records": 1008,
+        "sha256": "43b08fd3bad2ca1daf1da650a301d0b3bcc583fb2e4f226e58d4c8310a01a73e"
+      },
+      "matched": {
+        "distinct_dois": 0,
+        "records": 0,
+        "status": {},
+        "uncertain": {},
+        "uncertain_records": 0,
+        "with_notice_type": {}
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 0,
+        "with_reliable_doi": 850,
+        "without_reliable_doi": 158
+      }
+    },
+    "data/works.jsonl": {
+      "corpus": {
+        "doi": {
+          "conflicting": 0,
+          "invalid": 0,
+          "missing": 15773,
+          "reliable": 176222
+        },
+        "file": "works.jsonl",
+        "records": 191995,
+        "sha256": "823e060c7e047cf64f40266b130044679858822393087ddb11fc06702821c91a"
+      },
+      "matched": {
+        "distinct_dois": 18,
+        "records": 18,
+        "status": {
+          "corrected": 12,
+          "expression_of_concern": 4,
+          "reinstated": 2
+        },
+        "uncertain": {
+          "correction_after_expression_of_concern": 2
+        },
+        "uncertain_records": 2,
+        "with_notice_type": {
+          "Correction": 14,
+          "Expression of concern": 4,
+          "Reinstatement": 2
+        }
+      },
+      "unmatched": {
+        "doi_known_only_as_notice": 0,
+        "with_reliable_doi": 176204,
+        "without_reliable_doi": 15773
+      }
+    }
+  },
+  "note": "A notice is a record from an external database, not an assessment of the study by this project. No match says nothing about the quality of a work.",
+  "schema_version": 1,
+  "source": {
+    "notice_doi_equals_original_doi": 14121,
+    "original_dois": 65862,
+    "original_dois_shared_by_several_papers": 15,
+    "records": 74926,
+    "sha256": "24701a3c4db51a9d4c60b482af56f90f5bb24da1f2b123a5f66371f8ccdf19ed",
+    "types": {
+      "Correction": 1581,
+      "Expression of concern": 3751,
+      "Reinstatement": 167,
+      "Retraction": 69427
+    },
+    "url": "https://gitlab.com/crossref/retraction-watch-data/-/raw/067a3c4832d22af35b7700c5eea60499e6df102d/retraction_watch.csv",
+    "without_reliable_original_doi": 5956
+  }
+}

@@ -56,6 +56,10 @@ took 8 min 20 s and peaked at about 1.73 GiB RSS. Its schema checks and
 hashes verify the export against the inputs. They cannot establish that
 the upstream publications are correct, peer reviewed or freely reusable.
 
+A separate [publication status check](notices.md) compared original DOIs
+against Retraction Watch after the snapshot. It identified 11 retractions,
+including one in the English passage collection.
+
 ## Local passage corpus
 
 The [second-stage report](quality/rag-atlas.json) records the filtering

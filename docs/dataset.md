@@ -135,6 +135,12 @@ for exact counts and denominators.
 
 ### Source metadata review
 
+The separate [Retraction Watch audit](notices.md) found 121 publication
+notices by original DOI across Atlas, including eleven retractions. The
+1,508,257 records without a reliable DOI are outside its reach. The audit
+uses stricter matching rules for conflicting identifiers and accepts a
+different set of DOI forms than the browser's round-trip test below.
+
 The extended export includes nine explicit withdrawal or retraction markers
 in titles despite upstream filtering. These include two titles starting with
 “WITHDRAWN”, two withdrawn abstracts, two notices of retraction and three
