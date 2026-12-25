@@ -6,6 +6,9 @@ rates. The remaining one gave the numbers without percent signs.
 A check of the cited passage measures a different thing from coverage
 of the user's question.
 
+The [later Atlas run](#one-live-run-on-the-full-atlas) gave both rates.
+Its summary moved from one experiment to another without telling the reader.
+
 ## What a reader should be able to check
 
 [Bloom, Han and Liang](https://www.nature.com/articles/s41586-024-07500-2)
@@ -204,6 +207,51 @@ identified a qualifying objection. All three missed the acceptance target.
 The next test needs to distinguish an omission during reading from an
 omission when drafting the answer. This is also why a different subject
 is necessary before drawing any conclusion about general performance.
+
+## One live run on the full Atlas
+
+On 25 December 2026, [graph v20](https://github.com/ChrBoebel/Abundance/tree/04092b1/backend)
+answered the same German question with **7.2% in the office group and
+4.8% in the hybrid group**. Both match [Figure 2 of the original study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/#Fig2).
+The performance claim carried the equivalence warning. It omitted the
+study's actual margin of half a grade in either direction.
+
+The [single-run counts](quality/atlas-hybrid-work-v20.json) cover one
+private request in quick mode. The test used the [prepared indexes](atlas-private.md)
+for 6,808,154 papers, 521,736 abstracts and 16 notes. It called the live
+providers through the FastAPI application using the [comparison harness](../backend/evals/live_comparison.py)
+with verification enabled and transport retries disabled. The run took
+**53.683 s** after warm-up, excluding browser and proxy time. OpenRouter usage
+totaled **USD 0.003542**, including ten embedding calls. Tavily reported
+**11 credits** for five searches and one extraction.
+
+| Search path | Queries | Hits | Documents read | Used for support |
+| --- | ---: | ---: | ---: | ---: |
+| Catalog | 5 | 17 | 1 | 1 |
+| Passages | 5 | 20 | 2 | 1 |
+| Web | 5 | 19 | 6 | 3 |
+
+The same document can appear in several rows. All three paths found the
+main paper. One lookup from a local lead opened an original. Both passage
+encoders were active. The separate `--require-vectors` check failed because
+the report cited no editorial note.
+
+**The run failed two quality checks.** The verifier judged all five pairs,
+supporting four and finding insufficient evidence for one. The report
+included no qualifying counterevidence. Only three of seven documents read
+supported a claim, below the required half. One run cannot establish the
+three-run median or replace independent human review.
+
+The source comparison exposed a second problem. Immediately after the
+Trip.com result, the summary described a change in weekly call volume
+after employees chose where to work. That finding comes from an
+[earlier call-center experiment, page 15](https://www.nber.org/system/files/working_papers/w18871/w18871.pdf#page=15).
+The fallback summary placed the two supported claims side by side,
+leaving the switch of experiments implicit. Also, the
+[working paper](https://www.nber.org/papers/w30292) and the
+[journal article](https://pmc.ncbi.nlm.nih.gov/articles/PMC11208135/)
+describe the same 1,612-person hybrid trial. The three cited documents
+therefore cover two experiments.
 
 ### What the privacy test covers
 

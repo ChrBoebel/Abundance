@@ -147,6 +147,10 @@ times stayed unchanged. These are single measurements with a local
 HTTP client. Neither the duration nor the quality of a paid run can be
 inferred from them.
 
+In a [separate live request](joint-eval.md#one-live-run-on-the-full-atlas),
+all three search paths returned results. The report completed in 53.7 s
+after warm-up and fell short on counterevidence and source use.
+
 A loopback test on the 603,095-work catalog used the 45,756-abstract
 reference set and both prepared vector files. With dummy credentials and
 outbound connections blocked, the server opened its port after 68 seconds.
