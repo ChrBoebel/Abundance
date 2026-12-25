@@ -1,0 +1,123 @@
+{
+  "protocol": "atlas-citations-v1",
+  "seed": "atlas-citations-v1",
+  "code_sha256": "a2012781dcc4f6abc237963c93782a11f05304ae3449145d42533a878e2e2fd7",
+  "catalog": {
+    "works": 6808154,
+    "sha256": "089d712fc09e23462ae86d6cefcae1fc0574e9edda5f6dd1f2c30ed979ec0af4"
+  },
+  "encoder": "e5-614241f622-title-80-v1",
+  "sqlite": "3.54.1",
+  "numpy": "2.4.6",
+  "selection": {
+    "works": 500,
+    "fields": 26,
+    "fewest_and_most_per_field": [
+      19,
+      20
+    ],
+    "outside_the_earlier_export": 370,
+    "median_cited_works": 6.0,
+    "rejected": {
+      "too_few_local_citations": 1681
+    }
+  },
+  "all": {
+    "works": 500,
+    "arms": {
+      "agent": {
+        "works_with_a_cited_result": 34,
+        "added_results": 0,
+        "added_cited_results": 0
+      },
+      "semantic": {
+        "works_with_a_cited_result": 59,
+        "added_results": 783,
+        "added_cited_results": 32
+      },
+      "lexical": {
+        "works_with_a_cited_result": 48,
+        "added_results": 780,
+        "added_cited_results": 16
+      }
+    }
+  },
+  "thin": {
+    "works": 261,
+    "arms": {
+      "agent": {
+        "works_with_a_cited_result": 5,
+        "added_results": 0,
+        "added_cited_results": 0
+      },
+      "semantic": {
+        "works_with_a_cited_result": 30,
+        "added_results": 783,
+        "added_cited_results": 32
+      },
+      "lexical": {
+        "works_with_a_cited_result": 19,
+        "added_results": 780,
+        "added_cited_results": 16
+      }
+    },
+    "by_agent_results": {
+      "0": 173,
+      "1": 60,
+      "2": 28
+    }
+  },
+  "by_query_words": {
+    "up_to_6": {
+      "works": 72,
+      "thin": 9
+    },
+    "7_to_12": {
+      "works": 313,
+      "thin": 152
+    },
+    "over_12": {
+      "works": 115,
+      "thin": 100
+    }
+  },
+  "comparisons_on_thin_works": {
+    "semantic_minus_agent": {
+      "difference": 0.09578544061302682,
+      "interval95": [
+        0.06130268199233716,
+        0.13409961685823754
+      ],
+      "wins": 25,
+      "ties": 236,
+      "losses": 0,
+      "met": true
+    },
+    "semantic_minus_lexical": {
+      "difference": 0.0421455938697318,
+      "interval95": [
+        0.011494252873563218,
+        0.07662835249042145
+      ],
+      "wins": 15,
+      "ties": 242,
+      "losses": 4,
+      "met": false
+    }
+  },
+  "latency": {
+    "requests": 200,
+    "parallel": 4,
+    "median_ms": 1659.1,
+    "p95_ms": 2369.9,
+    "max_ms": 3607.0,
+    "e5_copy_in_memory": true,
+    "load_per_cpu": 0.42
+  },
+  "conditions": {
+    "enough_thin_works": true,
+    "gain_over_agent_and_lexical": false,
+    "latency": false
+  },
+  "verdict": "not met"
+}

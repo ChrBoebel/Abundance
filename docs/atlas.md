@@ -141,8 +141,9 @@ python -m abundance_research.adapters.passage_vectors data/rag/atlas.jsonl --wor
 On [780 fixed title queries](title-hints.md#repeat-the-same-queries-on-atlas),
 hybrid search put the target first 586 times on Atlas, down from 684 on the
 earlier catalog. Another 141 targets still made the first ten on Atlas. The
-[citation test](atlas-citations.md) samples across the larger catalog and
-asks whether a second search can add relevant references to a short list.
+[citation test](atlas-citations.md) sampled 500 other works from the
+larger catalog. Adding E5 to short lists recovered more cited works, but
+missed the speed and accuracy targets for changing the catalog agent.
 
 The atlas is opt-in. The automatic dataset selector never picks it up.
 After installing the [multilingual dependencies and model](search.md#multilingual-title-search),

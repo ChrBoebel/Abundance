@@ -4,9 +4,47 @@ In a DeepSearch run, the catalog agent ranks titles with BM25 and SVD. It then
 drops every title that shares too few words with the query. This offline test
 asks whether local E5 title vectors would add useful works when little remains.
 
-**Status:** the rules below were fixed before the first run on the
-[Atlas](atlas.md). There is no result yet. The rules will not change after one is
-known. The test changes nothing in the app, whatever its outcome.
+**Decision.** Keep the current DeepSearch catalog agent. Adding E5
+found cited papers more often, but the gain over extra BM25 results
+and the response time both missed the
+[criteria set before the run](https://github.com/ChrBoebel/Abundance/blob/35c7f2364b615185b85ca6c6d75f45c826b49f2f/docs/atlas-citations.md).
+This decision applies only to extra title searches by this agent.
+[Semantic title search](search.md#multilingual-title-search) and
+[passage retrieval](rag-vectors.md) use E5 separately.
+
+## Results on 25 December 2026
+
+The [offline run](quality/atlas-citations.json) used [6,808,154 works](atlas.md)
+and sampled 19 or 20 queries per field. Of 500 starting works, 370 came
+from outside the previous 603,095-work export. The median starting work
+had six distinct citations resolved inside Atlas.
+
+The existing agent returned fewer than three results for **261 of 500**
+queries. Only those 261 received extra results. A hit means that at least
+one result was cited by the starting work.
+
+| Method | Hits across 500 queries | Hits on the 261 short lists | Extra results | Cited extra results |
+| --- | ---: | ---: | ---: | ---: |
+| Existing agent | 34 | 5 | 0 | 0 |
+| Agent plus E5 | 59 | 30 | 783 | 32 |
+| Agent plus BM25 | 48 | 19 | 780 | 16 |
+
+Compared with leaving the short lists unchanged, adding E5 gained
+**9.58 percentage points** (paired 95% interval 6.13 to 13.41).
+Compared with adding BM25 results, E5 won 15 queries, lost four and
+tied 242. The net gain was **4.21 points** (1.15 to 7.66), below the
+required five. Both comparisons use all 261 short lists.
+
+The extra E5 search took **1,659 ms at the median** and **2,370 ms at
+the 95th percentile**, above the 500 ms limit. The benchmark ran 200
+requests with four concurrent workers after eight warm-up requests.
+The compressed E5 matrix fit in memory. Load per CPU was 0.42.
+
+Long queries account for many short lists. The agent returned fewer
+than three results on 9 of 72 queries with at most six search words,
+152 of 313 with seven to twelve and 100 of 115 with more than twelve.
+Real planning queries may be shorter. The experiment measures retrieval
+of recorded references, leaving the quality of a final answer untested.
 
 ## Rules
 
