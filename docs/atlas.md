@@ -268,6 +268,25 @@ after its three accelerated runs. The operating system could still have
 cached the matrix. Some full scans were faster, and those individual
 timings do not establish a general speedup.
 
+### What happens when filters change quickly?
+
+Closing a request in the browser can leave the index working on it.
+Four abandoned requests can occupy all four slots. In one browser test,
+following a citation, changing the year and immediately going back left
+two paper lookups and two searches running. The next search received a 503.
+
+The [results page](../frontend/components/scholar/Explorer.tsx) now updates
+the address and controls immediately, then waits 225 ms after the last
+change to year, field or open access before querying the local catalog.
+Submitting a new query cancels the pending timer and starts immediately.
+Each filter change retains its own browser history entry.
+[Browser tests](../frontend/e2e/filters.e2e.ts) check the outgoing queries,
+navigation and late replies with a controlled clock.
+
+Requests already running can still overlap. With `RESEARCH_BACKEND_URL`
+set, a busy catalog returns a visible error with a retry button. The app
+never substitutes the sample catalog for a failed request to that service.
+
 ### Does the shortlist change semantic results?
 
 On 25 December 2026 we checked the first 100 neighbors for each of the

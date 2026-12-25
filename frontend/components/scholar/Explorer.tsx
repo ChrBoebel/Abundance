@@ -37,6 +37,17 @@ type View = { page: Page; query: Query; offset: number }
 type Dialog = 'fields' | 'about' | 'comparison' | 'reader' | 'paper' | null
 // Enough hits on one page to make the citations between them visible.
 const pageSize = 36
+// An abandoned search still occupies the catalog for a while, so quick filter changes share one.
+const settle = 225
+
+function onlyFiltersChanged(a: Query, b: Query) {
+  return (
+    a.q === b.q &&
+    a.sort === b.sort &&
+    a.method === b.method &&
+    (a.field !== b.field || a.since !== b.since || a.oa !== b.oa)
+  )
+}
 
 function locationView(search: string): View {
   const p = new URLSearchParams(search)
@@ -90,6 +101,7 @@ export default function Explorer({
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
   // The first answer is requested while the thread is still being pulled straight.
   const early = useRef<{ key: string; answer: Promise<Result> }>(undefined)
+  const previous = useRef<Query>(undefined)
   const results = response?.view === view ? response.data : undefined
   const error = response?.view === view ? response.error : undefined
   const loading = page === 'results' && !confirmExternal && response?.view !== view
@@ -163,33 +175,44 @@ export default function Explorer({
     }
   }, [message])
   useEffect(() => {
+    const before = previous.current
+    previous.current = page === 'results' ? query : undefined
     if (confirmExternal || page !== 'results') return
     const controller = new AbortController()
     const ready = early.current
     early.current = undefined
-    const answer =
-      ready?.key === alertKey(query) && !offset
-        ? ready.answer
-        : search(query, offset, controller.signal, pageSize)
-    answer
-      .then((data) => {
-        if (!controller.signal.aborted) setResponse({ view, data })
-      })
-      .catch((cause) => {
-        if (!controller.signal.aborted)
-          setResponse({
-            view,
-            error:
-              query.method === 'crossref'
-                ? 'Crossref ist momentan nicht erreichbar.'
-                : query.method === 'semantic'
-                  ? 'Die mehrsprachige Suche ist hier nicht verfügbar.'
-                  : cause instanceof QueryError
-                    ? 'Bitte verwende höchstens 16 verschiedene Suchbegriffe und prüfe deine Filter.'
-                    : 'Der Katalog ist momentan nicht erreichbar.',
-          })
-      })
-    return () => controller.abort()
+    function load() {
+      const answer =
+        ready?.key === alertKey(query) && !offset
+          ? ready.answer
+          : search(query, offset, controller.signal, pageSize)
+      answer
+        .then((data) => {
+          if (!controller.signal.aborted) setResponse({ view, data })
+        })
+        .catch((cause) => {
+          if (!controller.signal.aborted)
+            setResponse({
+              view,
+              error:
+                query.method === 'crossref'
+                  ? 'Crossref ist momentan nicht erreichbar.'
+                  : query.method === 'semantic'
+                    ? 'Die mehrsprachige Suche ist hier nicht verfügbar.'
+                    : cause instanceof QueryError
+                      ? 'Bitte verwende höchstens 16 verschiedene Suchbegriffe und prüfe deine Filter.'
+                      : 'Der Katalog ist momentan nicht erreichbar.',
+            })
+        })
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    if (before && query.method !== 'crossref' && onlyFiltersChanged(before, query))
+      timer = setTimeout(load, settle)
+    else load()
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [view, page, query, offset, refresh, confirmExternal])
   function navigate(page: Page, query: Query = initial, offset = 0) {
     const p = params(query)
