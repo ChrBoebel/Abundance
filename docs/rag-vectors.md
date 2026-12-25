@@ -286,6 +286,69 @@ of empty lists fell from four to one. No query gained a new top-five
 match. To repeat the run, change only the target file in the
 command above to `data/rag/atlas-en-de-pt-es.jsonl`.
 
+### What if the passage query is in English?
+
+All 26 targets have English abstracts. After seeing the transfer results
+we ran an exploratory check with the [local Marian translator](search.md#local-german-query-translation).
+It translated all 26 German questions. We used the four-language index
+alone, without editorial notes, web search or a planning model.
+
+| Input to the passage search | Hit@1 | Hit@5 | Other works only | Empty |
+| --- | ---: | ---: | ---: | ---: |
+| German, E5 alone | 5 | 10 | 12 | 4 |
+| German, FTS5 + E5 | 1 | 9 | 16 | 1 |
+| Local English translation, FTS5 + E5 | 11 | 16 | 10 | 0 |
+| English and German in alternating order, FTS5 + E5 | 11 | 16 | 10 | 0 |
+
+Both translated variants recovered the nine previous top-five hits and
+seven additional targets. The English-first pair uses the passage
+agent's normal alternation. In a real DeepSearch, the [planner](../backend/src/abundance_research/adapters/models.py)
+writes an English query for each facet. It can choose different terms
+from Marian, and the original facet remains available to the passage
+agent. The table measures a local substitute for that input. It cannot
+predict the outcome of a live search.
+
+To reproduce the check on a prepared index, run from `backend/` with
+the [index and vector directories](atlas-private.md#1-settings) set.
+The code compares work IDs locally before the agent turns hits into
+links. It prints only counts, in the order of the four rows above.
+
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
+from threading import Event
+from abundance_research.adapters.local_corpus import LocalCorpusEvidenceSource, PassagesAgent
+from abundance_research.domain import Origin, ResearchUnit
+from abundance_research.scholar_translation import Translator, model_directory
+
+source = LocalCorpusEvidenceSource(Path("data/rag/atlas-en-de-pt-es.jsonl"), prepared_only=True)
+db = source._index()
+agent = PassagesAgent([source])
+translator = Translator(model_directory())
+counts = [[0] * 4 for _ in range(4)]
+for case in json.loads(Path("evals/rag_questions_de.json").read_text(encoding="utf-8")):
+    de = case["question"]
+    en = translator.translate(de)
+    assert en and source._vectors
+    semantic = source._vectors.search(de)
+    assert semantic is not None
+    lists = [source._hits(db, semantic, 5)]
+    for query, intent in [(de, ""), (en, ""), (en, de)]:
+        unit = ResearchUnit(question=query, intent=intent, purpose="diagnostic", origin=Origin.PASSAGES)
+        lists.append([hit for _, _, hit in agent._collect(unit, 5, Event())])
+        assert source._vectors
+    for row, hits in zip(counts, lists, strict=True):
+        ids = [hit.document_id for hit in hits]
+        target = case["id"]
+        row[0] += ids[:1] == [target]
+        row[1] += target in ids
+        row[2] += bool(ids) and target not in ids
+        row[3] += not ids
+print(counts)
+PY
+```
+
 ## Limits
 
 - Six negative controls cannot establish a false positive rate.
