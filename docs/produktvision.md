@@ -33,7 +33,7 @@ Die Auswahl umfasst drei Stellenanzeigen und vier Projektangebote, recherchiert 
 | --- | --- |
 | Wie aufwendig ist eine erste Prüfung? | Die öffentliche Vorschau läuft ohne Konto und bezahlten Dienst. Das Frontend enthält 1.008 Publikationen, der lokale Suchserver 26.000 mit 203.944 Zitationsverbindungen. Für den [Atlas](atlas.md) wurden 6.808.154 Werke mit 16.840.305 Zitationsverbindungen aufbereitet. Er lässt sich separat aufbauen. |
 | Wo bleiben vertrauliche Inhalte? | Bibliothek, eigene Notizen und PDF-Inhalte bleiben im Browser. Suchanfragen erreichen den eigenen Server. Die externe Suche nutzt Crossref. Eine abgeschickte private Recherche nutzt OpenRouter und Tavily. |
-| Was passiert bei einem Ausfall? | Die Oberfläche kennzeichnet die kleine Auswahl. Ein unvollständiger Prüflauf erscheint mit seiner Abdeckung. Bei fehlenden belastbaren Quellen lässt die Zusammenfassung die Frage offen. |
+| Was passiert bei einem Ausfall? | Fällt der konfigurierte Katalog aus, bieten Trefferliste und Zitationsnetz einen neuen Versuch an. Nur die Demo ohne konfigurierte Adresse kann zur gekennzeichneten Beispielauswahl wechseln. Der Lesepfad meldet fehlende Teilsuchen. DeepSearch zeigt, welche Aussagen ungeprüft blieben. |
 | Was fehlt für den Einsatz in mehreren Teams? | Der private Bereich verwendet ein gemeinsames Passwort und einen gemeinsamen Verlauf. Vor einem Mehrmandantenbetrieb braucht es getrennte Benutzer, Zugriffsrechte, Löschregeln und Betriebskontrollen. |
 
 ## Grenzen und nächste Validierung

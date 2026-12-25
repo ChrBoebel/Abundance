@@ -4,6 +4,13 @@ The atlas is an optional larger stage of the [scholarly dataset](dataset.md). It
 with the three snapshot files used for `extended.jsonl` and the additional files listed in
 [atlas-shards.json](../backend/scripts/atlas-shards.json). The existing exports keep their names and content.
 
+![Abundance shows 203,565 hits for Deep Learning in the full Atlas. The selected Nature paper connects to other works in the results and to its local citation network.](../assets/abundance-atlas.png)
+
+This search on 25 December 2026 used the hybrid index and sorted by citation count.
+The selected paper has 117,394 citations in its metadata. Atlas resolves 5,031
+incoming links locally. The difference matters when following references
+in a [partial citation graph](field-coverage.md).
+
 Each pin is an object with the strings `date`, `part` and `sha256` and the integer `size`. The list
 contains only additional files from the snapshot revision in the
 [supplement builder](../backend/scripts/extend_snapshot.py).

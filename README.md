@@ -51,8 +51,9 @@ are separate downloads.
    the work done in parallel. In the local RAG demo, try the four-day
    workweek question to see a case where the model abstained.
 
-The [home page](assets/abundance-scholar.jpg) and results above show an optional
-603,095-work index. The app always labels the active collection. Personal
+The [home page](assets/abundance-scholar.jpg) and tour show an optional
+603,095-work index. [See the same search on Atlas](assets/abundance-atlas.png)
+with 6,808,154 works, sorted by citation count. The results label the active collection. Personal
 notes, bookmarks and [PDF search](frontend/README.md#data-boundaries) stay
 in the browser. Crossref is a separate, explicitly selected external search.
 
