@@ -38,8 +38,9 @@ are separate downloads.
 
 ### A 90-second tour
 
-1. Choose **Deep Learning**. Open the Nature paper, follow **Zitiert** or
-   **Zitiert von** and save two papers. Try the arrow keys and `s` on desktop.
+1. Choose **Deep Learning** or search for `10.1038/nature14539` to go
+   directly to the Nature paper. Open it, follow **Zitiert** or **Zitiert von**
+   and save two papers. Try the arrow keys and `s` on desktop.
 2. Open **Bibliothek → Evidenzmatrix**. Enter conflicting findings for the
    same claim and measure. Compare study design before drawing a conclusion.
 3. Try [Lesepfad](http://localhost:4290/lesepfad). This free search combines
@@ -134,7 +135,9 @@ abstracts from retrieval, leaving **521,730 searchable texts**. With the
 full title as the query, [combined retrieval](docs/rag-languages.md#retrieving-a-known-work)
 found the correct abstract in the first five for 45 to 48 of 50 cases
 per language. With [German questions about English abstracts](docs/rag-vectors.md#what-changed-on-atlas),
-the corresponding count was 9 of 26.
+the corresponding count was 9 of 26. An [exploratory test with local English
+translations](docs/rag-vectors.md#what-if-the-passage-query-is-in-english)
+found 16 of those 26 targets on the same index.
 The abstracts, model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
 found conflicting metadata. The [Retraction Watch snapshot](docs/notices.md)
 flags 11 withdrawn papers in Atlas. They remain discoverable, and DeepSearch
