@@ -30,8 +30,9 @@ is separate and needs an explicit submission before it calls paid providers.
    original E5 has weight two. Two identical semantic queries count once.
    Other passes have weight one. For two or
    three recognized topics, double the score if the title matches every
-   topic. Return at most six starting points. The weight is a retrieval
-   heuristic, never a confidence score.
+   topic. Select up to six starting points, giving [different works](#two-versions-in-one-reading-list)
+   priority over a second version. The weight is a retrieval heuristic,
+   never a confidence score.
 3. **Trace actual links.** Fetch citation details for the first three works.
    Combine same-page citation IDs with each seed's reference IDs, then
    inspect up to 40 resolved neighbors per direction. Prefer links within
@@ -46,6 +47,33 @@ is separate and needs an explicit submission before it calls paid providers.
    contains the queries and directed links. RIS and BibTeX include distinct
    list and graph works.
 
+### Two versions in one reading list
+
+The Deep Learning example originally led with a [journal perspective](https://www.nature.com/articles/s41583-020-00395-8)
+and a [preprint](https://arxiv.org/abs/2004.07580) by the same three authors.
+Their titles differ by one word. Their abstracts cover the same material.
+Each has its own DOI, so a DOI check alone kept both.
+
+The [selector](../frontend/lib/lesepfad.ts) now saves the second place for
+another candidate. In this example, a [paper from 2015](https://doi.org/10.1038/nature14539)
+enters the list in sixth place. The first entry keeps its original score,
+links and metadata. The catalog still contains both records.
+
+The rule requires a unique pair with two usable DOIs, exactly one with
+a recognized preprint prefix. The catalog year and ordered author list
+must agree, allowing for missing middle initials. At least two authors
+and four distinct content words are required. The titles can differ by
+one small grammatical change, such as an optional “then” after an “if”
+clause. [Tests](../frontend/lib/lesepfad.test.ts) cover opposing claims,
+different numbers, percentage and minus signs, replies and corrections.
+
+Publication notices, ambiguous pairs and titles named in the question
+are exempt. Identifiers, quotations and explicit requests for versions
+disable this step. If fewer than six other candidates remain, both
+records can appear. A preprint can rank above the journal article.
+This is a way to vary a short reading list. It cannot establish that
+two publications report the same experiment.
+
 ### Citation lookup on the full Atlas
 
 The reading list requests `/api/scholar?id=…&related=0`. The proxy forwards
@@ -55,7 +83,8 @@ papers from the [Atlas](atlas.md), the reduced responses matched the full
 responses after removing the `related` field, including all 182 displayed
 references and incoming citations.
 
-On 25 December 2026 a browser test ran “Welche Grundlagen hat Deep Learning?”
+Before the change to version selection, a browser test on 25 December
+2026 ran “Welche Grundlagen hat Deep Learning?”
 ten times against a warm 6,808,154-work index. In the control runs Playwright
 removed only the `related=0` parameter. Both versions ran in the same Chrome
 session with a 1440 × 900 viewport. The order alternated between pairs.
@@ -200,6 +229,27 @@ one more match at rank one. On a [separate test of 26 questions](search.md#fixed
 English E5 recovered a specific paper less often as the catalog grew.
 The two tests reward different outcomes. A new paper that names both
 topics can improve coverage while pushing an earlier target out of view.
+
+### What changed after separating versions
+
+We saved the ranked candidate lists for 105 searches on Atlas and ran both
+selectors on those same candidates. This included the three example questions,
+24 development questions, 26 known targets and 52 transfer questions.
+Two lists changed. The first suggestion stayed the same in all 105.
+
+- The Deep Learning example gained a sixth distinct starting point, as
+  [described above](#two-versions-in-one-reading-list).
+- In `holdout-15`, the [preprint](https://doi.org/10.31234/osf.io/h74a3)
+  kept first place. A [journal article](https://doi.org/10.1016/j.jesp.2023.104539)
+  with the same title, authors and catalog year left the list. The question
+  concerned time pressure and risk taking. No title among the first five
+  matched both topics before or after this change.
+
+We then repeated the live catalog comparisons. Only that one row differs
+from the [previous 52 Atlas rankings](https://github.com/ChrBoebel/Abundance/blob/4e8004fdcaa00e669d5ee20aa90face36cdf5c7c/frontend/evals/atlas-held-out-results.json).
+The result remains 80 matching titles across 30 questions. On the smaller
+603,095-work catalog both output files stayed byte-identical. These checks
+measure changes in selection. They do not measure scientific relevance.
 
 ## Reproduce the result
 

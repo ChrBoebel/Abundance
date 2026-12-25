@@ -160,6 +160,94 @@ export function planReading(
   return plan.slice(0, 3)
 }
 
+// A preprint and its published article. Both keep their own DOI and data.
+// The rule only decides whether they take one or two places, so when in doubt they are different works.
+const articles = ['a', 'an', 'the']
+const prepositions = ['of', 'on', 'in', 'for', 'to']
+// arXiv, bioRxiv and medRxiv, Research Square, SSRN, OSF, ChemRxiv and Preprints.org
+const preprintDoi =
+  /^10\.(?:48550\/arxiv\.|(?:1101|64898)\/\d|21203\/rs\.|2139\/ssrn\.|312(?:19|34|35)\/osf\.|26434\/chemrxiv|20944\/preprints)/iu
+const genre = /^(?:reviews?|surveys?|overviews?|introductions?|tutorials?|guides?|perspectives?|stud(?:y|ies))$/
+
+/** Keep signs, percentages and questions. A capital A inside a title can be a name, as in vitamin A. */
+function exactWords(title: string) {
+  const text = title.normalize('NFC')
+  return [...text.matchAll(/[\p{L}\p{M}\p{N}]+|[\p{S}?%‰-]/gu)].map(({ 0: word, index }) =>
+    word === 'A' && /[\p{L}\p{N}]\s+$/u.test(text.slice(0, index)) ? word : word.toLowerCase(),
+  )
+}
+
+function sameTitle(first: string, second: string) {
+  // "If A, then B" and "If A, B" say the same. Anywhere else "then" can mean a time or an order.
+  const withoutThen = (title: string) =>
+    exactWords(title.replace(/^(\s*if\s[^,:;.?!]+,)\s+then\s/iu, '$1 ')).join(' ')
+  const [short, long] = [first, second].map(exactWords).sort((a, b) => a.length - b.length)
+  const content = short.filter((word) => word.length > 2 && !common.has(word) && !english.has(word))
+  if (new Set(content).size < 4) return false
+  const at = long.findIndex((word, i) => word !== short[i])
+  if (at < 0) return true
+  const rest = long.slice(at + 1).join(' ')
+  if (long.length === short.length) {
+    // "Effects of" and "effects on" are opposites. After "a survey" both mean the same.
+    const words = genre.test(long[at - 1] ?? '') ? [articles, prepositions] : [articles]
+    return rest === short.slice(at + 1).join(' ') && words.some((set) => set.includes(long[at]) && set.includes(short[at]))
+  }
+  if (rest !== short.slice(at).join(' ')) return false
+  if (long[at] === 'then') return [first, second].every((title) => withoutThen(title) === short.join(' '))
+  return [...articles, 'and'].includes(long[at])
+}
+
+/** Only a missing middle initial may differ. */
+function sameAuthor(first: string, second: string) {
+  const [short, long] = [first, second].map(terms).sort((a, b) => a.length - b.length)
+  if (short.length < 2 || short[0] !== long[0] || short.at(-1) !== long.at(-1)) return false
+  const middle = long.slice(1, -1)
+  return short.length === 2 ? middle.every((name) => name.length === 1) : short.join(' ') === long.join(' ')
+}
+
+function sameWork(a: Paper, b: Paper) {
+  return (
+    // A notice belongs to one record. Hiding that record would hide the warning.
+    !a.notice &&
+    !b.notice &&
+    // Two journal articles with their own DOIs always count as two works.
+    Boolean(a.doi && b.doi) &&
+    !a.doiWarning &&
+    !b.doiWarning &&
+    preprintDoi.test(a.doi) !== preprintDoi.test(b.doi) &&
+    a.year > 0 &&
+    a.year === b.year &&
+    a.authors.length > 1 &&
+    a.authors.length === b.authors.length &&
+    a.authors.every((name, i) => sameAuthor(name, b.authors[i])) &&
+    sameTitle(a.title, b.title)
+  )
+}
+
+/** Fill the places in ranking order. A second version waits until no other work is left. */
+function pickVaried(papers: Paper[], question: string) {
+  if (
+    papers.length <= 6 ||
+    catalogIdentifiers(question).length ||
+    quotedPhrases(question).length ||
+    /\b(?:arxiv|preprint|fassung|version)/iu.test(question)
+  )
+    return papers.slice(0, 6)
+  // The pair must be clear: a preprint that fits two articles hides neither of them.
+  const asked = ' ' + titleWords(question) + ' '
+  const eligible = papers.filter(({ title }) => !asked.includes(' ' + titleWords(title) + ' '))
+  const matches = new Map(eligible.map((p) => [p, eligible.filter((other) => sameWork(other, p))]))
+  const works: Paper[] = []
+  const versions: Paper[] = []
+  for (const paper of papers) {
+    const pair = matches.get(paper)
+    if (pair?.length === 1 && matches.get(pair[0])?.length === 1 && works.includes(pair[0])) versions.push(paper)
+    else works.push(paper)
+  }
+  const chosen = new Set([...works, ...versions].slice(0, 6))
+  return papers.filter((paper) => chosen.has(paper))
+}
+
 type HitList = { step: ReadingQuery; items: Paper[]; notices?: NoticeCheck }
 export function selectPapers(groups: HitList[], question = '') {
   // A rank is meaningful only within one method. Fuse reciprocal ranks,
@@ -195,7 +283,7 @@ export function selectPapers(groups: HitList[], question = '') {
   const quoted = new Set(quotedPhrases(question).map(titleWords).filter(Boolean))
   const complete = (paper: Paper) => Number(quoted.size > 0 && quoted.has(titleWords(paper.title)))
   rows.sort((a, b) => complete(b.paper) - complete(a.paper) || b.score - a.score)
-  return { candidates: rows.length, papers: rows.slice(0, 6).map((row) => row.paper) }
+  return { candidates: rows.length, papers: pickVaried(rows.map((row) => row.paper), question) }
 }
 
 export function traceLinks(papers: Paper[], details: Citations[]): ReadingTrail[] {

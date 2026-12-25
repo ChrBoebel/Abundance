@@ -163,6 +163,115 @@ describe('Lesepfad planning and ranking', () => {
   })
 })
 
+describe('variety of the reading list', () => {
+  const authors = ['Ada B. Muster', 'Jean-Luc Beispiel', 'Mina Probe']
+  const title = 'A survey of coastal erosion: causes, models, measurements and open problems'
+  const journal: Paper = { ...a, title, authors, year: 2021 }
+  const preprint: Paper = {
+    ...b, doi: '10.48550/arXiv.2101.00001', title: title.replace('survey of', 'survey on'), authors: ['Ada Muster', ...authors.slice(1)], year: 2021,
+  }
+  const others = [3, 4, 5, 6, 7, 8].map(paper)
+  const pick = (items: Paper[], question = '') => selectPapers([{ step, items }], question)
+  const ids = (items: Paper[], question = '') => pick(items, question).papers.map(({ id }) => id)
+  /** Whether both records keep a place although other works are waiting. */
+  const both = (first: Partial<Paper>, second: Partial<Paper>, question = '') =>
+    ids([{ ...journal, ...first }, { ...preprint, ...second }, ...others], question).includes(b.id)
+  const titles = (first: string, second: string) => both({ title: first }, { title: second })
+
+  it('gives two versions one place, keeps the better ranked record unchanged and counts both', () => {
+    const items = [others[0], preprint, journal, ...others.slice(1)]
+    const result = pick(items)
+    expect(result.papers.map(({ id }) => id)).toEqual(['W3', 'W2', 'W4', 'W5', 'W6', 'W7'])
+    expect(result.papers[1]).toEqual(preprint)
+    expect(result.candidates).toBe(8)
+    expect(ids([journal, preprint, ...others])).toEqual(['W1', 'W3', 'W4', 'W5', 'W6', 'W7'])
+  })
+  it('keeps both in their order if there are not enough other works', () => {
+    expect(ids([journal, preprint, ...others.slice(0, 4)])).toEqual(['W1', 'W2', 'W3', 'W4', 'W5', 'W6'])
+  })
+  it('keeps two journal articles, two preprints and every unclear match', () => {
+    const third = { ...journal, id: 'W9', doi: '10.1234/abc9' }
+    expect(ids([journal, third, ...others])).toEqual(['W1', 'W9', 'W3', 'W4', 'W5', 'W6'])
+    expect(ids([journal, preprint, third, ...others])).toEqual(['W1', 'W2', 'W9', 'W3', 'W4', 'W5'])
+    expect(ids([preprint, journal, third, ...others])).toEqual(['W2', 'W1', 'W9', 'W3', 'W4', 'W5'])
+    expect(both({ doi: '10.48550/arXiv.2101.00002' }, {})).toBe(true)
+    expect(both({}, { doi: '10.1101/gr.123456.121' })).toBe(true)
+    expect(both({}, { doi: '10.1101/2021.01.02.425001' })).toBe(false)
+    expect(both({ doi: '' }, {})).toBe(true)
+    expect(both({ doiWarning: true }, {})).toBe(true)
+  })
+  it('accepts an optional "then" only after the condition of an if sentence', () => {
+    const [plain, then] = ['If sea walls stop erosion, what protects dunes?', 'If sea walls stop erosion, then what protects dunes?']
+    expect(titles(plain, then)).toBe(false)
+    expect(titles(then, plain)).toBe(false)
+    for (const [first, second] of [
+      [plain, then.replace('what', 'who')],
+      [plain, then.replace('stop', 'cause')],
+      [plain, then.replace('If', 'Even if')],
+      [plain, then.replace('?', '')],
+      [plain, then.replace('sea walls', 'the sea walls')],
+      ['If sea walls and dunes, erosion near harbours stops', 'If sea walls and then dunes, erosion near harbours stops'],
+      ['Sea walls, dunes protect coastal harbours', 'Sea walls, then dunes protect coastal harbours'],
+      ['If walls fail, what protects dunes?', 'If walls fail, then what protects us?'],
+    ])
+      expect([first, second, titles(first, second)]).toEqual([first, second, true])
+  })
+  it('accepts only an article, a missing "and" or a preposition after the kind of text as difference', () => {
+    expect(titles(title, title)).toBe(false)
+    expect(titles(title, title.replace('A survey', 'Survey'))).toBe(false)
+    expect(titles(title, title.replace(' and open', ', open'))).toBe(false)
+    expect(titles(title, title.replace('survey of', 'the survey on'))).toBe(true)
+    expect(titles('Coastal erosion', 'Coastal erosion')).toBe(true)
+  })
+  it.each([
+    ['opposite direction', 'Effects of sea walls and dunes near fishing towns', 'Effects on sea walls and dunes near fishing towns'],
+    ['another relation', 'Early screening in lung disease among retired coal miners', 'Early screening for lung disease among retired coal miners'],
+    ['opposite result', 'Sea walls increase coastal erosion near small towns', 'Sea walls reduce coastal erosion near small towns'],
+    ['negation', 'Sea walls do reduce coastal erosion near small towns', 'Sea walls do not reduce coastal erosion near small towns'],
+    ['missing effect', 'Coastal erosion with sea walls near small towns', 'Coastal erosion without sea walls near small towns'],
+    ['question', 'Sea walls reduce coastal erosion near small towns', 'Sea walls reduce coastal erosion near small towns?'],
+    ['comment', title, 'Comment on: ' + title],
+    ['reply', title, 'Reply to ' + title],
+    ['correction', title, 'Correction: ' + title],
+    ['part', title + ' part 1', title + ' part 2'],
+    ['symbol', 'Response of CD4+ cells after repeated mild winter infections', 'Response of CD4 cells after repeated mild winter infections'],
+    ['negative value', 'Stability of sea ice at -12 degrees Celsius', 'Stability of sea ice at 12 degrees Celsius'],
+    ['percentage', 'River water demand falls by 20% in summer', 'River water demand falls by 20 in summer'],
+    ['name', 'Dietary vitamin A and bone density among older women', 'Dietary vitamin and bone density among older women'],
+  ])('keeps two works of the same authors with another title: %s', (_, first, second) => {
+    expect(titles(first, second)).toBe(true)
+    expect(titles(second, first)).toBe(true)
+  })
+  it('never decides by the title alone', () => {
+    for (const other of [
+      { authors: ['Ada Muster', 'Jean-Luc Beispiel', 'Nora Anders'] },
+      { authors: ['Jean-Luc Beispiel', 'Ada Muster', 'Mina Probe'] },
+      { authors: ['Ada C. Muster', 'Jean-Luc Beispiel', 'Mina Probe'] },
+      { authors: ['A. Muster', 'Jean-Luc Beispiel', 'Mina Probe'] },
+      { authors: ['Ada Muster', 'Jean Beispiel', 'Mina Probe'] },
+      { authors: ['Ada Muster', 'Jean-Luc Beispiel'] },
+      { authors: [] },
+      { year: 2022 },
+      { year: 0 },
+    ])
+      expect([other, both({}, other)]).toEqual([other, true])
+    expect(both({ authors: ['Ada Muster'] }, { authors: ['Ada Muster'] })).toBe(true)
+    expect(both({ authors: [] }, { authors: [] })).toBe(true)
+    expect(both({ year: 0 }, { year: 0 })).toBe(true)
+  })
+  it('never hides a record with a notice', () => {
+    const notice = { status: 'expression_of_concern', source: 'page' } as const
+    expect(both({}, { notice })).toBe(true)
+    expect(both({ notice }, {})).toBe(true)
+  })
+  it('keeps every version if the question asks for one', () => {
+    for (const question of [journal.doi, 'Was besagt W10001?', '„' + title + '“', title, 'Was zeigt ' + preprint.title + '?',
+      'Gibt es ein Preprint zur Küstenerosion?', 'Welche Fassungen gibt es?'])
+      expect([question, both({}, {}, question)]).toEqual([question, true])
+    expect(both({}, {}, 'Was wissen wir über Küstenerosion?')).toBe(false)
+  })
+})
+
 describe('catalog workflow', () => {
   it('retains the recorded direction and flags a citation to a later publication year', async () => {
     const api = source()
