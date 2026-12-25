@@ -6,10 +6,10 @@ The FastAPI service searches [OpenAlex metadata](dataset.md) from the local file
 
 | Reader task | Evidence | Limitation |
 | --- | --- | --- |
-| Recover a particular work from three words in its title | [780 OpenAlex queries](title-hints.md). Hybrid placed 684 targets first and BM25 placed 634 first. | Query terms came from the target title. |
+| Recover a particular work from three words in its title | [780 OpenAlex queries](title-hints.md). Hybrid placed 684 targets first on 603,095 works and 586 on Atlas. BM25 placed 634 and 495 first respectively. | Query terms came from the target title. |
 | Find papers cited by a different paper | [1,000 BEIR SCIDOCS queries](scidocs.md). E5 found at least one labeled citation in the top ten for 487 queries, BM25 for 431 and hybrid for 401. | The test uses only titles and sampled citation labels. |
 | Explore a topic from a German question | [26 questions](#pooled-title-relevance). E5 found a directly related title in the top five for 20 questions according to the median model judgment. | Three passes of the same model rated titles without full texts. |
-| Explore a question with two distinct aspects | On [52 held-out questions](lesepfad.md#transfer-to-52-new-questions), 47 of 260 reading-list titles matched both topics. German E5 matched 15, English E5 matched 40. | Only 22 of 52 lists contained a match. A lexical match cannot establish a relationship or answer the question. |
+| Explore a question with two distinct aspects | On [52 held-out questions](lesepfad.md#the-same-52-questions-on-atlas), 47 of 260 reading-list titles matched both topics on 603,095 works. On Atlas, 80 matched. | At least one title matched on 22 and 30 lists respectively. Word matches cannot establish a relationship or answer the question. |
 
 These tasks reward different behavior. The result of known-paper lookup alone
 would have hidden the loss against BM25 on the independent citation task.

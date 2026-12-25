@@ -231,3 +231,22 @@ This benchmark runs in process and exercises lexical and SVD searches.
 It excludes HTTP overhead and multilingual inference. The
 [regression tests](../backend/tests/test_scholar_speed.py) also cover
 ties, an interrupted startup, memory limits and damaged vector files.
+
+### Does the shortlist change semantic results?
+
+On 25 December 2026 we checked the first 100 neighbors for each of the
+[26 German questions](../backend/evals/scholar_de.json) twice. One search
+considered all 6,808,154 works. The other considered the 1,631,750 open
+access works published from 2020 onward. All **5,200 positions** matched
+the full calculation, including row order and every byte of the scores.
+
+To reproduce the reference ranking, encode each original question once
+with [`NeuralIndex.vector`](../backend/src/abundance_research/scholar_multilingual.py).
+Compute `np.einsum("ij,j->i", block, vector)` for every block of 2,048
+original float32 rows, including the final partial block. Concatenate the
+scores in catalog order. Use `np.argsort(-scores, kind="stable")` to
+preserve the smaller row ID on ties. For each filter, take the first 100
+eligible rows with positive scores and compare them and their scores to
+`Shortlist.nearest`. The comparison tests whether acceleration changes
+the results. The [fixed-target test](search.md#fixed-target-test) measures
+how often those results contain a particular paper.
