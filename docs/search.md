@@ -156,7 +156,7 @@ failure leaves the German question available for a separate search.
 The [evaluation](../backend/evals/multilingual_retrieval.py) compares separate
 queries against the same indexed titles. The 26 German questions and their
 target IDs predate the translation experiment. All 41 target IDs are present
-in both collections.
+in all four collections.
 
 | Index | Query supplied to E5 | Hit@5 | Recall@5 | nDCG@5 |
 | --- | --- | ---: | ---: | ---: |
@@ -166,13 +166,29 @@ in both collections.
 | 26,000 | Machine-translated English | 20/26 | 0.6346 | 0.5293 |
 | 603,095 | German | 9/26 | 0.2628 | 0.2037 |
 | 603,095 | Machine-translated English | 13/26 | 0.3718 | 0.2461 |
+| 6,808,154 | German | 3/26 | 0.0962 | 0.0620 |
+| 6,808,154 | Machine-translated English | 7/26 | 0.1795 | 0.1374 |
 
-On the large index, English gained six queries and lost two relative to
-German. An English search can distort technical terms. For example, the
+On the 603,095-work index, English gained six queries and lost two relative
+to German. An English search can distort technical terms. For example, the
 translator rendered *Selbstwirksamkeit* as “self - effectiveness” instead of
 the established *self-efficacy*. The original remains useful. These are
 single-pass measurements with sparse reference labels. Combined reading
 lists use more than one query and need a separate evaluation.
+
+On the [full Atlas](quality/atlas-german-questions.json) each language
+recovered a designated target for six fewer questions. The evaluator
+checks that every target is present before scoring. A different edition
+or another relevant paper still counts as a miss. The [pooled judgments](#pooled-title-relevance)
+below apply only to the 603,095-work collection.
+
+To repeat the Atlas run, prepare its [E5 title vectors](atlas.md#search-the-larger-export)
+and the local translation model. From `backend/` run
+
+```bash
+SCHOLAR_QUERY_TRANSLATION=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  python -m evals.multilingual_retrieval --corpus data/atlas.jsonl
+```
 
 ## Reproduce the evaluation
 
@@ -319,8 +335,11 @@ The separate [German question set](../backend/evals/scholar_de.json) has 26 ques
 | 603,095 works | BM25 | 0 / 26 | 0.0000 | 0.0000 |
 | 603,095 works | Hybrid | 0 / 26 | 0.0000 | 0.0000 |
 | 603,095 works | E5 | 9 / 26 | 0.2628 | 0.2037 |
+| 6,808,154 works | BM25 | 0 / 26 | 0.0000 | 0.0000 |
+| 6,808,154 works | Hybrid | 0 / 26 | 0.0000 | 0.0000 |
+| 6,808,154 works | E5 | 3 / 26 | 0.0962 | 0.0620 |
 
-All 41 targets are present in all three collections. A question counts as a hit if any of its designated targets occurs in the first five. Recall averages the fraction retrieved per question. Matching isolated German words with English-oriented tokenization and stemming can promote unrelated German titles. On larger collections, more plausible alternatives also compete for a slot. The next comparison directly inspects those alternatives.
+These searches use the original German query. The [translation comparison](#fixed-target-test) uses the same E5 indexes. A question counts as a hit if any of its designated targets occurs in the first five. Recall averages the fraction retrieved per question. Matching isolated German words with English-oriented tokenization and stemming can promote unrelated German titles. On larger collections, more plausible alternatives also compete for a slot. The next comparison inspects those alternatives on the 603,095-work collection.
 
 ### Pooled title relevance
 

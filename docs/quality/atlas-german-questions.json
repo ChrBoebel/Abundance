@@ -1,0 +1,28 @@
+{
+  "size": 6808154,
+  "sha256": "089d712fc09e23462ae86d6cefcae1fc0574e9edda5f6dd1f2c30ed979ec0af4",
+  "lexical": {
+    "queries": 26,
+    "hits": 0,
+    "Recall@5": 0.0,
+    "nDCG@5": 0.0
+  },
+  "hybrid": {
+    "queries": 26,
+    "hits": 0,
+    "Recall@5": 0.0,
+    "nDCG@5": 0.0
+  },
+  "semantic": {
+    "queries": 26,
+    "hits": 3,
+    "Recall@5": 0.09615384615384616,
+    "nDCG@5": 0.062044122798671476
+  },
+  "translated": {
+    "queries": 26,
+    "hits": 7,
+    "Recall@5": 0.1794871794871795,
+    "nDCG@5": 0.1373820858988981
+  }
+}
