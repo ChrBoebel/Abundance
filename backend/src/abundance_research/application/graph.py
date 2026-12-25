@@ -62,6 +62,7 @@ from abundance_research.application.rendering import (
     finalize_report,
     public_report_payload,
 )
+from abundance_research.application.report_contract import summary_from_claims
 from abundance_research.application.selection import WorkSelection
 from abundance_research.application.settlement import (
     apply_verdicts,
@@ -77,7 +78,6 @@ from abundance_research.application.settlement import (
     unread_question,
 )
 from abundance_research.application.wording import (
-    explain_equivalence,
     is_other_language,
     language_name,
     language_of,
@@ -114,7 +114,7 @@ from abundance_research.observability import (
     operation_signal_payload,
 )
 
-RESEARCH_GRAPH_VERSION = "research-graph-v20"
+RESEARCH_GRAPH_VERSION = "research-graph-v21"
 OperationResult = TypeVar("OperationResult")
 Row = TypeVar("Row", bound=BaseModel)
 
@@ -1549,13 +1549,7 @@ class AbundanceResearchGraph:
             ),
         )
         german = (command.inquiry.language or "de")[:2] == "de"
-        # Without a summary, the deterministic contract states what is missing.
-        text = ReportText(
-            title=plan.objective[:300],
-            summary="\n\n".join(
-                explain_equivalence([(claim.statement, [claim]) for claim in confirmed], german=german)
-            ),
-        )
+        text = ReportText(title=plan.objective[:300], summary="")
         if confirmed:
             try:
                 text = await self._observe_operation(
@@ -1578,13 +1572,16 @@ class AbundanceResearchGraph:
                 # The checked claims are paid for and complete without prose.
                 pass
         evidence = order_evidence(_validated(state["evidence"], EvidenceRecord), claims)
+        # A failed writer and a draft with no usable sentence share the same fallback.
+        # Without confirmed claims the report contract explains what is missing.
+        summary = exact_titles(text.summary, original_titles(evidence)) or summary_from_claims(
+            confirmed, evidence, german=german
+        )
         report = finalize_report(
             ResearchReport(
                 inquiry_id=command.inquiry.id,
                 title=text.title,
-                summary=exact_titles(
-                    text.summary, original_titles(_validated(state["evidence"], EvidenceRecord))
-                ),
+                summary=summary,
                 claims=[*confirmed, *unconfirmed],
                 evidence=evidence,
                 open_questions=[

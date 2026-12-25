@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Sequence
 from itertools import combinations
 
 from abundance_research.application.evidence_assessment import evidence_content_sha256
 from abundance_research.application.measurements import measurement_cautions
 from abundance_research.application.quantities import unit_issue
-from abundance_research.application.wording import null_effect_note
-from abundance_research.application.works import publication_id, title_key
+from abundance_research.application.wording import (
+    explain_equivalence,
+    null_effect_note,
+)
+from abundance_research.application.works import (
+    bare_title,
+    publication_id,
+    title_key,
+    works_of,
+)
 from abundance_research.domain import (
     Claim,
     ClaimCaveat,
@@ -22,6 +32,69 @@ from abundance_research.domain import (
 )
 
 _NO_SUPPORT = "No admitted evidence directly supports this claim."
+
+
+_MAX_TITLE_CHARS = 160
+_LINK_OR_FILE = re.compile(
+    r"://|\bwww\.|\bdoi\.org/|\.(?:pdf|docx?|pptx?|xlsx?|html?)(?:[?#].*)?$",
+    re.IGNORECASE,
+)
+_INNER_QUOTES = str.maketrans(dict.fromkeys("„“”\"«»", "'"))
+
+
+def _source_name(record: EvidenceRecord) -> str | None:
+    """Return the title of a page, or None for a link, a file name or a bare number."""
+    title = " ".join(bare_title(record.title, record.url).split()).translate(_INNER_QUOTES)
+    words = [word for word in title.split() if re.search(r"[^\W\d_]{2}", word)]
+    if len(words) < 2 or _LINK_OR_FILE.search(title):
+        return None
+    if len(title) > _MAX_TITLE_CHARS:
+        title = title[:_MAX_TITLE_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:–—-") + " …"
+    return title
+
+
+def summary_from_claims(
+    claims: Sequence[Claim], evidence: Sequence[EvidenceRecord], *, german: bool
+) -> str:
+    """List confirmed statements unchanged if there is no written summary.
+
+    One statement often continues another, so that a change of the source would go
+    unnoticed. As soon as there are several works, each paragraph names its own.
+    Copies of one work count as one, and nothing is said about independence.
+    """
+    texts = explain_equivalence([(claim.statement, [claim]) for claim in claims], german=german)
+    if len(texts) < 2:
+        return "".join(texts)
+    works = works_of(evidence)
+    cited = [{works[ref] for ref in claim.evidence_ids if ref in works} for claim in claims]
+    if all(group == cited[0] for group in cited):
+        return "\n\n".join(texts)
+    names: dict[str, str | None] = {}
+    for record in evidence:
+        if any(works[record.id] in group for group in cited):
+            names[works[record.id]] = names.get(works[record.id]) or _source_name(record)
+    shared = Counter((name or "").casefold() for name in names.values())
+    numbers: Counter[str] = Counter()
+    labels: dict[str, str] = {}
+    for work, name in names.items():
+        if name:
+            label = f"„{name}“" if german else f"“{name}”"
+        else:
+            label = "[ohne eindeutigen Titel]" if german else "[without a clear title]"
+        key = (name or "").casefold()
+        if shared[key] > 1:
+            # Different works under one title must not look like the same one.
+            numbers[key] += 1
+            label += f" ({numbers[key]})"
+        labels[work] = label
+    paragraphs = []
+    for text, group in zip(texts, cited, strict=True):
+        chosen = [label for work, label in labels.items() if work in group]
+        *first, last = chosen or ["[nicht zugeordnet]" if german else "[not assigned]"]
+        joined = f"{', '.join(first)} {'und' if german else 'and'} {last}" if first else last
+        word = ("Quellen" if first else "Quelle") if german else ("Sources" if first else "Source")
+        paragraphs.append(f"{word} {joined}: {text}")
+    return "\n\n".join(paragraphs)
 
 
 def _references(ids: list[str], records: dict[str, EvidenceRecord]) -> list[str]:
@@ -132,9 +205,11 @@ def _bind_claim(
         ):
             confidence = Confidence.MEDIUM
             notes.append(
-                "Eine belastbare Primärquelle oder eine weitere eigenständige Quelle fehlt."
+                "Die automatische Prüfung konnte weder eine belastbare Primärquelle "
+                "noch eine unabhängige Bestätigung erkennen."
                 if german
-                else "A credible primary source or distinct corroborating source is missing."
+                else "The automated check could not establish a credible primary source "
+                "or independent corroboration."
             )
 
     if any(record.text_basis == "paraphrase" for record in cited):

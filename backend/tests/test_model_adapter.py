@@ -422,18 +422,15 @@ def test_the_summary_explains_an_equivalence_test_without_touching_the_claim() -
     )
     inquiry = INQUIRY.model_copy(update={"language": "de"})
     stated = "Das Licht hatte bei der Ernte keinen Einfluss auf die Menge."
-    for sentences in ([{"text": stated, "claims": ["C1"]}], []):
-        draft = ReportDraft(title="Bericht", summary=sentences)
-        report = OpenRouterResearchModel.bind_report(inquiry, {"C1": claim}, draft)
-        opening = stated if sentences else claim.statement
-        assert report.summary.startswith(f"{opening} Zur Einordnung: Ein Äquivalenztest ")
-        assert report.summary.count("genau null") == 1
+    draft = ReportDraft(title="Bericht", summary=[{"text": stated, "claims": ["C1"]}])
+    report = OpenRouterResearchModel.bind_report(inquiry, {"C1": claim}, draft)
+    assert report.summary.startswith(f"{stated} Zur Einordnung: Ein Äquivalenztest ")
+    assert report.summary.count("genau null") == 1
 
 
-def test_summary_falls_back_to_the_confirmed_claims() -> None:
-    assert summarize(("Attrition fell by 99 percent.", ["C1"])) == (
-        "Attrition fell by 33 percent.\n\nGrades did not differ over 24 months."
-    )
+def test_a_summary_without_a_usable_sentence_stays_empty_for_the_graph() -> None:
+    assert summarize(("Attrition fell by 99 percent.", ["C1"])) == ""
+    assert summarize() == ""
 
 
 async def test_report_writer_never_sees_quotes_or_sources() -> None:
@@ -444,7 +441,7 @@ async def test_report_writer_never_sees_quotes_or_sources() -> None:
     report = await model.write_report(
         INQUIRY, claims, [Claim(statement="Unconfirmed.")], ["Was fehlt?"], model=ALIAS
     )
-    assert report.summary == "Confirmed."
+    assert report.summary == ""
     assert chat.requests[0]["unconfirmed_claims"] == ["Unconfirmed."]
     assert "private passage" not in json.dumps(chat.requests[0])
 

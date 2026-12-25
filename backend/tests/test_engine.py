@@ -21,7 +21,11 @@ from research_fakes import (
 
 from abundance_research.adapters.openrouter_client import OpenRouterClient
 from abundance_research.adapters.verification import ClaimVerificationAgent
-from abundance_research.application.contracts import ResearchCommand, Screening
+from abundance_research.application.contracts import (
+    ReportText,
+    ResearchCommand,
+    Screening,
+)
 from abundance_research.application.engine import AbundanceResearchEngine
 from abundance_research.application.errors import FailureCode, ResearchFailure
 from abundance_research.application.policy import ResearchCapabilityPolicy
@@ -122,7 +126,7 @@ async def test_one_run_searches_all_tracks_in_parallel_and_publishes_checked_cla
     assert data["evaluation"]["evidence_assessment"]["status"] == "complete"
 
     metrics = events[-2].data["metrics"]
-    assert metrics["manifest"]["graph_version"] == "research-graph-v20"
+    assert metrics["manifest"]["graph_version"] == "research-graph-v21"
     assert {item["operation"] for item in metrics["operations"]} == {
         "plan.create", "evidence.search", "works.screen", "evidence.open", "evidence.read", "evidence.gaps",
         "claims.compose", "claim.verify", "report.write",
@@ -733,6 +737,36 @@ async def test_an_equivalence_test_is_explained_even_without_a_written_summary()
     assert report["claims"][0]["verdict"] == "supports"
     assert report["summary"].startswith(f"{statement} ")
     assert "exactly zero" in report["summary"] or "genau null" in report["summary"]
+
+
+@pytest.mark.parametrize("failure", ["error", "empty"])
+async def test_a_change_of_source_is_visible_without_a_written_summary(failure) -> None:
+    class Unwritten(FakeModel):
+        async def compose_claims(self, *args, **options):
+            first, second, *_ = await super().compose_claims(*args, **options)
+            return [
+                first.model_copy(update={"statement": "Attrition was 7.2% and 4.8%."}),
+                second.model_copy(update={"statement": "Afterwards, employees chose their place."}),
+                first.model_copy(
+                    update={"id": "third", "statement": "An equivalence test showed no effect on reviews."}
+                ),
+            ]
+
+        async def write_report(self, *args, model):
+            if failure == "error":
+                raise unavailable()
+            return ReportText(title="Bound report", summary="")
+
+    report = published(await collect(joint(Unwritten())))["report"]
+    first, second, third = report["summary"].split("\n\n")
+    titles = {item["id"]: item["title"] for item in report["evidence"]}
+    named = [titles[claim["evidence_ids"][0]] for claim in report["claims"]]
+    assert named[0] == named[2] != named[1]
+    for paragraph, title, claim in zip((first, second, third), named, report["claims"], strict=True):
+        assert title in paragraph and claim["statement"] in paragraph
+        assert not any(other in paragraph for other in {*named} - {title})
+        assert "http" not in paragraph and "ev-" not in paragraph
+    assert "genau null" in third or "exactly zero" in third
 
 
 async def test_soft_cost_limit_skips_only_optional_work() -> None:

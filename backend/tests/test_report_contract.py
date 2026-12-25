@@ -4,6 +4,7 @@ from abundance_research.application.rendering import (
     finalize_report,
     public_report_payload,
 )
+from abundance_research.application.report_contract import summary_from_claims
 from abundance_research.application.wording import null_effect_note
 from abundance_research.domain import (
     Claim,
@@ -121,6 +122,24 @@ def test_confidence_uses_distinct_usable_citations_and_ignores_search_direction(
     assert bool(report.claims[0].uncertainty_notes) is (expected is not Confidence.HIGH)
     assert report == finalize_report(report)
     assert claim.confidence is Confidence.HIGH
+
+
+@pytest.mark.parametrize(
+    "language,expected",
+    [("de", "automatische Prüfung konnte"), ("en", "automated check could not establish")],
+)
+def test_an_academic_host_leaves_primary_status_open(language, expected):
+    paper = source(
+        "article",
+        url="https://pmc.ncbi.nlm.nih.gov/articles/PMC123/",
+        assessment={"source_kind": "academic", "is_primary": False},
+    )
+    claim = Claim(
+        statement="Effect observed", confidence=Confidence.HIGH, evidence_ids=["article"]
+    )
+    report = finalize_report(draft(claim), evidence=[paper], language=language)
+    assert report.claims[0].confidence is Confidence.MEDIUM
+    assert expected in report.claims[0].uncertainty_notes[0]
 
 
 def test_only_cited_objections_with_a_summary_count_as_counterevidence() -> None:
@@ -393,3 +412,75 @@ def test_the_caveat_marks_exactly_the_claims_with_the_equivalence_note(language)
     assert all("caveat" not in claim for claim in others)
     assert Claim.model_validate({"statement": "An older claim."}).caveat is None
     assert "caveat" not in Claim.model_json_schema()["properties"]
+
+
+def cites(statement, *ids, **quotes):
+    return Claim(statement=statement, evidence_ids=list(ids), quotes=quotes)
+
+
+TRIAL = "Hybrid schedules and staff turnover in a randomized trial"
+CALLS = "Home working and calls per shift in a travel agency"
+
+
+def test_a_summary_of_claims_names_the_source_at_every_change():
+    evidence = [source("a", title=TRIAL), source("b", title=CALLS)]
+    tested = "An equivalence test showed no change in reviews."
+    claims = [
+        cites("Es kündigten 7,2 % und 4,8 %.", "a"),
+        cites("Danach wählten alle frei.", "b"),
+        cites("Die Noten veränderten sich nicht.", "a", a=tested),
+        cites("Beide nennen Pendelzeiten.", "b", "a"),
+    ]
+    text = summary_from_claims(claims, evidence, german=True)
+    first, second, third, both = text.split("\n\n")
+    assert first == f"Quelle „{TRIAL}“: Es kündigten 7,2 % und 4,8 %."
+    assert second == f"Quelle „{CALLS}“: Danach wählten alle frei."
+    assert third.startswith(f"Quelle „{TRIAL}“: Die Noten veränderten sich nicht. Zur Einordnung: ")
+    assert both == f"Quellen „{TRIAL}“ und „{CALLS}“: Beide nennen Pendelzeiten."
+    assert text.count("genau null") == 1 and tested not in text
+    english = summary_from_claims(claims[:2], evidence, german=False)
+    assert english.startswith(f"Source “{TRIAL}”: ")
+
+
+def test_copies_of_one_work_are_no_change_of_source():
+    evidence = [
+        source("a", title=TRIAL, url="https://doi.org/10.1000/trial"),
+        source("copy", title=f"{TRIAL} - PubMed", url="https://pubmed.ncbi.nlm.nih.gov/123/"),
+        source("b", title=CALLS),
+    ]
+    claims = [cites("One.", "a"), cites("Two.", "copy")]
+    assert summary_from_claims(claims, evidence, german=True) == "One.\n\nTwo."
+    first, second, _ = summary_from_claims(
+        [*claims, cites("Three.", "b")], evidence, german=True
+    ).split("\n\n")
+    assert (first, second) == (f"Quelle „{TRIAL}“: One.", f"Quelle „{TRIAL}“: Two.")
+    assert summary_from_claims([], evidence, german=True) == ""
+
+
+def test_unclear_and_equal_titles_are_neither_invented_nor_merged():
+    evidence = [
+        source("a", title="https://example.org/private/w1.pdf"),
+        source("b", title="PMC1234567"),
+        source("c", title="Annual report"),
+        source("d", title="Annual Report"),
+        source("e", title='The "quiet" office ' + "and its many effects " * 12),
+    ]
+    text = summary_from_claims([cites("Same.", key) for key in "abcde"], evidence, german=True)
+    *equal, long = text.split("\n\n")
+    assert equal == [
+        "Quelle [ohne eindeutigen Titel] (1): Same.",
+        "Quelle [ohne eindeutigen Titel] (2): Same.",
+        "Quelle „Annual report“ (1): Same.",
+        "Quelle „Annual Report“ (2): Same.",
+    ]
+    assert long.startswith("Quelle „The 'quiet' office and") and long.endswith(" …“: Same.")
+    assert len(long) < 190
+    assert not any(part in text for part in ("http", "example.org", "PMC", "w1.pdf"))
+
+
+@pytest.mark.parametrize("title", ["Final manuscript.pdf", "Read doi.org/10.1000/final"])
+def test_filenames_and_resolver_links_are_not_source_titles(title):
+    sources = [source("a", title=title), source("b", title=CALLS)]
+    text = summary_from_claims([cites("First.", "a"), cites("Next.", "b")], sources, german=False)
+    assert text.startswith("Source [without a clear title]: First.")
+    assert title not in text

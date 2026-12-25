@@ -228,7 +228,10 @@ class ReportModel(Protocol):
         *,
         model: str,
     ) -> ReportText:
-        """Return text in which every summary sentence rests on a confirmed claim."""
+        """Return text in which every summary sentence rests on a confirmed claim.
+
+        An empty summary makes the graph list the confirmed claims with their sources.
+        """
 
 
 class ResearchModel(

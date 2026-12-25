@@ -362,6 +362,26 @@ and keeps the longer version in `uncertainty_notes`. A summary using a
 confirmed claim of this kind includes the explanation once. Neither the
 verified statement nor its verdict changes. No extra model call is made.
 
+### Source changes in the fallback summary in graph v21
+
+The [Atlas run](../joint-eval.md#one-live-run-on-the-full-atlas) put a
+finding from a call center immediately after a result from a different
+experiment. Both claims had support, yet readers could easily take them
+for results of the same experiment.
+
+The writer receives confirmed claims without source titles. When it fails,
+or all its proposed sentences fail validation, the graph now builds the
+summary where the admitted sources are available. If the set of cited
+works changes, each paragraph names its sources, including when a previous
+source reappears. The fallback retains the checked statements in order and
+adds the equivalence explanation once. An unclear title gets a placeholder.
+Two sources can still describe the same experiment.
+
+The [tests](../../backend/tests/test_report_contract.py) cover copies, repeated
+titles and multi-source claims. A [graph test](../../backend/tests/test_engine.py)
+exercises both paths. This change adds no model call. It leaves accepted
+model prose and previously stored reports unchanged.
+
 ### Claim verification
 
 - One pair per call. A failed pair never stops another.

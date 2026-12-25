@@ -1089,7 +1089,11 @@ class OpenRouterResearchModel:
     def bind_report(
         inquiry: Inquiry, labels: Mapping[str, Claim], draft: ReportDraft
     ) -> ReportText:
-        """Drop sentences without a confirmed claim or with a number of their own."""
+        """Drop sentences without a confirmed claim or with a number of their own.
+
+        If none remain, the graph can reconstruct the summary from the
+        confirmed claims and their sources. The writer has no source titles.
+        """
         german = (inquiry.language or "de")[:2] == "de"
         sentences: list[tuple[str, list[Claim]]] = []
         stated = " ".join(
@@ -1121,12 +1125,7 @@ class OpenRouterResearchModel:
                 sentences.append((text, cited))
         return ReportText(
             title=without_labels(draft.title, stated) or inquiry.question[:300],
-            summary=" ".join(explain_equivalence(sentences, german=german))
-            or "\n\n".join(
-                explain_equivalence(
-                    [(claim.statement, [claim]) for claim in labels.values()], german=german
-                )
-            ),
+            summary=" ".join(explain_equivalence(sentences, german=german)),
             open_questions=tuple(
                 item.model_copy(update={"question": question, "why_it_matters": reason})
                 for item in draft.open_questions

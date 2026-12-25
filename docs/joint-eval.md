@@ -253,6 +253,27 @@ leaving the switch of experiments implicit. Also, the
 describe the same 1,612-person hybrid trial. The three cited documents
 therefore cover two experiments.
 
+### Replaying the summary without new model calls
+
+[Graph v21](adr/0005-joint-multi-agent-deepsearch.md#source-changes-in-the-fallback-summary-in-graph-v21)
+now names the sources in each paragraph when a fallback summary switches
+between works. In the Atlas example the four paragraphs point to the
+journal article, the call-center study, the journal article again and
+the working paper. The warning about interpreting the equivalence test
+still appears once.
+
+We forced an empty summary for the [31 earlier completed reports](paired-eval.md#checking-for-copies-without-another-paid-run)
+and this one. The replay used saved titles, URLs, claims and verdicts,
+with placeholders for private passages. It left all 148 supported
+statements in order. Across 29 reports with changing sources it labeled
+138 paragraphs. The other three summaries matched the previous fallback
+exactly. All 14 warnings identifiable from the statements remained.
+
+These are forced fallback tests. Only three of the 32 stored summaries
+matched the earlier fallback exactly. The replay cannot measure how often
+the text generator will supply a usable summary or distinguish experiments
+in its own prose.
+
 ### What the privacy test covers
 
 The series exports omit the source text and prompts. They cannot establish
