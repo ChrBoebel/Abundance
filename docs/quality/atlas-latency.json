@@ -1,0 +1,142 @@
+{
+  "works": 6808154,
+  "load_s": 11.8,
+  "warm_s": 99.6,
+  "private_memory_gb": 4.37,
+  "cases": [
+    {
+      "q": "",
+      "total": 6808154,
+      "first_ms": 460,
+      "median_ms": 385,
+      "full_scan_ms": 320,
+      "equal": true
+    },
+    {
+      "q": "",
+      "since": 2020,
+      "oa": true,
+      "total": 1631750,
+      "first_ms": 121,
+      "median_ms": 43,
+      "full_scan_ms": 46,
+      "equal": true
+    },
+    {
+      "q": "",
+      "sort": "year",
+      "total": 6808154,
+      "first_ms": 155,
+      "median_ms": 236,
+      "full_scan_ms": 287,
+      "equal": true
+    },
+    {
+      "q": "Deep Learning",
+      "total": 203565,
+      "first_ms": 925,
+      "median_ms": 911,
+      "full_scan_ms": 13666,
+      "equal": true
+    },
+    {
+      "q": "Deep Learning",
+      "offset": 100,
+      "limit": 50,
+      "total": 203565,
+      "first_ms": 913,
+      "median_ms": 843,
+      "full_scan_ms": 1656,
+      "equal": true
+    },
+    {
+      "q": "Deep Learning",
+      "since": 2022,
+      "oa": true,
+      "total": 72016,
+      "first_ms": 954,
+      "median_ms": 789,
+      "full_scan_ms": 689,
+      "equal": true
+    },
+    {
+      "q": "Deep Learning",
+      "method": "lexical",
+      "total": 203565,
+      "first_ms": 374,
+      "median_ms": 384,
+      "full_scan_ms": 468,
+      "equal": true
+    },
+    {
+      "q": "Climate Change",
+      "sort": "citations",
+      "total": 186727,
+      "first_ms": 863,
+      "median_ms": 775,
+      "full_scan_ms": 848,
+      "equal": true
+    },
+    {
+      "q": "Neuroplasticity",
+      "total": 2874,
+      "first_ms": 537,
+      "median_ms": 458,
+      "full_scan_ms": 448,
+      "equal": true
+    },
+    {
+      "q": "hybrid work from home productivity attrition turnover",
+      "total": 234541,
+      "first_ms": 1069,
+      "median_ms": 991,
+      "full_scan_ms": 857,
+      "equal": true
+    },
+    {
+      "q": "effects of climate change on human health",
+      "total": 1587242,
+      "first_ms": 1232,
+      "median_ms": 1232,
+      "full_scan_ms": 3168,
+      "equal": true
+    },
+    {
+      "q": "what is the impact of social media on mental health",
+      "total": 1573171,
+      "first_ms": 1574,
+      "median_ms": 1574,
+      "full_scan_ms": 3607,
+      "equal": true
+    },
+    {
+      "q": "science",
+      "total": 2484485,
+      "first_ms": 1236,
+      "median_ms": 1088,
+      "full_scan_ms": 5344,
+      "equal": true
+    },
+    {
+      "q": "\"deep learning\"",
+      "total": 15096,
+      "first_ms": 176,
+      "median_ms": 141,
+      "full_scan_ms": 139,
+      "equal": true
+    },
+    {
+      "q": "unknownwordzzz",
+      "total": 0,
+      "first_ms": 7,
+      "median_ms": 6,
+      "full_scan_ms": 5,
+      "equal": true
+    }
+  ],
+  "parallel": {
+    "requests": 4,
+    "median_ms": 4971,
+    "max_ms": 6830
+  }
+}

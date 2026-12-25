@@ -236,6 +236,31 @@ It excludes HTTP overhead and multilingual inference. The
 [regression tests](../backend/tests/test_scholar_speed.py) also cover
 ties, an interrupted startup, memory limits and damaged vector files.
 
+### Measured search times on Atlas
+
+The [15-case run](quality/atlas-latency.json) on 25 December 2026 used
+an eight-core Linux host and one BLAS thread. Loading and warming the
+catalog together took 99.6 seconds. The process reported 4.37 GB of private
+memory at that point. All three repetitions of each case matched the
+full-scan response, including result order, total count and profile.
+
+| Query with profile | Matches | Median of three requests, one at a time |
+| --- | ---: | ---: |
+| Empty query | 6,808,154 | 385 ms |
+| Deep Learning, lexical | 203,565 | 384 ms |
+| Deep Learning, hybrid | 203,565 | 911 ms |
+| Climate Change, by citations | 186,727 | 775 ms |
+| Neuroplasticity | 2,874 | 458 ms |
+| science | 2,484,485 | 1,088 ms |
+| what is the impact of social media on mental health | 1,573,171 | 1,574 ms |
+
+With four queries in flight, the same mix of 15 took **4,971 ms per
+request at the median** and up to **6,830 ms**. Concurrency remains a
+limit on this machine. Each full scan ran just once for comparison,
+after its three accelerated runs. The operating system could still have
+cached the matrix. Some full scans were faster, and those individual
+timings do not establish a general speedup.
+
 ### Does the shortlist change semantic results?
 
 On 25 December 2026 we checked the first 100 neighbors for each of the
