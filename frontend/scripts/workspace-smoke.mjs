@@ -64,9 +64,39 @@ function frame(type, data, stage = 'synthesis') {
   return 'data: ' + JSON.stringify({ type, stage, data }) + '\n\n'
 }
 
+// Two works stand in for the configured catalog. Deep learning is also in the bundled sample of the app, so a
+// silent switch to that sample would find it as well. The size tells both apart.
+const works = [
+  { id: 'W2919115771', title: 'Deep learning', authors: ['Yann LeCun'], year: 2015, venue: 'Nature', doi: '10.1038/nature14539' },
+  { id: 'W9000000001', title: 'Deep learning im Testkatalog', authors: ['Ada Muster'], year: 2020, venue: 'Testjournal', doi: '10.5555/catalog.1' },
+].map((work) => ({
+  ...work, url: 'https://doi.org/' + work.doi, citations: 10, field: 'Computer Science', references: [],
+  openAccess: true, source: 'OpenAlex', keywords: [],
+}))
+
+/** The answers of the scholar service in the shape the BFF expects, or undefined for an unknown work. */
+function catalog(kind, args) {
+  const profile = (items) => ({
+    size: items.length, withDoi: items.length, openAccess: items.length, links: 0, semanticAvailable: false,
+    fields: { 'Computer Science': items.length }, years: Object.fromEntries(items.map(({ year }) => [year, 1])),
+  })
+  const notices = { available: false }
+  if (kind === 'stats') return { ...profile(works), notices }
+  if (kind === 'paper') {
+    const paper = works.find(({ id }) => id === args.get('id'))
+    return paper && { paper, references: [], citedBy: [], related: [], referenceCount: 0, citedByCount: 0, notices }
+  }
+  const q = args.get('q').toLowerCase()
+  const items = works.filter(({ title, doi }) => doi === q || title.toLowerCase().includes(q))
+  return {
+    items, total: items.length, size: works.length, fields: ['Computer Science'], method: args.get('method'),
+    semanticAvailable: false, profile: profile(items), notices,
+  }
+}
+
 // Hold the stream open until the browser has actually rendered the search step.
 // joint-smoke.mjs drives the stream itself and supplies its own runs and share.
-const service = { stream: undefined, readiness: undefined, runs: undefined, shared: undefined }
+const service = { stream: undefined, readiness: undefined, runs: undefined, shared: undefined, overloaded: false }
 const backend = createServer((request, response) => {
   const path = request.url.split('?')[0]
   if (path === '/ready') return response.end(JSON.stringify({ status: 'ready', corpus_path: '/private/corpus', ...service.readiness }))
@@ -103,8 +133,12 @@ const backend = createServer((request, response) => {
     response.write(frame('evidence.search.started', { unit_id: '1', query: 'Stadtklima' }, 'evidence'))
     return
   }
-  // The public search page uses its bundled sample when no catalog is available.
-  response.writeHead(503).end()
+  const kind = path.match(/^\/api\/v1\/scholar\/(stats|search|paper)$/)?.[1]
+  if (kind && !service.overloaded) {
+    const answer = catalog(kind, new URL(request.url, 'http://' + host).searchParams)
+    return answer ? response.end(JSON.stringify(answer)) : response.writeHead(404).end()
+  }
+  response.writeHead(503).end('PRIVATE queue is full')
 })
 
 async function listen(server) {
@@ -152,6 +186,37 @@ async function checkEarlyDraft(context) {
   await expect(field).toHaveValue(question + addition)
   assert.equal(new URL(page.url()).hash, '')
   await page.close()
+}
+
+/** An overloaded catalog must not turn into the bundled sample, and a retry must reach the real one again. */
+async function checkOverload(page) {
+  const search = '/?view=results&q=10.1038%2Fnature14539'
+  const failed = page.getByRole('main').getByRole('alert')
+  const hits = page.locator('.sRow')
+  service.overloaded = true
+  try {
+    for (const query of ['stats=1', 'q=10.1038%2Fnature14539', 'id=' + works[0].id]) {
+      const response = await page.request.get('/api/scholar?' + query)
+      assert.deepEqual([query, response.status(), await response.text()], [query, 503, ''])
+    }
+    await page.goto(search)
+    await expect(failed).toContainText('Das hat nicht geklappt')
+    await expect(failed).toContainText('Der Katalog ist momentan nicht erreichbar.')
+    await expect(hits).toHaveCount(0)
+    // Still overloaded: a retry alone must not bring up the sample either.
+    await Promise.all([
+      page.waitForResponse((response) => response.url().includes('/api/scholar?q=') && response.status() === 503),
+      failed.getByRole('button', { name: 'Erneut versuchen' }).click(),
+    ])
+    await expect(failed).toContainText('Das hat nicht geklappt')
+    await expect(hits).toHaveCount(0)
+  } finally {
+    service.overloaded = false
+  }
+  await failed.getByRole('button', { name: 'Erneut versuchen' }).click()
+  await expect(hits.locator('h3')).toHaveText([works[0].title])
+  await expect(page.locator('.hitsSource')).toHaveText(`OpenAlex, ${works.length} Publikationen`)
+  await expect(failed).toHaveCount(0)
 }
 
 async function checkWorkspace(browser, baseURL, width) {
@@ -294,6 +359,7 @@ async function checkWorkspace(browser, baseURL, width) {
   assert.equal(publicBody.evaluation.total_claims, 2)
   assert.doesNotMatch(JSON.stringify(publicBody), /has_exact_quote|claim_checks|model_calls|manifest|embedding_usage|corpus_search/)
 
+  await checkOverload(page)
   await page.goto('/?q=10.1038%2Fnature14539')
   await button(/^Deep learning$/).click()
   const dialog = page.getByLabel('Publikation', { exact: true })

@@ -60,6 +60,13 @@ Pass a local work ID of up to 80 characters. An unknown ID returns HTTP 404. The
 
 Returns the exact index size, counts with a DOI or open-access flag, locally resolved edge count, per-field and per-year histograms, `semanticAvailable` and `translationAvailable`. The Next.js route `/api/scholar?stats=1` exposes the same data. The BFF strips long reference lists from neighboring papers and result rows, preserving them on the selected graph record.
 
+Set `RESEARCH_BACKEND_URL` explicitly when serving a particular catalog.
+If the service times out, is busy or sends incomplete data, `/api/scholar`
+returns HTTP 503 with an empty body. The query stays in the address bar
+for a retry. Only the demo with this variable unset can switch to the
+1,008-work sample. A reading path can use the remaining searches after
+one fails and lists the gap in its limitations.
+
 The browser endpoint `/api/scholar?sort=citations&limit=36` supports 1–50
 results per page and defaults to 12. Each result's `links` lists only IDs
 on this page that it cites. Self links, repeated references and links off

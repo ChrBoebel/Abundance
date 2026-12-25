@@ -23,7 +23,10 @@ export type PaperDetailProps = {
 export default function PaperDetail({ paper, workspace, marked, trail = [], cite = false, listed, open, bookmark, read }: PaperDetailProps) {
   const [citing, setCiting] = useState(cite)
   const [copy, setCopy] = useState('Kopieren')
-  const [detail, setDetail] = useState<Detail | null>()
+  // The answer names its work, so a late one can never show up under the next title.
+  const [answer, setAnswer] = useState<{ id: string; detail: Detail | null; failed?: true }>()
+  const [attempt, setAttempt] = useState(0)
+  const { detail, failed } = answer?.id === paper.id ? answer : {}
   // A saved work keeps the notice of the day it was saved. The catalogue knows better.
   const notice = detail?.notices?.available ? detail.paper.notice : (detail?.paper.notice ?? paper.notice)
   const warning = publicationWarning(notice ? { ...paper, notice } : paper)
@@ -33,32 +36,41 @@ export default function PaperDetail({ paper, workspace, marked, trail = [], cite
 
   useEffect(() => {
     if (!local) return
+    const id = paper.id
     const controller = new AbortController()
     // Stepping through a list with the arrow keys should not load every work on the way.
     const timer = setTimeout(() => {
-      fetch('/api/scholar?id=' + encodeURIComponent(paper.id), { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : null))
+      fetch('/api/scholar?id=' + encodeURIComponent(id), {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+      })
+        .then((r) => {
+          if (r.ok) return r.json()
+          // The catalog does not have this work. Trying again would not change that.
+          if (r.status === 400 || r.status === 404) return null
+          throw Error('outage')
+        })
         .then((d: Detail | null) => {
           if (!controller.signal.aborted)
-            setDetail(
-              d && {
+            setAnswer({
+              id,
+              detail: d && {
                 ...d,
                 paper: cleanMetadata(d.paper),
                 references: d.references.map(cleanMetadata),
                 citedBy: d.citedBy.map(cleanMetadata),
                 related: d.related.filter((work) => !withdrawn(work)).map(cleanMetadata),
               },
-            )
+            })
         })
         .catch(() => {
-          if (!controller.signal.aborted) setDetail(null)
+          if (!controller.signal.aborted) setAnswer({ id, detail: null, failed: true })
         })
     }, 80)
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [paper.id, local])
+  }, [paper.id, local, attempt])
 
   return (
     <div className="detail">
@@ -169,9 +181,28 @@ export default function PaperDetail({ paper, workspace, marked, trail = [], cite
         (detail ? (
           <Network paper={paper} detail={detail} open={open} />
         ) : (
-          <p className="detailWait" role="status">
-            {detail === null ? 'Keine Verbindungen verfügbar.' : 'Zitationsnetz wird geladen …'}
-          </p>
+          <>
+            <p className="detailWait" role="status">
+              {failed
+                ? 'Das Zitationsnetz ist momentan nicht erreichbar.'
+                : detail === null
+                  ? 'Keine Verbindungen verfügbar.'
+                  : 'Zitationsnetz wird geladen …'}
+            </p>
+            {failed && (
+              <div className="actions">
+                <button
+                  className="btn small"
+                  onClick={() => {
+                    setAnswer(undefined)
+                    setAttempt(attempt + 1)
+                  }}
+                >
+                  Erneut versuchen
+                </button>
+              </div>
+            )}
+          </>
         ))}
     </div>
   )

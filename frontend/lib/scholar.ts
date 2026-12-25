@@ -233,6 +233,9 @@ function fromCrossref(record: CrossrefWork): Citable | null {
   }
   return cleanMetadata(work)
 }
+/** The catalog rejected the query itself. Any other failed search is an outage. */
+export class QueryError extends Error {}
+
 export async function search(query: Query, offset: number, signal: AbortSignal, limit = perPage): Promise<Result> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw Error('Bitte wähle 1 bis 50 Treffer.')
   const options = { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) }
@@ -263,7 +266,9 @@ export async function search(query: Query, offset: number, signal: AbortSignal, 
   p.set('limit', String(limit))
   p.set('offset', String(offset))
   const result = await fetch('/api/scholar?' + p, options)
-  if (!result.ok) throw Error('Bitte prüfe deine Suchbegriffe und Filter.')
+  if (result.status === 400 || result.status === 422)
+    throw new QueryError('Bitte prüfe deine Suchbegriffe und Filter.')
+  if (!result.ok) throw Error('Der Katalog ist momentan nicht erreichbar.')
   const data: Result = await result.json()
   return { ...data, items: data.items.map(cleanMetadata) }
 }

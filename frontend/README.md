@@ -12,10 +12,14 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:4290](http://localhost:4290/). The server first looks for a
-[local catalog](../backend/README.md#local-catalog) at the configured backend
-URL. Without a running catalog, the application clearly labels its bundled
-1,008-work selection. The fallback matches all input terms as substrings.
+Open [localhost:4290](http://localhost:4290/). With `RESEARCH_BACKEND_URL`
+unset, the app looks for a [local catalog](../backend/README.md#local-catalog)
+at `http://127.0.0.1:8000`. If it cannot reach one, the app labels and uses
+the bundled 1,008-work selection. Set `RESEARCH_BACKEND_URL` to keep searches
+on a specific catalog, even on localhost. An outage then shows an error
+with a retry option in the results and citation network.
+
+The bundled selection matches all input terms as substrings.
 It supports local library and citation browsing. Semantic search and saved
 search monitoring require a compatible backend.
 

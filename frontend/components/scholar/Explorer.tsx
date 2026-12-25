@@ -11,6 +11,7 @@ import {
   paperKey,
   params,
   perPage,
+  QueryError,
   readQuery,
   search,
   type CatalogStats,
@@ -174,7 +175,7 @@ export default function Explorer({
       .then((data) => {
         if (!controller.signal.aborted) setResponse({ view, data })
       })
-      .catch(() => {
+      .catch((cause) => {
         if (!controller.signal.aborted)
           setResponse({
             view,
@@ -183,7 +184,9 @@ export default function Explorer({
                 ? 'Crossref ist momentan nicht erreichbar.'
                 : query.method === 'semantic'
                   ? 'Die mehrsprachige Suche ist hier nicht verfügbar.'
-                  : 'Bitte verwende höchstens 16 verschiedene Suchbegriffe und prüfe deine Filter.',
+                  : cause instanceof QueryError
+                    ? 'Bitte verwende höchstens 16 verschiedene Suchbegriffe und prüfe deine Filter.'
+                    : 'Der Katalog ist momentan nicht erreichbar.',
           })
       })
     return () => controller.abort()

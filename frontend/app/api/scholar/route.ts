@@ -3,6 +3,7 @@ import { withPageLinks } from '../../../lib/catalog-links'
 import { backendRequest } from '../../../lib/backend'
 import { cleanCatalogNotices } from '../../../lib/notices'
 import { type CatalogStats, type Paper, perPage, readQuery } from '../../../lib/scholar'
+import { isSavedPaper } from '../../../lib/scholar-library'
 import sample from '../../../lib/sample.json'
 import { previewMatcher } from '../../../lib/scholar-preview'
 
@@ -28,6 +29,42 @@ function previewStats(records = works): CatalogStats {
     preview: true,
     notices: unchecked,
   }
+}
+
+const isRow = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+const isHistogram = (v: unknown) => isRow(v) && Object.values(v).every(isCount)
+const isProfile = (v: unknown) => isRow(v) && isHistogram(v.fields) && isHistogram(v.years) && isCount(v.openAccess)
+const isPaperList = (v: unknown): v is Paper[] => Array.isArray(v) && v.every(isSavedPaper)
+
+/** Check the data used by the catalog, result list and citation network before passing it on. */
+function isUsable(payload: unknown, kind: 'stats' | 'paper' | 'search', args: URLSearchParams) {
+  if (!isRow(payload)) return false
+  if (kind === 'paper') {
+    return (
+      isSavedPaper(payload.paper) &&
+      payload.paper.id === args.get('id') &&
+      isPaperList(payload.references) &&
+      isPaperList(payload.citedBy) &&
+      ((args.get('related') === 'false' && payload.related === undefined) || isPaperList(payload.related))
+    )
+  }
+  if (!isCount(payload.size)) return false
+  if (kind === 'stats') {
+    return (
+      isProfile(payload) && isCount(payload.withDoi) && isCount(payload.links) &&
+      typeof payload.semanticAvailable === 'boolean'
+    )
+  }
+  return (
+    isPaperList(payload.items) &&
+    isCount(payload.total) &&
+    payload.items.length <= payload.total &&
+    payload.total <= payload.size &&
+    payload.method === args.get('method') &&
+    Array.isArray(payload.fields) && payload.fields.every((name) => typeof name === 'string') &&
+    (payload.profile === undefined || isProfile(payload.profile))
+  )
 }
 
 export async function GET(request: Request) {
@@ -73,14 +110,18 @@ export async function GET(request: Request) {
         ...(query.since ? { since: query.since } : {}),
         ...(query.field ? { field: query.field } : {}),
       })
+  // With a configured service the sample would silently replace the catalog, so an outage must stay visible.
+  const configured = Boolean(process.env.RESEARCH_BACKEND_URL)
+  const kind = stats ? 'stats' : id ? 'paper' : 'search'
   try {
     const upstream = await backendRequest(
-      stats ? '/api/v1/scholar/stats' : '/api/v1/scholar/' + (id ? 'paper' : 'search') + '?' + args,
+      '/api/v1/scholar/' + kind + (stats ? '' : '?' + args),
       { signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]) },
       { public: true },
     )
     if (upstream.ok) {
       const payload = await upstream.json()
+      if (configured && !isUsable(payload, kind, args)) return new Response(null, { status: 503 })
       cleanCatalogNotices(payload)
       // Only a detail's source record needs its full list of reference IDs.
       if (Array.isArray(payload.items)) payload.items = withPageLinks(payload.items)
@@ -91,12 +132,14 @@ export async function GET(request: Request) {
       }
       return Response.json(payload)
     }
-    if (id && upstream.status === 404) return new Response(null, { status: 404 })
-    if (upstream.status === 422 || upstream.status === 429)
+    if (kind === 'paper' && upstream.status === 404) return new Response(null, { status: 404 })
+    if (upstream.status === 400 || upstream.status === 422 || upstream.status === 429)
       return new Response(null, { status: upstream.status })
   } catch {
-    /* Standalone preview includes an explicitly labeled sample. */
+    /* Handled below, together with every other answer that cannot be used. */
   }
+  if (configured) return new Response(null, { status: 503 })
+  // Standalone preview includes an explicitly labeled sample.
   if (stats) return Response.json(previewStats())
   if (query.method === 'semantic') return new Response(null, { status: 503 })
   if (id) {

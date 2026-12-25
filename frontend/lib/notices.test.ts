@@ -43,7 +43,10 @@ const paper = (n: number, notice?: PublicationNotice): Paper => ({
   ...(notice ? { notice } : {}),
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 
 describe('publication notices', () => {
   it('copies known fields only and keeps every readable warning', () => {
@@ -133,14 +136,16 @@ describe('excluded works', () => {
 })
 
 describe('notices in the catalog', () => {
+  const searchPage = { size: 2, total: 2, fields: [], method: 'hybrid' }
   const answer = async (payload: object, query = 'q=x') => {
+    vi.stubEnv('RESEARCH_BACKEND_URL', 'https://backend.invalid')
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(payload)))
     return (await GET(new Request('https://example.org/api/scholar?' + query))).json()
   }
 
   it('passes cleaned notices through search, details and statistics', async () => {
     const work = { ...paper(1), notice: { ...retracted, reason: 'PRIVATE' } }
-    const found = await answer({ items: [work, paper(2)], notices: check })
+    const found = await answer({ ...searchPage, items: [work, paper(2)], notices: check })
     expect(found.items.map((item: Paper) => item.notice)).toEqual([retracted, undefined])
     expect(found.notices).toEqual(check)
     const group = [work]
@@ -150,18 +155,22 @@ describe('notices in the catalog', () => {
     )
     expect([detail.paper, detail.references[0]].map((item) => item.notice)).toEqual([retracted, retracted])
     expect([detail.citedBy[0], detail.related[0]].map((item) => item.notice)).toEqual([corrected, possible])
-    expect(await answer({ size: 1, notices: check }, 'stats=1')).toEqual({ size: 1, notices: check })
+    const stats = {
+      size: 2, fields: {}, years: {}, links: 1, withDoi: 2, openAccess: 0, semanticAvailable: false, notices: check,
+    }
+    expect(await answer(stats, 'stats=1')).toEqual(stats)
     expect(JSON.stringify([found, detail])).not.toContain('PRIVATE')
   })
 
   it('reports an unreadable notice as an incomplete check and leaves older servers alone', async () => {
-    const damaged = await answer({ items: [{ ...paper(1), notice: 'PRIVATE' }], notices: check })
+    const damaged = await answer({ ...searchPage, items: [{ ...paper(1), notice: 'PRIVATE' }], notices: check })
     expect(damaged.items[0]).not.toHaveProperty('notice')
     expect(damaged.notices.available).toBe(false)
-    expect(await answer({ items: [paper(1)] })).not.toHaveProperty('notices')
+    expect(await answer({ ...searchPage, items: [paper(1)] })).not.toHaveProperty('notices')
   })
 
   it('never presents the bundled sample or Crossref as checked', async () => {
+    vi.stubEnv('RESEARCH_BACKEND_URL', '')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(Error('offline')))
     for (const query of ['q=', 'stats=1', 'id=' + sample[0].id]) {
       const result = await GET(new Request('https://example.org/api/scholar?' + query))

@@ -582,7 +582,7 @@ export async function checkJointRuns({ browser, baseURL, width, password, servic
     }
     await fits()
   }
-  // The bundled catalog sample has no list of notices and must say so.
+  // The catalog of this test has no list of notices and must say so.
   await page.goto('/?view=results&q=deep+learning')
   await expect(page.locator('.sRow').first()).toBeVisible({ timeout: 30000 })
   await expect(noticeState).toHaveText(uncheckedNotices)
