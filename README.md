@@ -130,7 +130,11 @@ for a separate local retrieval index. They include 499,013 in English,
 [826 in German](docs/rag-german.md) and
 [21,897 in Portuguese and Spanish](docs/rag-languages.md). A
 [text check](docs/rag-languages.md#damaged-text) excludes six damaged
-abstracts from retrieval, leaving **521,730 searchable texts**.
+abstracts from retrieval, leaving **521,730 searchable texts**. With the
+full title as the query, [combined retrieval](docs/rag-languages.md#retrieving-a-known-work)
+found the correct abstract in the first five for 45 to 48 of 50 cases
+per language. With [German questions about English abstracts](docs/rag-vectors.md#what-changed-on-atlas),
+the corresponding count was 9 of 26.
 The abstracts, model weights and large indexes stay out of Git. [License checks](docs/rag-corpus.md)
 found conflicting metadata. The [Retraction Watch snapshot](docs/notices.md)
 flags 11 withdrawn papers in Atlas. They remain discoverable, and DeepSearch

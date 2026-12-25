@@ -147,6 +147,25 @@ the full title. It reports ranks one and five, other results only and
 empty results separately for word search and combined search. Missing
 vectors or a switch to lexical search invalidate the comparison.
 
+On 25 December 2026 both methods searched the same 521,736-abstract
+file. The [measured results](quality/rag-atlas-languages.json) include
+the corpus hashes, model and exclusion versions. None of the 200 targets
+was excluded. Each row represents 50 title queries.
+
+| Abstract language | FTS5 first | FTS5 top five | FTS5 + E5 first | FTS5 + E5 top five |
+| --- | ---: | ---: | ---: | ---: |
+| English | 43 | 46 | 44 | 46 |
+| German | 41 | 45 | 44 | 45 |
+| Portuguese | 37 | 41 | 39 | 45 |
+| Spanish | 41 | 45 | 44 | 48 |
+
+Adding E5 increased the number of targets in the first five by four
+in Portuguese and three in Spanish. The German and English top-five
+counts stayed the same. The combined method always returned a result.
+Between two and five queries per language still returned only other
+works. The [German questions about English abstracts](rag-vectors.md#what-changed-on-atlas)
+were substantially harder.
+
 The title can be in a different language from the abstract. The index
 knows the title and can reduce the required word overlap for that work.
 This tests recovery of known works. It cannot establish how well a free
@@ -205,8 +224,9 @@ corpus. Duplicates among the new records follow the English rules across both la
 - A translation with its own DOI cannot be proven. The report field
   `same_authors_and_year_in_base_corpus` counts retained works that share all authors and the year with a
   record of the base.
-- Retrieval quality in these languages has not been measured. The word stems of the lexical index were
-  written for German and English.
+- The title check leaves open how well Portuguese and Spanish research
+  questions work. The lexical index uses stemming rules for German and
+  English.
 
 The [tests](../backend/tests/test_language_supplement.py) use invented abstracts and synthetic files.
 

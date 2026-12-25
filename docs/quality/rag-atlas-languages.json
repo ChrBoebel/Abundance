@@ -1,0 +1,91 @@
+{
+  "combined_sha256": "da02a8d0d3f894e1e122b86c82f5fe4c18ff7c8a449bfd36a55d6521203ef8db",
+  "corpora": {
+    "atlas-de.jsonl": {
+      "documents": 826,
+      "sha256": "a4a01263183192b72b0f2e196ac05c2127b70c81eadc96d5d592047314bf8213"
+    },
+    "atlas-pt-es.jsonl": {
+      "documents": 21897,
+      "sha256": "37d76d3becc05e363d6c5e2536eb58270c6748171cd8776d2fabdbfac4ed0d9b"
+    },
+    "atlas.jsonl": {
+      "documents": 499013,
+      "sha256": "30e2ef73b16c41240a75b15563b4cec930fe58c78db88cbca4bbccdac855b8ae"
+    }
+  },
+  "languages": {
+    "de": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 44,
+        "hit@5": 45,
+        "other_only": 5
+      },
+      "excluded_targets": 0,
+      "lexical": {
+        "empty": 1,
+        "hit@1": 41,
+        "hit@5": 45,
+        "other_only": 4
+      },
+      "queries": 50
+    },
+    "en": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 44,
+        "hit@5": 46,
+        "other_only": 4
+      },
+      "excluded_targets": 0,
+      "lexical": {
+        "empty": 1,
+        "hit@1": 43,
+        "hit@5": 46,
+        "other_only": 3
+      },
+      "queries": 50
+    },
+    "es": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 44,
+        "hit@5": 48,
+        "other_only": 2
+      },
+      "excluded_targets": 0,
+      "lexical": {
+        "empty": 0,
+        "hit@1": 41,
+        "hit@5": 45,
+        "other_only": 5
+      },
+      "queries": 50
+    },
+    "pt": {
+      "combined": {
+        "empty": 0,
+        "hit@1": 39,
+        "hit@5": 45,
+        "other_only": 5
+      },
+      "excluded_targets": 0,
+      "lexical": {
+        "empty": 0,
+        "hit@1": 37,
+        "hit@5": 41,
+        "other_only": 9
+      },
+      "queries": 50
+    }
+  },
+  "limit": 5,
+  "per_language": 50,
+  "protocol": "title-to-abstract-by-language-v1",
+  "versions": {
+    "local-corpus": "fts5-de-en-v2-1500-da02a8d0d3f894e1",
+    "local-corpus-text-exclusions": "v1-9d26797d3e9195c3",
+    "local-corpus-vectors": "e5-614241f622-passage-512-7cd55dea-v1"
+  }
+}
