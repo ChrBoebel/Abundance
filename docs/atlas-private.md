@@ -127,13 +127,33 @@ the vectors were not in use.
 
 ## Startup checks on real data
 
+On 25 December 2026 the full check opened 6,808,154 works with SVD and
+local E5, 521,736 abstracts with local E5-small and 16 notes with hosted
+E5-large vectors. It applied the [damaged text exclusions](rag-languages.md#damaged-text)
+and reported graph v20 and verifier v6.
+
+| Separate runs on the same host | Observed time |
+| --- | ---: |
+| Offline command from process start to successful exit | 58.6 s |
+| `--serve` from process start to the first healthy response | 165.1 s |
+| First hybrid search for “deep learning” after startup | 1.00 s |
+| First semantic search for the same query | 1.30 s |
+
+The serving process opened the indexes again, then waited for the
+in-memory search structures. Both searches returned five papers. The
+test used temporary dummy keys, blocked outgoing connections and saw
+no connection attempts to other hosts. Index sizes and modification
+times stayed unchanged. These are single measurements with a local
+HTTP client. Neither the duration nor the quality of a paid run can be
+inferred from them.
+
 A loopback test on the 603,095-work catalog used the 45,756-abstract
 reference set and both prepared vector files. With dummy credentials and
 outbound connections blocked, the server opened its port after 68 seconds.
 The first hybrid and semantic catalog queries returned five results each.
 The probe made no paid request and changed no index file size or timestamp.
 
-The full Atlas check ran while both local E5 builds were incomplete. It
+An earlier Atlas check ran while both local E5 builds were incomplete. It
 accepted the prepared note vectors, rejected the two incomplete files
 and exited with status 1. In this case the [vector loader](../backend/src/abundance_research/adapters/passage_vectors.py)
 can use the model and corpus key to rule out a match without reading each
