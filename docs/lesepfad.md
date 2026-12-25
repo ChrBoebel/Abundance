@@ -99,12 +99,15 @@ the first six rose from 4 to 12, including the
 [complete-title ranking change](search.md#quoted-short-titles).
 
 These 12 examples were selected to reproduce observed failure modes.
-They cannot estimate general retrieval accuracy. Repeat against a local
-Next.js instance with the extended catalog, E5 and translation enabled.
+They cannot estimate general retrieval accuracy. The same 36 checks
+also passed on [Atlas](atlas.md). Repeat against a local Next.js
+instance with E5 and translation enabled. Choose the port for the
+corresponding catalog.
 
 ```bash
 cd frontend
 IDENTIFIER_CATALOG_PORT=4290 npx vitest run evals/identifiers.test.ts
+IDENTIFIER_ATLAS_PORT=4291 npx vitest run evals/identifiers.test.ts
 ```
 
 ## Do both topics appear in the title?
@@ -175,6 +178,29 @@ unchanged planner then produced byte-identical [rankings and scores](../frontend
 The initial interruption remains unexplained. No incomplete rows were
 included in either run.
 
+### The same 52 questions on Atlas
+
+The larger catalog returned at least one title containing terms for both
+topics on **30 of 52 questions**, up from **22 of 52**. Ten questions
+gained their first match, including the one about grain size and material
+hardness. Two lost their only match. One asked how exchange rates affect
+consumer prices, the other how treewidth relates to graph coloring.
+In total, 22 questions had no matching title in the first five on Atlas.
+
+| Method on 6,808,154 works | Matching positions | Questions with at least one match | Matching first title |
+| --- | ---: | ---: | ---: |
+| E5 on the original German question | 17/260 | 11/52 | 3/52 |
+| E5 on the local English translation | 74/260 | 29/52 | 23/52 |
+| Combined reading list | 80/260 | 30/52 | 22/52 |
+
+The [Atlas results](../frontend/evals/atlas-held-out-results.json) use
+the same 52 English translations as the smaller catalog. English E5 alone
+covered all but one of the questions the combined list covered and had
+one more match at rank one. On a [separate test of 26 questions](search.md#fixed-target-test),
+English E5 recovered a specific paper less often as the catalog grew.
+The two tests reward different outcomes. A new paper that names both
+topics can improve coverage while pushing an earlier target out of view.
+
 ## Reproduce the result
 
 Run from `frontend/` after `npm ci`. The [offline test](../frontend/evals/aspects.test.ts)
@@ -202,6 +228,17 @@ diff -u evals/reading-list.json /tmp/reading-list.json
 HELD_OUT_CATALOG_PORT=4290 HELD_OUT_OUTPUT=/tmp/held-out-results.json \
   npx vitest run evals/aspects.test.ts --silent=false
 diff -u evals/held-out-results.json /tmp/held-out-results.json
+```
+
+For the same 52 questions on Atlas, point a local Next.js instance at
+the [full index](atlas.md#search-the-larger-export) with both models
+enabled. The test checks the catalog size and every translation before
+saving the results.
+
+```bash
+HELD_OUT_ATLAS_PORT=4291 HELD_OUT_ATLAS_OUTPUT=/tmp/atlas-held-out-results.json \
+  npx vitest run evals/aspects.test.ts --silent=false
+diff -u evals/atlas-held-out-results.json /tmp/atlas-held-out-results.json
 ```
 
 Repeating the run on the original machine reproduced the ranking IDs and

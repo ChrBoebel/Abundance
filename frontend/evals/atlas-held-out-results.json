@@ -1,0 +1,3121 @@
+{
+  "digest": "dfb1d6784d2025d04ad66e15f7de57240874e26a905300db40b89bd0a939dfb6",
+  "questions": 52,
+  "slots": 260,
+  "direct": {
+    "titles": 17,
+    "questions": 11
+  },
+  "translated": {
+    "titles": 74,
+    "questions": 29
+  },
+  "reading": {
+    "titles": 80,
+    "questions": 30
+  },
+  "rows": [
+    {
+      "id": "holdout-01",
+      "english": "How does the crop rotation affect the yield of wheat?",
+      "direct": {
+        "ids": [
+          "W82317207",
+          "W4255661276",
+          "W1990429605",
+          "W101744892",
+          "W761727268"
+        ],
+        "titles": [
+          "Auswirkungen unterschiedlicher Fruchtfolgen im ökologischen Landbau auf den Ertrag und die Produktivität",
+          "Der Einfluß von Futterpflanzen als Haupt- und Zwischenfrüchte auf die Erträge und Fruchtbarkeit verschiedener Böden: Teil III: Erträge von Fruchtfolgen mit unterschiedlichem Futterpflanzenanteil auf Lehmböden in feuchter Lage",
+          "Einfluß der Unterbrechung langjähriger Getreide-Fruchtfolgen durch zweijährigen Luzerne-Anbau auf den Kornertrag sowie auf den Befall des Winterweizens durchPseudocercosporella herpotrichoides(Fron) Deighton",
+          "Einfluss des Ertragspotentials des Standorts und des Anbausystems auf den Züchtungserfolg bei Weizen in Deutschland",
+          "Effekte von Energiepflanzen-Fruchtfolgen und Gärrestdüngung auf den Weizenertrag"
+        ],
+        "hits": [
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4396743252",
+          "W1414278455",
+          "W2747235245",
+          "W4411849839",
+          "W4385559865"
+        ],
+        "titles": [
+          "Crop rotation and sowing date effects on yield of winter wheat",
+          "The influence of the crop rotation and green manure on yield and water use efficiency in wheat and maize from Cris plain.",
+          "Effects of nitrogen,phosphorus and potassium rates on wheat yield and NPK content in grains under cotton-wheat-maize rotation system",
+          "Crop rotation enhances yield and water productivity: Uncovering potential drivers through global field experiment synthesis",
+          "Yield of winter wheat after non-traditional predecessors in short-term forage crop rotations"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4396743252",
+          "W1414278455",
+          "W4385559865",
+          "W800525966",
+          "W2747235245"
+        ],
+        "titles": [
+          "Crop rotation and sowing date effects on yield of winter wheat",
+          "The influence of the crop rotation and green manure on yield and water use efficiency in wheat and maize from Cris plain.",
+          "Yield of winter wheat after non-traditional predecessors in short-term forage crop rotations",
+          "Yield and quality of the wheat grown after watered and not watered predecessors in a crop rotation system.",
+          "Effects of nitrogen,phosphorus and potassium rates on wheat yield and NPK content in grains under cotton-wheat-maize rotation system"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-02",
+      "english": "How does pollination change when coherent habitats are increasingly cut?",
+      "direct": {
+        "ids": [
+          "W110550156",
+          "W4235887281",
+          "W2023921354",
+          "W7220466737",
+          "W1996054719"
+        ],
+        "titles": [
+          "Chemische Studien uber postmortale Zersetzungen der Huhnereier unter Luftabschluss. 2. Mitteilung. Uber den Einfluss der Bakterien und des Arseniks auf die postmortale Zersetzung.",
+          "Quantitative Untersuchungen über das postnatale Wachstum von Rattus norvegicus Berkenhout unter normalen und statisch veränderten Bedingungen",
+          "Zerkleinerung spröder Stoffe durch alternierende Belastungen eines Gutbettes in zueinander senkrechten Richtungen",
+          "Makroökologische Persistenz und Raum-Zeit-Kontinuität: Vom Mesozoikum bis zur Gegenwart im Spiegel paläobiologischer Datenbanken",
+          "Der Einfluß von Umwelt und Erbgut auf StÄrkenwachstum, Verzweigung und Benadelung der Fichte"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4210811299",
+          "W4390788516",
+          "W2008322129",
+          "W3048677995",
+          "W3100135675"
+        ],
+        "titles": [
+          "Patch size changes the composition of flower visitors and influences pollen flow",
+          "Addition of nocturnal pollinators modifies the structure of pollination networks",
+          "Pollinator shifts between O phrys sphegodespopulations: might adaptation to different pollinators drive population divergence?",
+          "Within-individual phenotypic plasticity in flowers fosters pollination niche shift",
+          "Corridors through time: Does resource continuity impact pollinator communities, populations, and individuals?"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4210811299",
+          "W4390788516",
+          "W2008322129",
+          "W3048677995",
+          "W3100135675"
+        ],
+        "titles": [
+          "Patch size changes the composition of flower visitors and influences pollen flow",
+          "Addition of nocturnal pollinators modifies the structure of pollination networks",
+          "Pollinator shifts between O phrys sphegodespopulations: might adaptation to different pollinators drive population divergence?",
+          "Within-individual phenotypic plasticity in flowers fosters pollination niche shift",
+          "Corridors through time: Does resource continuity impact pollinator communities, populations, and individuals?"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-03",
+      "english": "How is migration represented in contemporary literature?",
+      "direct": {
+        "ids": [
+          "W2809890284",
+          "W2913531249",
+          "W2521510072",
+          "W7127310006",
+          "W2942228936"
+        ],
+        "titles": [
+          "Migrationsliteratur als neue Weltliteratur?",
+          "Buch Rezension: Hans-Rudolf Wicker 2012: Migration, Differenz, Recht und Schmerz. Sozialanthropologische Essays zu einer sich verflüchtigenden Moderne, 1990-2010. Zürich, Seismo Verlag",
+          "Wie können demographische Aspekte von Migration und Integration mit Hilfe der Volkszählung analysiert werden - Das Fallbeispiel Luxemburg",
+          "Ein Stück Zeitgeschichte. Studierende mit Migrationsbiografie berichten rückblickend über ihren Lebensabschnitt in Deutschland",
+          "Migration, Nation und transnationale Gesellschaft. Erfordernisse fuer neue zuwanderungspolitische Leitlinien"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2606390073",
+          "W4405312561",
+          "W2016263394",
+          "W4390809816",
+          "W4230487563"
+        ],
+        "titles": [
+          "Displacement, Memory, and Travel in Contemporary Migrant Writing",
+          "Representation of migrating mothers in children’s and young adult literature on transnational families",
+          "Contemporary Migration Theories as Reflected in their Founding Texts",
+          "Translation and Circulation of Migration Literature",
+          "Domestic Intersections in Contemporary Migration Fiction"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4230487563",
+          "W2606390073",
+          "W4405312561",
+          "W2016263394",
+          "W4390809816"
+        ],
+        "titles": [
+          "Domestic Intersections in Contemporary Migration Fiction",
+          "Displacement, Memory, and Travel in Contemporary Migrant Writing",
+          "Representation of migrating mothers in children’s and young adult literature on transnational families",
+          "Contemporary Migration Theories as Reflected in their Founding Texts",
+          "Translation and Circulation of Migration Literature"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-04",
+      "english": "To what extent is irony maintained when translating into another language?",
+      "direct": {
+        "ids": [
+          "W7127133489",
+          "W2074048634",
+          "W7134699681",
+          "W7132576385",
+          "W2334364098"
+        ],
+        "titles": [
+          "Above the Bottom: The Pragmatic Function of Irony in „Double Bottom“ of Goran Stefanovski",
+          "Das Übersetzen im Zeichen der Globalisierung: Dialog der Kulturen und die Entstehung einer transnationalen Zivilgesellschaft, am Beispiel der politischen Essays von Arundhati Roy in deutscher Übersetzung",
+          "La realización lingüística de la ironía en el español peninsular desde la perspectiva sociopragmática",
+          "La ironía en las redes sociales : la comprensión de la ironía en ELE a través de textos escritos en las redes sociales, según el tiempo de inmersión sociocultural en España",
+          "The effects of speaker's mention on understanding of ironies."
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W7157242907",
+          "W3107567150",
+          "W7163741150",
+          "W4239616005",
+          "W7155362348"
+        ],
+        "titles": [
+          "DIFFERENCES AND CHALLENGES IN TRANSLATING IRONY BETWEEN UZBEK AND ENGLISH: A PRAGMATIC AND CROSS-CULTURAL STUDY",
+          "IRONY IN KURT TUCHOLSKY’S WORKS AND WAYS OF ITS REPRESENTATION IN TRANSLATION",
+          "PRAGMATIC AND DISCURSIVE CONSTRAINTS IN THE TRANSLATION OF IRONY IN AUDIOVISUAL TEXTS",
+          "Translation",
+          "The pragmatics–prosody interface in Mandarin irony: effects of contextual incongruity and prosodic cues"
+        ],
+        "hits": [
+          1,
+          2,
+          3
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W7157242907",
+          "W3107567150",
+          "W7163741150",
+          "W7127133489",
+          "W7134699681"
+        ],
+        "titles": [
+          "DIFFERENCES AND CHALLENGES IN TRANSLATING IRONY BETWEEN UZBEK AND ENGLISH: A PRAGMATIC AND CROSS-CULTURAL STUDY",
+          "IRONY IN KURT TUCHOLSKY’S WORKS AND WAYS OF ITS REPRESENTATION IN TRANSLATION",
+          "PRAGMATIC AND DISCURSIVE CONSTRAINTS IN THE TRANSLATION OF IRONY IN AUDIOVISUAL TEXTS",
+          "Above the Bottom: The Pragmatic Function of Irony in „Double Bottom“ of Goran Stefanovski",
+          "La realización lingüística de la ironía en el español peninsular desde la perspectiva sociopragmática"
+        ],
+        "hits": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "holdout-05",
+      "english": "What role do telomeres play in the aging of cells?",
+      "direct": {
+        "ids": [
+          "W4249076162",
+          "W4392617089",
+          "W3029740864",
+          "W2890207510",
+          "W2044062663"
+        ],
+        "titles": [
+          "Telomeraseinhibition führt zur Elimination von tumor-initiierenden Zellen im humanen Pankreaskarzinom",
+          "How telomeres control cell proliferation",
+          "Telomere,telomerase,cell of immortalization and aging",
+          "Telomere and its role in the aging pathways: telomere shortening, cell senescence and mitochondria dysfunction",
+          "The telomere hypothesis of cellular aging"
+        ],
+        "hits": [
+          4,
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2890207510",
+          "W3029740864",
+          "W3023087123",
+          "W3081700695",
+          "W2050723355"
+        ],
+        "titles": [
+          "Telomere and its role in the aging pathways: telomere shortening, cell senescence and mitochondria dysfunction",
+          "Telomere,telomerase,cell of immortalization and aging",
+          "Long-lived post-mitotic cell aging: is a telomere clock at play?",
+          "From cellular senescence towards age-related macular degeneration: the role of telomeres",
+          "Cellular functions of the dual-targeted catalytic subunit of telomerase, telomerase reverse transcriptase — Potential role in senescence and aging"
+        ],
+        "hits": [
+          1,
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2890207510",
+          "W3029740864",
+          "W3023087123",
+          "W3081700695",
+          "W4392617089"
+        ],
+        "titles": [
+          "Telomere and its role in the aging pathways: telomere shortening, cell senescence and mitochondria dysfunction",
+          "Telomere,telomerase,cell of immortalization and aging",
+          "Long-lived post-mitotic cell aging: is a telomere clock at play?",
+          "From cellular senescence towards age-related macular degeneration: the role of telomeres",
+          "How telomeres control cell proliferation"
+        ],
+        "hits": [
+          1,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "holdout-06",
+      "english": "How much do the DNA methylation patterns differ in single twins?",
+      "direct": {
+        "ids": [
+          "W2560165424",
+          "W1972411343",
+          "W2043629478",
+          "W591246823",
+          "W2015654513"
+        ],
+        "titles": [
+          "Unterschiedliche Zytokinsekretionsprofile bei humanen Mammakarzinomzelllinien – Einfluss auf das Tumor/Host microenvironment und damit auf die Metastasierung?",
+          "Über ausgedehnte multiple bilaterale Tierfellnaevi bei dem einen von zwei eineiigen Zwillingen",
+          "Serologische Untersuchungen bei Zwillingen mit besonderer Ber�cksichtigung der Rh-untergruppen sowie des Faktors P, seiner Receptorenst�rke und der Ausscheidereigenschaft",
+          "Genetik eines zellulären Differenzierungsschrittes : Wechselwirkungen zwischen neurogenen und proneuralen Genen während der frühen Neurogenese von Drosophila melanogaster",
+          "Untersuchungen �ber das pleiotrope Manifestationsmuster der Mutante lozenge-clawless (lz cl ) von Drosophila melanogaster"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2948068417",
+          "W2062571232",
+          "W2786929660",
+          "W2042487589",
+          "W2942788194"
+        ],
+        "titles": [
+          "Evidence for Type-Specific DNA Methylation Patterns in Epilepsy: A Discordant Monozygotic Twin Approach",
+          "DNA methylation pattern is altered in childhood T-cell acute lymphoblastic leukemia patients as compared with normal thymic subsets: insights into CpG island methylator phenotype in T-ALL",
+          "Research progress of regulatory mechanism of DNA methylation in complex traits using monozygotic twins.",
+          "Response to “Different measures of ‘genome-wide’ DNA methylation exhibit unique properties in placental and somatic tissues”",
+          "Integrative analysis of DNA methylation in discordant twins unveils distinct architectures of systemic sclerosis subsets"
+        ],
+        "hits": [
+          1,
+          3
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2948068417",
+          "W2786929660",
+          "W2780300129",
+          "W2062571232",
+          "W2042487589"
+        ],
+        "titles": [
+          "Evidence for Type-Specific DNA Methylation Patterns in Epilepsy: A Discordant Monozygotic Twin Approach",
+          "Research progress of regulatory mechanism of DNA methylation in complex traits using monozygotic twins.",
+          "Lung function discordance in monozygotic twins and associated differences in blood DNA methylation",
+          "DNA methylation pattern is altered in childhood T-cell acute lymphoblastic leukemia patients as compared with normal thymic subsets: insights into CpG island methylator phenotype in T-ALL",
+          "Response to “Different measures of ‘genome-wide’ DNA methylation exhibit unique properties in placental and somatic tissues”"
+        ],
+        "hits": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "holdout-07",
+      "english": "How does the management style relate to job satisfaction?",
+      "direct": {
+        "ids": [
+          "W4400762878",
+          "W7125379856",
+          "W7128694382",
+          "W7170823212",
+          "W2729873574"
+        ],
+        "titles": [
+          "Die Führungskultur macht den Unterschied",
+          "Einflüsse auf Arbeitszufriedenheit in skalierter Agilität : individuelle Persönlichkeit und Entwicklungsstufen im Fokus",
+          "Vergütung und Führung: Individuum oder Team?",
+          "Wie Unternehmen eine gesunde Arbeitsgestaltung fördern können",
+          "Kundenzufriedenheit : der Einfluss von Stabilität des Kontakts zwischen Unternehmensmitarbeitern und Kunden"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4392666303",
+          "W2415052076",
+          "W4387938878",
+          "W2089568859",
+          "W1505328666"
+        ],
+        "titles": [
+          "Impact of leadership style on job satisfaction and organizational citizenship behavior: The mediating role of management control systems",
+          "Association of management style with job satisfaction of nursing caregivers.",
+          "Analysis of Leadership Style on Employee Performance with Job Satisfaction As A Moderation Variable",
+          "What is job satisfaction?",
+          "Relationship between leadership styles of nurse managers and nurses' job satisfaction in Jimma University Specialized Hospital."
+        ],
+        "hits": [
+          1,
+          3,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4392666303",
+          "W2415052076",
+          "W4387938878",
+          "W1505328666",
+          "W4231306645"
+        ],
+        "titles": [
+          "Impact of leadership style on job satisfaction and organizational citizenship behavior: The mediating role of management control systems",
+          "Association of management style with job satisfaction of nursing caregivers.",
+          "Analysis of Leadership Style on Employee Performance with Job Satisfaction As A Moderation Variable",
+          "Relationship between leadership styles of nurse managers and nurses' job satisfaction in Jimma University Specialized Hospital.",
+          "The relationship between managers’ leadership styles and emergency medical technicians’ job satisfaction"
+        ],
+        "hits": [
+          1,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-08",
+      "english": "How effectively do audit committees limit the management of reported profits?",
+      "direct": {
+        "ids": [
+          "W7220314114",
+          "W2001593776",
+          "W3042359164",
+          "W4252739500",
+          "W4205277596"
+        ],
+        "titles": [
+          "Was wirkt gegen grenzüberschreitende Gewinnverlagerung?:Empirische Evidenz und steuerpolitische Erkenntnisse aus Österreich",
+          "Die Veränderung des abschlusspolitischen Potenzials durch das BilMoG im Lichte der Entscheidungsnützlichkeit der Rechnungslegung",
+          "Überwachung des Risikomanagements durch Prüfungsausschüsse",
+          "Die Wirkung des Dritten Corona-Steuerhilfegesetzes auf die Günstigerprüfung des Familienleistungsausgleichs und die Höhe der Familienförderung",
+          "Folgen der DEMPE-Konzeption für die steuerliche Erfolgsabgrenzung bei der Nutzung von immateriellen Werten"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4399711935",
+          "W2228078302",
+          "W3143179724",
+          "W4416745994",
+          "W7217610991"
+        ],
+        "titles": [
+          "Corporate governance dynamics: How audit committees and board characteristics influence firm value through audit report lag?",
+          "Implications of independent directors on the form and content of audit committees: do they impact on the quality of committee disclosures?",
+          "The Effects of Audit Committee Attributes on Fraudulent Financial Reporting",
+          "Do academic directors on audit committees affect corporate tax avoidance?",
+          "THE INFLUENCE OF AUDIT COMMITTEE ACCOUNTING EXPERTISE SOURCING ON FINANCIAL REPORTING EFFICIENCY"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W3143179724",
+          "W7219172946",
+          "W4399711935",
+          "W2228078302",
+          "W2082085776"
+        ],
+        "titles": [
+          "The Effects of Audit Committee Attributes on Fraudulent Financial Reporting",
+          "The Effects of Audit Committee's Characteristics on the Accuracy of Profit Forecasting",
+          "Corporate governance dynamics: How audit committees and board characteristics influence firm value through audit report lag?",
+          "Implications of independent directors on the form and content of audit committees: do they impact on the quality of committee disclosures?",
+          "Audit Committee Effectiveness and Financial Reporting Quality: Implications for Auditor Independence"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-09",
+      "english": "How does the drop size change with increasing viscosity?",
+      "direct": {
+        "ids": [
+          "W2065244397",
+          "W1494447328",
+          "W1971529759",
+          "W2886844570",
+          "W2069087598"
+        ],
+        "titles": [
+          "Tropfengrößenbestimmung mittels Mikrophotographie in reaktiven Flüssig/Flüssig-Systemen bei hohem Anteil an disperser Phase",
+          "Beeinflussung der Tropfengrößenverteilung und der Tropfenstabilität von Lebensmittel‐Emulsionen",
+          "Einfluß der Tropfenoszillationen auf die Endgeschwindigkeit von Einzeltropfen",
+          "Den Einfluß der Viscosität und der Oberflächenspannung alkoholischer Lösungen aut die Zerstäubung für die Flammenphotometrie",
+          "Die Viskosität von Emulsionen hochviskoser Stoffe als Funktion der Konzentration"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2040487283",
+          "W7160502975",
+          "W2153122297",
+          "W4405865758",
+          "W1987052541"
+        ],
+        "titles": [
+          "Effect of dispersed-phase viscosity on the maximum stable drop size for breakup in turbulent flow.",
+          "Numerical simulation to study the impact of gravity on viscosity determination through the aerodynamic levitation of a metal drop",
+          "Interfacial viscoelasticity controls buckling, wrinkling and arrest in emulsion drops undergoing mass transfer",
+          "Determining Extensional Viscosity from the Measured Pressure Drop in a Capillary Rheometer for Paint Liquids Based on Fluid Dynamic Simulations",
+          "Increasing viscosity of polymer solutions with increasing shear stress"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2040487283",
+          "W2072522426",
+          "W7160502975",
+          "W2153122297",
+          "W3111526235"
+        ],
+        "titles": [
+          "Effect of dispersed-phase viscosity on the maximum stable drop size for breakup in turbulent flow.",
+          "Effect of viscosity on drop breakup",
+          "Numerical simulation to study the impact of gravity on viscosity determination through the aerodynamic levitation of a metal drop",
+          "Interfacial viscoelasticity controls buckling, wrinkling and arrest in emulsion drops undergoing mass transfer",
+          "Partial coalescence of a drop on a larger-viscosity pool"
+        ],
+        "hits": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "holdout-10",
+      "english": "What is the width of the residence time distribution in microreactors?",
+      "direct": {
+        "ids": [
+          "W2167499171",
+          "W1965859997",
+          "W2734191399",
+          "W2759295080",
+          "W2056308354"
+        ],
+        "titles": [
+          "Verweilzeitverteilung und Mischverhalten eines Rohrreaktors mit Rückführung",
+          "Entwicklung eines Reaktors für Flüssigphasenreaktionen auf der Grundlage von Verweilzeitmessungen mit Hilfe von Tracermethoden",
+          "Optimal interval of periodic polarity reversal under automated control for maximizing hydrogen production in microbial electrolysis cells",
+          "Optische Genregulation in Mikrobioreaktoren",
+          "Effects of the Variation of Aeration Time in Sequencing Batch Reactor (SBR) (2) - Microorganisms"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2278322902",
+          "W2015967725",
+          "W1500647534",
+          "W7205346762",
+          "W3187041702"
+        ],
+        "titles": [
+          "Residence time distributions in laminated microstructured plate reactors",
+          "Determination of Residence Time Distribution in Gas‐Phase Microreactors using Light Emitting (Quasi‐)Continuous Plasma Discharges",
+          "Residence times, micromixing and conversion in an un-premixed feed reactor — II",
+          "Evolution of residence time distribution for an s-MBR over an acclimation period operating at infinite sludge retention time: an experimental approach",
+          "Mathematical modelling of the residence time distribution of CO2 tracer in a three-phase micro-packed bed reactor: An experimental analysis"
+        ],
+        "hits": [
+          2
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2015967725",
+          "W2278322902",
+          "W1500647534",
+          "W7205346762",
+          "W3187041702"
+        ],
+        "titles": [
+          "Determination of Residence Time Distribution in Gas‐Phase Microreactors using Light Emitting (Quasi‐)Continuous Plasma Discharges",
+          "Residence time distributions in laminated microstructured plate reactors",
+          "Residence times, micromixing and conversion in an un-premixed feed reactor — II",
+          "Evolution of residence time distribution for an s-MBR over an acclimation period operating at infinite sludge retention time: an experimental approach",
+          "Mathematical modelling of the residence time distribution of CO2 tracer in a three-phase micro-packed bed reactor: An experimental analysis"
+        ],
+        "hits": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "holdout-11",
+      "english": "How does fluorescence depend on the polarity of the solvent?",
+      "direct": {
+        "ids": [
+          "W1963822304",
+          "W418057403",
+          "W2327999181",
+          "W2953381001",
+          "W2607446136"
+        ],
+        "titles": [
+          "Lösungsmittelpolarität‐Was ist das?",
+          "Lösungsmittel und Fluoreszenz",
+          "ChemInform Abstract: FLUORESZENZ DES ZWEITEN ANGEREGTEN PI‐SINGULETTZUSTANDS VON AROMATISCHEN KOHLENWASSERSTOFFEN IN LOESUNG",
+          "ChemInform Abstract: PULSFLUORIMETRIE UNTER ANWENDUNG DER LAPLACE‐TRANSFORMATION 1. MITT. MESSUNG VON FLUORESZENZLEBENSDAUERN 2. MITT. ROTATIONSRELAXATION VON RHODAMIN 6 G UND VON PERYLEN IN OPTISCH ANGEREGTEN ZUSTAENDEN IN ABHAENGIGKEIT VON DER ANREGUNGSENERGIE",
+          "ChemInform Abstract: ANALYSE DER FLUORESZENZSPEKTREN DER SELTENERDMETALLCHELATE 4. MITT. EINFLUSS DER P‐BROMSUBSTITUTION AUF DIE INNERE SPALTUNG UND MOLEKUELGEOMETRIE VON TETRAKIS‐(DIBENZOYLMETHANATO)‐EUROPAT(III)"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W1983929509",
+          "W2083336018",
+          "W1988171496",
+          "W4396494865",
+          "W7161566065"
+        ],
+        "titles": [
+          "Solvent polarity indicators: Flexible styrylpyridinium and quinolinium fluorescence probes for medium free-volume",
+          "The influence of polarity on flux and rejection behaviour in solvent resistant nanofiltration—Experimental observations",
+          "Polycyclic aromatic hydrocarbon solute probes. Part II. Effect of solvent polarity on the fluorescence emission fine structures of coronene derivatives",
+          "Effects of solvent polarity on the absorption and fluorescence spectra of 3-cyano-7-hydroxy-4-methylcoumarin",
+          "Unveiling Solvent‐Polarity‐Dependent Hydrogen Bonding Effects and ESIPT Behaviors for 3‐Hydroxy‐2‐(pyridine‐2‐yl)‐4 H ‐chromen‐4‐one Fluorophore"
+        ],
+        "hits": [
+          1,
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W1983929509",
+          "W4396494865",
+          "W1988171496",
+          "W2083336018",
+          "W7161566065"
+        ],
+        "titles": [
+          "Solvent polarity indicators: Flexible styrylpyridinium and quinolinium fluorescence probes for medium free-volume",
+          "Effects of solvent polarity on the absorption and fluorescence spectra of 3-cyano-7-hydroxy-4-methylcoumarin",
+          "Polycyclic aromatic hydrocarbon solute probes. Part II. Effect of solvent polarity on the fluorescence emission fine structures of coronene derivatives",
+          "The influence of polarity on flux and rejection behaviour in solvent resistant nanofiltration—Experimental observations",
+          "Unveiling Solvent‐Polarity‐Dependent Hydrogen Bonding Effects and ESIPT Behaviors for 3‐Hydroxy‐2‐(pyridine‐2‐yl)‐4 H ‐chromen‐4‐one Fluorophore"
+        ],
+        "hits": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "holdout-12",
+      "english": "How reliably does Raman spectroscopy distinguish between different crystal shapes of the same substance?",
+      "direct": {
+        "ids": [
+          "W2953292084",
+          "W2603986293",
+          "W2155815121",
+          "W2033892221",
+          "W3108665364"
+        ],
+        "titles": [
+          "ChemInform Abstract: RAMAN- UND INFRAROTSPEKTROSKOPISCHE UNTERSUCHUNGEN AN ALKYLDERIVATEN DER ARSENSAEURE 4. MITT. DIE SCHWINGUNGSSPEKTREN EINIGER DIALKYLARSINATE",
+          "ChemInform Abstract: RAMAN‐ UND INFRAROTSPEKTROSKOPISCHE UNTERSUCHUNGEN AN ALKYLDERIVATEN DER ARSENSAEURE 1. MITT. UND 2. MITT. SCHWINGUNGSSPEKTREN EINIGER ALKALIMETALLALKANARSONATE UND ALKANARSONSAEUREDIALKYLESTER(I)",
+          "Zur NMR–Spektroskopie der meso‐ und racem‐Formen einiger Verbindungen mit zwei gleichwertigen asymmetrischen Kohlenstoffatomen in einer offenen Kette",
+          "Elektronentransferdynamik von adsorbiertem Cytochromc auf selbstorganisierten Monoschichten - eine Untersuchung mit zeitaufgelöster oberflächenverstärkter Resonanz-Raman-Spektroskopie",
+          "Titelbild: Two Spectroscopies in One: Interference of Circular Dichroism and Raman Optical Activity (Angew. Chem. 49/2020)"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4382022064",
+          "W2883471988",
+          "W2623184168",
+          "W2568990769",
+          "W2020915927"
+        ],
+        "titles": [
+          "D3.3 - How can Raman spectroscopy support optical detection systems for plastic identification in complex recycling streams?",
+          "General Method for the Identification of Crystal Faces Using Raman Spectroscopy Combined with Machine Learning and Application to the Epitaxial Growth of Acetaminophen",
+          "Different angle-resolved polarization configurations of Raman spectroscopy: A case on the basal and edge plane of two-dimensional materials",
+          "3D-reconstruction of chemical state distributions in stratified samples by spatially resolved micro-X-ray resonant Raman spectroscopy",
+          "Raman spectroscopy on dentin/resin interface of lased and unlased dental samples"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4382022064",
+          "W2883471988",
+          "W2623184168",
+          "W2568990769",
+          "W2020915927"
+        ],
+        "titles": [
+          "D3.3 - How can Raman spectroscopy support optical detection systems for plastic identification in complex recycling streams?",
+          "General Method for the Identification of Crystal Faces Using Raman Spectroscopy Combined with Machine Learning and Application to the Epitaxial Growth of Acetaminophen",
+          "Different angle-resolved polarization configurations of Raman spectroscopy: A case on the basal and edge plane of two-dimensional materials",
+          "3D-reconstruction of chemical state distributions in stratified samples by spatially resolved micro-X-ray resonant Raman spectroscopy",
+          "Raman spectroscopy on dentin/resin interface of lased and unlased dental samples"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-13",
+      "english": "How does image recognition work with neural networks?",
+      "direct": {
+        "ids": [
+          "W2312403448",
+          "W2949293387",
+          "W472608654",
+          "W4323847851",
+          "W7163992958"
+        ],
+        "titles": [
+          "Regelung von Prüfständen mit neuronalen Netzen",
+          "What the success of brain imaging implies about the neural code",
+          "Verarbeitung großer Datenmengen mittels Neuronaler Netze zur Schätzung kleinräumiger Produktionsfunktionen",
+          "Klassifizierung von Altholz durch FD-FLIM Bilder mit neuronalen Netzen",
+          "What can a neuron compute"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4405257926",
+          "W115630773",
+          "W1486543512",
+          "W7216666882",
+          "W2079716584"
+        ],
+        "titles": [
+          "A method for detecting objects in images based on neural networks on graphs and a small number of training examples",
+          "An Efficient Compression of Image Data Using Neural Networks of Hybrid Learning Algorithm.",
+          "Applications Of Neural Networks To Automatic Object Recognition Using Both Imaging And Non-imaging Data",
+          "IMAGE RECOGNITION SYSTEM BASED ON A NEURAL NETWORK WITH DEEP LEARNING",
+          "The Use of Neural Network for Real-Time Extracting Contour Lines of Objects in the Image in a Recognition System"
+        ],
+        "hits": [
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4405257926",
+          "W4408212865",
+          "W115630773",
+          "W1486543512",
+          "W7216666882"
+        ],
+        "titles": [
+          "A method for detecting objects in images based on neural networks on graphs and a small number of training examples",
+          "CREATING A FACIAL RECOGNITION SYSTEM BASED ON A NEURAL NETWORK THAT WORKS IN REAL TIME",
+          "An Efficient Compression of Image Data Using Neural Networks of Hybrid Learning Algorithm.",
+          "Applications Of Neural Networks To Automatic Object Recognition Using Both Imaging And Non-imaging Data",
+          "IMAGE RECOGNITION SYSTEM BASED ON A NEURAL NETWORK WITH DEEP LEARNING"
+        ],
+        "hits": [
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-14",
+      "english": "How can the fairness of recommendation systems be measured across different user groups?",
+      "direct": {
+        "ids": [
+          "W2760183520",
+          "W4388451743",
+          "W4404401844",
+          "W3156091632",
+          "W4387390297"
+        ],
+        "titles": [
+          "Messgenauigkeit und Fairness in Staatsprüfungen. Aktuelle Studien zeigen Gruppen-Unterschiede in juristischen Examina auf [Measurement Accuracy and Fairness in State Exams. Current Studies show Group Differences in Legal State Examinations]",
+          "Fairness as a Service (FaaS): verifiable and privacy-preserving fairness auditing of machine learning systems",
+          "A Review of Fairness and A Practical Guide to Selecting Context-Appropriate Fairness Metrics in Machine Learning",
+          "Perception of Fairness in Group Music Recommender Systems",
+          "Potential Factors Leading to Popularity Unfairness in Recommender Systems: A User-Centered Analysis"
+        ],
+        "hits": [
+          4,
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W3156091632",
+          "W4387390297",
+          "W4388860746",
+          "W3186652543",
+          "W7124131301"
+        ],
+        "titles": [
+          "Perception of Fairness in Group Music Recommender Systems",
+          "Potential Factors Leading to Popularity Unfairness in Recommender Systems: A User-Centered Analysis",
+          "Quantifying Fairness Disparities in Graph-Based Neural Network Recommender Systems for Protected Groups",
+          "Recommender systems: Are users taking the recommendations seriously?",
+          "DareCRS: A Dual-Strategy Approach for User-Oriented Fairness in Conversational Recommender Systems"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3156091632",
+          "W4388860746",
+          "W4387390297",
+          "W4296448463",
+          "W7124131301"
+        ],
+        "titles": [
+          "Perception of Fairness in Group Music Recommender Systems",
+          "Quantifying Fairness Disparities in Graph-Based Neural Network Recommender Systems for Protected Groups",
+          "Potential Factors Leading to Popularity Unfairness in Recommender Systems: A User-Centered Analysis",
+          "Mitigating Popularity Bias for Users and Items with Fairness-centric Adaptive Recommendation",
+          "DareCRS: A Dual-Strategy Approach for User-Oriented Fairness in Conversational Recommender Systems"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-15",
+      "english": "How does time pressure affect the willingness to take risks?",
+      "direct": {
+        "ids": [
+          "W1993968723",
+          "W2494220797",
+          "W388711714",
+          "W2924841036",
+          "W2499972021"
+        ],
+        "titles": [
+          "What is the Bereitschaftspotential?",
+          "Kommunikation in Change und Risk",
+          "Spontanverhalten, sozialer Druck und persönlicher Lebensstil",
+          "Flow-Erleben, Freude an riskantem Sport und andere \"unvernünftige\" Motivationen",
+          "Effekt unterschiedlicher Visualisierungen wahrscheinlichkeitsbehafteter Daten auf Leistung und mentale Beanspruchung"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W3132680410",
+          "W4386552649",
+          "W4386294136",
+          "W2104069701",
+          "W2165633767"
+        ],
+        "titles": [
+          "Risks that are “worthy” to take: temporary workers’ risk-benefit and willingness perceptions",
+          "Do reminders of God increase willingness to take risks?",
+          "Do reminders of God increase willingness to take risks?",
+          "Risk Preferences at Different Time Periods: An Experimental Investigation",
+          "Is Risk Taking Used as a Cue in Mate Choice?"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4386294136",
+          "W3132680410",
+          "W4386552649",
+          "W3212337033",
+          "W2104069701"
+        ],
+        "titles": [
+          "Do reminders of God increase willingness to take risks?",
+          "Risks that are “worthy” to take: temporary workers’ risk-benefit and willingness perceptions",
+          "Do reminders of God increase willingness to take risks?",
+          "Analysis of the influence of the time to maturity on the risk of the corridor call options",
+          "Risk Preferences at Different Time Periods: An Experimental Investigation"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-16",
+      "english": "How can the route planning for vehicle fleets be improved if there is an uncertain demand?",
+      "direct": {
+        "ids": [
+          "W3013049116",
+          "W2793866004",
+          "W2766133926",
+          "W3158525166",
+          "W7168289893"
+        ],
+        "titles": [
+          "Identification of tourist's image factors for the tourism large scale projects planning: a case study of Bangnamphung Floating Market, Samut Prakan Province, Thailand",
+          "Vehicle Routing Optimization for Improving Fleet Fuel Efficiency: A Case Study in Sydney, Australia",
+          "Entwicklung einer generischen Simulationsmethode für das zeitfensterbasierte Routing Fahrerloser Transportfahrzeuge",
+          "Optimizing the maintenance schedule for a vehicle fleet: a simulation-based case study",
+          "Optimizing Dynamic Pricing Strategies for Ride-Hailing Services in Competitive Tourist Markets: A Case Study of Bolt in Málaga, Spain"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W3196241247",
+          "W2786224632",
+          "W7131617248",
+          "W2741279699",
+          "W4391769664"
+        ],
+        "titles": [
+          "A multiobjective model for the green capacitated location-routing problem considering drivers’ satisfaction and time window with uncertain demand",
+          "Route Planning for Military Ground Vehicles in Road Networks under Uncertain Battlefield Environment",
+          "Optimization of Multimodal Transportation Routes for Refrigerated Goods Under Uncertain Demand",
+          "Fleet management for Electric Vehicles sharing system under uncertain demand",
+          "Joint Route Guidance and Demand Management Strategy in the Presence of Uncertain Demand"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2741279699",
+          "W2786224632",
+          "W7131617248",
+          "W3196241247",
+          "W2073116967"
+        ],
+        "titles": [
+          "Fleet management for Electric Vehicles sharing system under uncertain demand",
+          "Route Planning for Military Ground Vehicles in Road Networks under Uncertain Battlefield Environment",
+          "Optimization of Multimodal Transportation Routes for Refrigerated Goods Under Uncertain Demand",
+          "A multiobjective model for the green capacitated location-routing problem considering drivers’ satisfaction and time window with uncertain demand",
+          "Vehicle Scheduling Model for Fresh Agriculture Products Pickup with Uncertain Demands"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-17",
+      "english": "What role does fluoride play in preventing caries?",
+      "direct": {
+        "ids": [
+          "W7126535418",
+          "W7126659845",
+          "W4246745385",
+          "W2116552186",
+          "W2062246524"
+        ],
+        "titles": [
+          "Fluoridaufnahme in erodiertem, kariösem und gesundem Zahnschmelz nach Applikation einer 2000 ppm Fluoridlösung",
+          "Beeinflußt eine Fluoridlackapplikation die De- und Remineralisationvon kariösen Initialläsionen in vitro?",
+          "Fluoride Use in Caries Prevention in the Primary Care Setting",
+          "Cariostatic Efficacy of the Combined Use of Fluorides",
+          "Production and use of carrier-free18F in studies on the effect of trace amounts of fluoride on the metabolism of the oral cariogenic bacterium Streptococcus mutans"
+        ],
+        "hits": [
+          3
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2405443392",
+          "W4246745385",
+          "W2461340110",
+          "W2416112520",
+          "W2143173759"
+        ],
+        "titles": [
+          "[Prevention of dental caries with fluorides].",
+          "Fluoride Use in Caries Prevention in the Primary Care Setting",
+          "[Fluoride-amalgam as a protection against secondary caries].",
+          "[Use of fluoride as a caries preventive over a 10-year period].",
+          "Review on fluoride, with special emphasis on calcium fluoride mechanisms in caries prevention"
+        ],
+        "hits": [
+          1,
+          2,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4246745385",
+          "W2461340110",
+          "W2405443392",
+          "W2416089614",
+          "W2416112520"
+        ],
+        "titles": [
+          "Fluoride Use in Caries Prevention in the Primary Care Setting",
+          "[Fluoride-amalgam as a protection against secondary caries].",
+          "[Prevention of dental caries with fluorides].",
+          "[Research on fluoride iontophoresis for caries prevention with Cariestop].",
+          "[Use of fluoride as a caries preventive over a 10-year period]."
+        ],
+        "hits": [
+          1,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "holdout-18",
+      "english": "How exactly do intraoral scanners detect the wear of dental substances over time?",
+      "direct": {
+        "ids": [
+          "W3201956108",
+          "W2989579123",
+          "W3001194423",
+          "W4366332514",
+          "W7167416172"
+        ],
+        "titles": [
+          "Intraoral scanning reduces procedure time and improves patient comfort in fixed prosthodontics and implant dentistry: a systematic review",
+          "Applying intraoral scanner to residual ridge in edentulous regions: in vitro evaluation of inter-operator validity to confirm trueness",
+          "In vitro comparison of trueness of 10 intraoral scanners for implant-supported complete-arch fixed dental prostheses",
+          "How does the consecutive use of intraoral scanners affect musculoskeletal health?",
+          "Impact of dentition alignment, scanning strategy and operator experience on the accuracy and time of intraoral scanning: an in vitro study"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4404571524",
+          "W2008204574",
+          "W2086008017",
+          "W7117964002",
+          "W4406852949"
+        ],
+        "titles": [
+          "The Core of Digital Dentistry: Intraoral Scanners.",
+          "Recent advances in dental optics – Part I: 3D intraoral scanners for restorative dentistry",
+          "Detection and Diagnosis of Gear Tooth Wear through Metallurgical and Oil Analysis",
+          "Detect Before Decay: Early Diagnosis of Dental Caries via Intraoral Scans",
+          "Accuracy and Reliability of Intraoral Scanners for Tooth Shade Determination in Comparisons with Intraoral Spectrophotometer: In Vitro Study"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2008204574",
+          "W4404571524",
+          "W3201956108",
+          "W4406852949",
+          "W2063430532"
+        ],
+        "titles": [
+          "Recent advances in dental optics – Part I: 3D intraoral scanners for restorative dentistry",
+          "The Core of Digital Dentistry: Intraoral Scanners.",
+          "Intraoral scanning reduces procedure time and improves patient comfort in fixed prosthodontics and implant dentistry: a systematic review",
+          "Accuracy and Reliability of Intraoral Scanners for Tooth Shade Determination in Comparisons with Intraoral Spectrophotometer: In Vitro Study",
+          "Precision of intraoral digital dental impressions with iTero and extraoral digitization with the iTero and a model scanner"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-19",
+      "english": "How much does the glacier melt contribute to the rise in sea level?",
+      "direct": {
+        "ids": [
+          "W2792929972",
+          "W2312515716",
+          "W3134415695",
+          "W2904545561",
+          "W2522589599"
+        ],
+        "titles": [
+          "Der Meeresspiegelanstieg und das Abschmelzen der Eisschilde",
+          "Der Einfluss von Temperaturänderungen auf die Länge von Gletscherzungen",
+          "Entropie eines Eiswürfels, Wahrscheinlichkeitsaussagen und Meeresspiegelerhöhung",
+          "Die Ausbreitung elektromagnetischer Wellen im cm- bis m-Band über dem Meer unter besonderer Berücksichtigung der meteorologischen Bedingungen in der maritimen Grenzschicht",
+          "Die Obere Meeresmolasse (OMM) am Pfänder : Beispiel eines Gilbert-Deltakomplexes"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W1999025977",
+          "W2000481880",
+          "W4253484041",
+          "W2150680082",
+          "W2048176827"
+        ],
+        "titles": [
+          "Contribution of glacier melt to sea-level rise since AD 1865: a regionally differentiated calculation",
+          "Recent contributions of glaciers and ice caps to sea level rise",
+          "Sea level rise from melting glaciers and ice sheets caused by climate warming above pre-industrial levels",
+          "A Reconciled Estimate of Glacier Contributions to Sea Level Rise: 2003 to 2009",
+          "Estimating the Glacier Contribution to Sea-Level Rise for the Period 1800–2005"
+        ],
+        "hits": [
+          1,
+          3
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W1999025977",
+          "W2000481880",
+          "W4253484041",
+          "W2048176827",
+          "W2150680082"
+        ],
+        "titles": [
+          "Contribution of glacier melt to sea-level rise since AD 1865: a regionally differentiated calculation",
+          "Recent contributions of glaciers and ice caps to sea level rise",
+          "Sea level rise from melting glaciers and ice sheets caused by climate warming above pre-industrial levels",
+          "Estimating the Glacier Contribution to Sea-Level Rise for the Period 1800–2005",
+          "A Reconciled Estimate of Glacier Contributions to Sea Level Rise: 2003 to 2009"
+        ],
+        "hits": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "holdout-20",
+      "english": "How reliable can previous temperatures be reconstructed from the annual rings of trees?",
+      "direct": {
+        "ids": [
+          "W2087590024",
+          "W2417710249",
+          "W1995968739",
+          "W7171503659",
+          "W4391566161"
+        ],
+        "titles": [
+          "Tree-ring based winter temperature reconstruction for the lower reaches of the Yangtze River in southeast China",
+          "Analysis of past surface temperature reconstructions based on the tree-ring chronologies and borehole temperature measurements",
+          "Fl�chenhafte dendroklimatische Temperatur-rekonstruktionen f�r Europa",
+          "Die Kombination von aktiven und passiven Restorationsmaßnahmen führt zu einer größeren und artenreicheren Bodenvegetation drei Jahre nach einem Waldbrand",
+          "Assessment of rewetting scenarios under varying climate conditions in a partially restored raised bog in Bavaria, Germany"
+        ],
+        "hits": [
+          1,
+          2
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2119076034",
+          "W2417710249",
+          "W2945579881",
+          "W2027745714",
+          "W2163989286"
+        ],
+        "titles": [
+          "To What Extent Can Oxygen Isotopes in Tree Rings and Precipitation Be Used to Reconstruct Past Atmospheric Temperature? A Case Study",
+          "Analysis of past surface temperature reconstructions based on the tree-ring chronologies and borehole temperature measurements",
+          "Reconstruction of June–July Temperatures Based on a 233 Year Tree-Ring of Picea jezoensis var. microsperma",
+          "Low-Frequency Signals in Long Tree-Ring Chronologies for Reconstructing Past Temperature Variability",
+          "Climatic temperature records in δD data from tree rings"
+        ],
+        "hits": [
+          2
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2119076034",
+          "W2417710249",
+          "W2945579881",
+          "W2087590024",
+          "W2027745714"
+        ],
+        "titles": [
+          "To What Extent Can Oxygen Isotopes in Tree Rings and Precipitation Be Used to Reconstruct Past Atmospheric Temperature? A Case Study",
+          "Analysis of past surface temperature reconstructions based on the tree-ring chronologies and borehole temperature measurements",
+          "Reconstruction of June–July Temperatures Based on a 233 Year Tree-Ring of Picea jezoensis var. microsperma",
+          "Tree-ring based winter temperature reconstruction for the lower reaches of the Yangtze River in southeast China",
+          "Low-Frequency Signals in Long Tree-Ring Chronologies for Reconstructing Past Temperature Variability"
+        ],
+        "hits": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "holdout-21",
+      "english": "What impact do minimum wages have on employment?",
+      "direct": {
+        "ids": [
+          "W2097624350",
+          "W7126096980",
+          "W7139026269",
+          "W7116719251",
+          "W292419696"
+        ],
+        "titles": [
+          "Beschäftigungswirkungen von Lohnsubventionen und Mindestlöhnen – Zur Reform des Niedriglohnsektors in Deutschland",
+          "Wie die Arbeitsagenturen die Beschäftigungseffekte der jüngsten Mindestlohnerhöhung einschätzen",
+          "Mindestlohn wirkt wie Berufsverbot",
+          "Folgen des Mindestlohns für ausländische und deutsche Beschäftigte",
+          "Gesetzliche Mindestlöhne: mit der Einführung kommen die Tücken der Umsetzung"
+        ],
+        "hits": [
+          1,
+          2
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4239923904",
+          "W2101358649",
+          "W3123296728",
+          "W2130758588",
+          "W2326523158"
+        ],
+        "titles": [
+          "How does minimum wage affect employment Evidence from selected African countries",
+          "Do minimum wages affect employment? Evidence from the manufacturing sector in Indonesia",
+          "Does the minimum wage have a higher impact on the informal than on the formal labour market? Evidence from quasi-experiments",
+          "Are Wage and Employment Effects Robust to Alternative Minimum Wage Variables?",
+          "How does the minimum wage affect employment statuses of youths?: evidence of Indonesia"
+        ],
+        "hits": [
+          1,
+          2,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4239923904",
+          "W2101358649",
+          "W4385880636",
+          "W3123296728",
+          "W2122222546"
+        ],
+        "titles": [
+          "How does minimum wage affect employment Evidence from selected African countries",
+          "Do minimum wages affect employment? Evidence from the manufacturing sector in Indonesia",
+          "Do minimum wages deliver what they promise? Effects of minimum wage on employment, output, and income inequality from occupational choice theory",
+          "Does the minimum wage have a higher impact on the informal than on the formal labour market? Evidence from quasi-experiments",
+          "Who Is Affected by the Minimum Wage?"
+        ],
+        "hits": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "holdout-22",
+      "english": "How long does it take for exchange rate fluctuations to be reflected in consumer prices?",
+      "direct": {
+        "ids": [
+          "W7111944995",
+          "W7113457926",
+          "W2515526891",
+          "W2344083639",
+          "W3083808996"
+        ],
+        "titles": [
+          "IMK Inflationsmonitor. Inflation in Deutschland und im Euroraum nähern sich weiter der 2-Prozent-Marke: Zinssenkung überfällig",
+          "IMK Inflationsmonitor: Inflation sinkt von 8,7 % auf 3,7 % im Verlauf von 2023",
+          "Aktuelle Trends - Konjunktur im Euroraum schwingt vorübergehend ab",
+          "Exchange Rate Variations and Capacity Utilization. A Specific Factors, Temporary Equilibrium Analysis / Wechselkursschwankungen und Kapazitätsauslastung. Eine Analyse kurzfristiger Gleichgewichte in einer Ökonomie mit sektorspezifischen Faktoren",
+          "Quand le prix du MWh devient négatif"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2145992813",
+          "W4409379694",
+          "W2405247536",
+          "W3122896422",
+          "W3125572867"
+        ],
+        "titles": [
+          "Sources of Exchange Rate Fluctuations: Are They Real or Nominal?",
+          "Examining the Impact of Fluctuations in Exchange Rates on the Balance of Trade: Does the Marshall-Lerner Condition and J-Curve Theory Hold for Botswana?",
+          "Can exchange rate pass-through explain the price puzzle?",
+          "Output Fluctuations in the United States: What Has Changed Since the Early 1980's?",
+          "Impact of Exchange Rate Fluctuations on Profit Margins: The UK Car Market, 1971-2002"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2145992813",
+          "W4409379694",
+          "W2405247536",
+          "W3122896422",
+          "W3125572867"
+        ],
+        "titles": [
+          "Sources of Exchange Rate Fluctuations: Are They Real or Nominal?",
+          "Examining the Impact of Fluctuations in Exchange Rates on the Balance of Trade: Does the Marshall-Lerner Condition and J-Curve Theory Hold for Botswana?",
+          "Can exchange rate pass-through explain the price puzzle?",
+          "Output Fluctuations in the United States: What Has Changed Since the Early 1980's?",
+          "Impact of Exchange Rate Fluctuations on Profit Margins: The UK Car Market, 1971-2002"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-23",
+      "english": "How does shading affect the use of photovoltaics?",
+      "direct": {
+        "ids": [
+          "W2606679969",
+          "W1535448034",
+          "W2521735321",
+          "W2143723100",
+          "W2112333033"
+        ],
+        "titles": [
+          "Imitationseffekte bei der Verbreitung von Photovoltaik-Anlagen in Deutschland",
+          "Ist die Verbändevereinbarung zur Stromnetznutzung gescheitert",
+          "Welche Lebensdauer erreicht eine Photovoltaikanlage?",
+          "Ueber elektrostatische Wirkungen bei der Entladung der Elektricität in verdünnten Gasen",
+          "Impact of partial shading on the output power of PV systems under partial shading conditions"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2099860820",
+          "W3004972995",
+          "W4390481362",
+          "W4409103166",
+          "W2575337017"
+        ],
+        "titles": [
+          "Assessment of Shading Effects in Photovoltaic Modules",
+          "The impact of shading on the exploitation of photovoltaic installations",
+          "Assessment of Photovoltaics Shading Devices (PVSD) Impact on the Energy Generation, Cooling Load, and Daylighting in an Office Building in Dubai",
+          "The Effect of Shading on the Performance of Photovoltaic Panels",
+          "On the impact of partial shading on PV output power"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3004972995",
+          "W2099860820",
+          "W4390481362",
+          "W2796328461",
+          "W2112333033"
+        ],
+        "titles": [
+          "The impact of shading on the exploitation of photovoltaic installations",
+          "Assessment of Shading Effects in Photovoltaic Modules",
+          "Assessment of Photovoltaics Shading Devices (PVSD) Impact on the Energy Generation, Cooling Load, and Daylighting in an Office Building in Dubai",
+          "Shading Ratio Impact on Photovoltaic Modules and Correlation with Shading Patterns",
+          "Impact of partial shading on the output power of PV systems under partial shading conditions"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "holdout-24",
+      "english": "How do load peaks change when electric vehicles are charged at different times?",
+      "direct": {
+        "ids": [
+          "W7111834140",
+          "W1562820297",
+          "W605364251",
+          "W2488905446",
+          "W2312731131"
+        ],
+        "titles": [
+          "Herausforderungen und Lösungen beim Laden von Elektrofahrzeugen in Mehrparteienhäusern - Erkenntnisse aus der Praxis",
+          "Fahrerassistenzsysteme verändern das Fahrverhalten",
+          "Laermminderungspotenziale im Strassenverkehr durch Elektromobilitaet",
+          "Minimale Belastung elektrischer Netze durch Ladevorgänge von Elektrobussen",
+          "Die Änderung der elektrischen Leitfähigkeit in starken Magnetfeldern"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W1977759066",
+          "W2074450630",
+          "W4391378762",
+          "W4415531195",
+          "W4385694948"
+        ],
+        "titles": [
+          "Electric vehicle charger load current harmonics variations due to supply voltage level differences — Case examples",
+          "Electric Load Forecasting of Electric Vehicles in Charging",
+          "Impact of Higher Power of EV Quick Chargers on Peak Load and Analysis of Smoothing Effect of Charging Demand",
+          "Where and when to charge? Analyzing electric vehicle charging location and time joint preferences",
+          "Analyzing the Medium-Term Impact of the Aggregated Peak Load from Electric Vehicles Using a Clustering-Based Approach"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4391378762",
+          "W1977759066",
+          "W4385694948",
+          "W2074450630",
+          "W4318688544"
+        ],
+        "titles": [
+          "Impact of Higher Power of EV Quick Chargers on Peak Load and Analysis of Smoothing Effect of Charging Demand",
+          "Electric vehicle charger load current harmonics variations due to supply voltage level differences — Case examples",
+          "Analyzing the Medium-Term Impact of the Aggregated Peak Load from Electric Vehicles Using a Clustering-Based Approach",
+          "Electric Load Forecasting of Electric Vehicles in Charging",
+          "Impact of Larger Capacity of EV Batteries and Higher Output of Quick Chargers on Charging Peak Load"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-25",
+      "english": "How do welding compounds affect the fatigue resistance of a component?",
+      "direct": {
+        "ids": [
+          "W2200586424",
+          "W2565968350",
+          "W2006542430",
+          "W4233064428",
+          "W2945880824"
+        ],
+        "titles": [
+          "Werkstoff- und Fertigungseinfluss auf die Schwingfestigkeit geschweißter Omnibusstrukturteile*",
+          "Zur Betriebsfestigkeit der Schweißverbindungen auf bruchmechanischer Grundlage",
+          "Beitrag zur Ermüdungsfestigkeit von Schienenschweißnähten bei Kranbahnen",
+          "Lebensdauer von Schweißverbindungen unter mehrachsigen Belastungen mit variablen Amplituden – Schadensakkumulation und Hypothese der wirksamen Vergleichsspannung",
+          "Bewertung der Ermüdungsfestigkeit von Schraubenverbindungen mit gefurchtem Gewinde."
+        ],
+        "hits": [
+          3
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2799617002",
+          "W2995188352",
+          "W2066430285",
+          "W3000310093",
+          "W4405138370"
+        ],
+        "titles": [
+          "Effects Of Welding On The Fatigue Behaviour Of Commercial Aluminum AA-1100 Joints",
+          "Experimental and numerical investigation of effects of residual stress and its release on fatigue strength of typical FPSO-unit welded joint",
+          "Environmental Influences on the Fatigue Assessment of Austenitic and Ferritic Steel Components Including Welds",
+          "To the Question of an Experimental Assessment of the Fatigue Characteristics of a Transversal Metal-Composite Compound",
+          "Recommendations for Fatigue Design of Welded Joints and Components"
+        ],
+        "hits": [
+          2
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4405138370",
+          "W2082432876",
+          "W2066430285",
+          "W2799617002",
+          "W2995188352"
+        ],
+        "titles": [
+          "Recommendations for Fatigue Design of Welded Joints and Components",
+          "Fatigue resistance of welds of heat-resistant steels 1Kh2M and Kh18N9",
+          "Environmental Influences on the Fatigue Assessment of Austenitic and Ferritic Steel Components Including Welds",
+          "Effects Of Welding On The Fatigue Behaviour Of Commercial Aluminum AA-1100 Joints",
+          "Experimental and numerical investigation of effects of residual stress and its release on fatigue strength of typical FPSO-unit welded joint"
+        ],
+        "hits": [
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-26",
+      "english": "How early can bearing damage be detected by vibration analyses?",
+      "direct": {
+        "ids": [
+          "W2138777848",
+          "W559985237",
+          "W1908067120",
+          "W440675652",
+          "W431606793"
+        ],
+        "titles": [
+          "Schwingungserscheinungen an hohlen Anodensystemen in ArHg‐Entladungen und ein qualitatives Modell der Anregung von Anodenfallschwingungen",
+          "Untersuchung nichtlinearer Schwingungseigenschaften zur zerstoerungsfreien Zustandspruefung am Beispiel von Stahlbetonbalken / The Investigation of Nonlinear Dynamic Behaviour for Non-Destructive Damage Assessment of Reinforced Concrete Beams",
+          "Numerische Untersuchungen eines verstellbaren Gleitlagers zur Unterdrückung von Instabilitäten mittels Parameter-Antiresonanz",
+          "Schwingfestigkeitsanalyse und Lebensdauerermittlung geschweißter mehrachsig belasteter Komponenten von Nutzfahrzeugen",
+          "Langjaehrige Messung von Kraft- und Verformungsgroessen in Neotopf-Gleitlagern einer Spannbetonstrassenbruecke. Brueckenlager-Monitoring / Longterm measuring of forces and displacements in elastomer pot sliding bearings of a prestressed concrete road bridge. Monitoring of bridge bearings"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2123003771",
+          "W2568782760",
+          "W1992681792",
+          "W4311184811",
+          "W2016324154"
+        ],
+        "titles": [
+          "Detection of Rolling Element Bearing Damage by Statistical Vibration Analysis",
+          "Bearing fault detection and diagnosis by fusing vibration data",
+          "Vibration Signature Analysis and Parameter Extractions on Damages in Gears and Rolling Element Bearings",
+          "Nonlinear dynamic modeling and vibration analysis of bearing system considering shaft current damage",
+          "A review of vibration and acoustic measurement methods for the detection of defects in rolling element bearings"
+        ],
+        "hits": [
+          1,
+          2
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2123003771",
+          "W4311184811",
+          "W1518531173",
+          "W1992681792",
+          "W2568782760"
+        ],
+        "titles": [
+          "Detection of Rolling Element Bearing Damage by Statistical Vibration Analysis",
+          "Nonlinear dynamic modeling and vibration analysis of bearing system considering shaft current damage",
+          "Slew bearing early damage detection based on multivariate state estimation technique and sequential probability ratio test",
+          "Vibration Signature Analysis and Parameter Extractions on Damages in Gears and Rolling Element Bearings",
+          "Bearing fault detection and diagnosis by fusing vibration data"
+        ],
+        "hits": [
+          1,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-27",
+      "english": "How does traffic noise affect the song of birds?",
+      "direct": {
+        "ids": [
+          "W7139290235",
+          "W1901400673",
+          "W4237327761",
+          "W4406333373",
+          "W7128090914"
+        ],
+        "titles": [
+          "Vogelschutz / Massen-Irritationen ziehender Singvögel durch Straßenbeleuchtung",
+          "Die Zugunruhe bei Vögeln — eine Darstellung nach Videoaufnahmen bei Infrarotlichtbeleuchtung",
+          "Wirksamkeit blauer Wildwarnreflektoren - Unfallforschung kompakt",
+          "Auswirkungen von Lärm auf die Gesundheit des Menschen und die Umwelt/Effects of noise on human health and the environment",
+          "Wie sich die Schutzwirkung von Wäldern nach Windwurf erholt"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4365147901",
+          "W4389753413",
+          "W4386690343",
+          "W2939571070",
+          "W7127187830"
+        ],
+        "titles": [
+          "Traffic noise inhibits inhibitory control in wild-caught songbirds",
+          "Impact of a noise-polluted urban environment on the song frequencies of a cosmopolitan songbird, the Great Tit (Parus major), in Denmark",
+          "Highway noise decreases the abundance of an understory rainforest bird",
+          "Ambient noise decreases detectability of songbird vocalizations in passive acoustic recordings in a consistent pattern across species, frequency, and analysis method",
+          "How does the form of road infrastructure impact the propagation of traffic-induced noise in urban areas of Tirana?"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4386690343",
+          "W4365147901",
+          "W4389753413",
+          "W2043840278",
+          "W2939571070"
+        ],
+        "titles": [
+          "Highway noise decreases the abundance of an understory rainforest bird",
+          "Traffic noise inhibits inhibitory control in wild-caught songbirds",
+          "Impact of a noise-polluted urban environment on the song frequencies of a cosmopolitan songbird, the Great Tit (Parus major), in Denmark",
+          "Birds sing at a higher pitch in urban noise",
+          "Ambient noise decreases detectability of songbird vocalizations in passive acoustic recordings in a consistent pattern across species, frequency, and analysis method"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-28",
+      "english": "To what extent do wetlands retain nitrogen from incoming water?",
+      "direct": {
+        "ids": [
+          "W4244626798",
+          "W1968460522",
+          "W2318497537",
+          "W4245120403",
+          "W147693737"
+        ],
+        "titles": [
+          "Stickstoff",
+          "Die Sorption von Stickstoff an poröse Preß massen von Kieselsäure- und Zirkondioxid-Pul-vern",
+          "Die Bestimmung kleiner Mengen von organischem Stickstoff im Wasser von Binnenseen",
+          "Stickstoff",
+          "Zur frage des überlebens von hefestämmen unter flüssigem stickstoff"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2082533947",
+          "W2959156214",
+          "W1130843647",
+          "W2087869950",
+          "W1940725079"
+        ],
+        "titles": [
+          "Nitrogen spiraling in subsurface-flow constructed wetlands: Implications for treatment response",
+          "Is There Any Correlation Between Landscape Characteristics and Total Nitrogen in Wetlands Receiving Agricultural Drainages?",
+          "Long-term performance of vertical-flow and horizontal-flow constructed wetlands as affected by season, N load, and operating stage for treating nitrogen from domestic sewage",
+          "Nitrogen processing gradients in subsurface-flow treatment wetlands—influence of wastewater characteristics",
+          "Ability of restored wetlands to reduce nitrogen and phosphorus concentrations in agricultural drainage water"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W1940725079",
+          "W2082533947",
+          "W2959156214",
+          "W1130843647",
+          "W4395450716"
+        ],
+        "titles": [
+          "Ability of restored wetlands to reduce nitrogen and phosphorus concentrations in agricultural drainage water",
+          "Nitrogen spiraling in subsurface-flow constructed wetlands: Implications for treatment response",
+          "Is There Any Correlation Between Landscape Characteristics and Total Nitrogen in Wetlands Receiving Agricultural Drainages?",
+          "Long-term performance of vertical-flow and horizontal-flow constructed wetlands as affected by season, N load, and operating stage for treating nitrogen from domestic sewage",
+          "Improved nitrogen removal by optimizing the distribution of dissolved oxygen in a simulated constructed wetland system with embedding a water-sealed zone for polishing reclaimed water"
+        ],
+        "hits": [
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-29",
+      "english": "How effective is physiotherapy in chronic back pain?",
+      "direct": {
+        "ids": [
+          "W4206249642",
+          "W2018731361",
+          "W168132032",
+          "W2424792429",
+          "W2706350836"
+        ],
+        "titles": [
+          "Psychologische Aspekte in der Physiotherapie bei Rückenschmerz",
+          "Sporttherapie mit chronischen Rückenschmerzpatienten",
+          "Wie lässt sich die Chronifizierung lumbaler Rückenschmerzen verhindern?",
+          "The value of physiotherapy in the treatment of chronic rheumatism.",
+          "Aktive Therapien, verhaltenstherapeutische und multimodale Behandlungsprogramme für chronische Rückenschmerzen – welche Veränderungsprozesse sind für ein erfolgreiches Ergebnis relevant? Ergebnisse eines systematischen Literatur – Reviews"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W7203926858",
+          "W4416828239",
+          "W2110582693",
+          "W2143065021",
+          "W4406902742"
+        ],
+        "titles": [
+          "What is the role of physiotherapy in reducing long-term pain and improving functional outcomes in patients with chronic lower back pain due to orthopedic causes?",
+          "Effectiveness of Physiotherapy in Improving Muscle Strength, Spinal Mobility and Pain Reduction in Patients with Low Back Pain: A Pilot Clinical Study",
+          "Combined physiotherapy and education is efficacious for chronic low back pain",
+          "Can cognitive behavioural therapy based strategies be integrated into physiotherapy for the prevention of chronic low back pain? A systematic review",
+          "Effect of biopsychosocial comprehensive chronic pain management physiotherapy practice protocol in patients with chronic musculoskeletal pain-a randomised control trial"
+        ],
+        "hits": [
+          1,
+          3,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W7203926858",
+          "W2110582693",
+          "W4400588936",
+          "W2895421455",
+          "W2109292747"
+        ],
+        "titles": [
+          "What is the role of physiotherapy in reducing long-term pain and improving functional outcomes in patients with chronic lower back pain due to orthopedic causes?",
+          "Combined physiotherapy and education is efficacious for chronic low back pain",
+          "Effectiveness of Acupuncture, Physiotherapy, Chiropractic and Medication in Chronic Back Pain Management: A Systematic Review and Meta-Analysis",
+          "The Effectiveness of Group-Based Physiotherapy-Led Behavioral Psychological Interventions on Adults With Chronic Low Back Pain",
+          "Patient-centredness in physiotherapy from the perspective of the chronic low back pain patient"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-30",
+      "english": "How reliable can the risk of a person falling from his or her gait be derived?",
+      "direct": {
+        "ids": [
+          "W3023102421",
+          "W1988305807",
+          "W457651149",
+          "W4206468293",
+          "W4412919888"
+        ],
+        "titles": [
+          "Veränderungen im Gangbild bei Personen mit unilateraler transtibialer Amputation – Ein systematisches Literaturreview",
+          "Wie zuverlässig sind ambulante Blutzucker-Kontrollmethoden in der Hand des Patienten? - Multizentrische Studie",
+          "Bauchwandzerreißung – Risiko Sicherheitsgurt?",
+          "Zeitliche Dringlichkeitsstufen bei der operativen Versorgung von handchirurgischen Notfällen: Eine Umfrage unter deutschen Handchirurgen",
+          "Erfahrungen von diplomierten Pflegekräften mit der elektronischen Sturzdokumentation: Eine qualitative Studie"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4411800075",
+          "W4294975110",
+          "W4401534105",
+          "W2045271086",
+          "W4409281663"
+        ],
+        "titles": [
+          "Reliable Gait Parameters from a Lower-Back IMU for Fall Risk Assessment",
+          "Predicting risk of falls in elderly using a single Inertial Measurement Unit on the lower-back by estimating spatio-temporal gait parameters",
+          "The prediction model of fall risk for the elderly based on gait analysis",
+          "Gait variability and fall risk in community-living older adults: A 1-year prospective study",
+          "Gait and balance metrics comparison among different fall risk groups and principal component analysis for fall prediction in older people"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4411800075",
+          "W4294975110",
+          "W4401534105",
+          "W2045271086",
+          "W4409281663"
+        ],
+        "titles": [
+          "Reliable Gait Parameters from a Lower-Back IMU for Fall Risk Assessment",
+          "Predicting risk of falls in elderly using a single Inertial Measurement Unit on the lower-back by estimating spatio-temporal gait parameters",
+          "The prediction model of fall risk for the elderly based on gait analysis",
+          "Gait variability and fall risk in community-living older adults: A 1-year prospective study",
+          "Gait and balance metrics comparison among different fall risk groups and principal component analysis for fall prediction in older people"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-31",
+      "english": "What role do mast cells play in allergic reactions?",
+      "direct": {
+        "ids": [
+          "W2465940773",
+          "W1489431266",
+          "W2971827243",
+          "W2003768594",
+          "W1981328104"
+        ],
+        "titles": [
+          "[Cells of the monocyte-macrophage line and their role in allergic reactions].",
+          "Role of Mast Cells in the Onset of IgE-mediated Late-phase Cutaneous Response in Mice.",
+          "The Roles of Mast Cells in Human Skin Allergic Diseases",
+          "Verhalten der cutanen Mastzellen unter physikalischen, chemischen, entz�ndlichen und allergischen Einfl�ssen",
+          "Signalling mechanisms regulating the activation of human eosinophils by mast‐cell‐derived chymase: implications for mast cell–eosinophil interaction in allergic inflammation"
+        ],
+        "hits": [
+          3,
+          4,
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4252103601",
+          "W4220788917",
+          "W2465940773",
+          "W1981328104",
+          "W1994983944"
+        ],
+        "titles": [
+          "The mast cell and allergic diseases: role in pathogenesis and implications for therapy",
+          "The role of human mast cells in allergy and asthma",
+          "[Cells of the monocyte-macrophage line and their role in allergic reactions].",
+          "Signalling mechanisms regulating the activation of human eosinophils by mast‐cell‐derived chymase: implications for mast cell–eosinophil interaction in allergic inflammation",
+          "Mast cells and basophils are essential for allergies: mechanisms of allergic inflammation and a proposed procedure for diagnosis"
+        ],
+        "hits": [
+          1,
+          2,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2465940773",
+          "W4252103601",
+          "W4220788917",
+          "W1981328104",
+          "W1994983944"
+        ],
+        "titles": [
+          "[Cells of the monocyte-macrophage line and their role in allergic reactions].",
+          "The mast cell and allergic diseases: role in pathogenesis and implications for therapy",
+          "The role of human mast cells in allergy and asthma",
+          "Signalling mechanisms regulating the activation of human eosinophils by mast‐cell‐derived chymase: implications for mast cell–eosinophil interaction in allergic inflammation",
+          "Mast cells and basophils are essential for allergies: mechanisms of allergic inflammation and a proposed procedure for diagnosis"
+        ],
+        "hits": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-32",
+      "english": "What differences do the intestinal flora show between people with and without hay fever?",
+      "direct": {
+        "ids": [
+          "W2896370869",
+          "W2046253658",
+          "W2051077737",
+          "W3088049723",
+          "W2048287269"
+        ],
+        "titles": [
+          "Heuschnupfen im Frühling – Haselnussallergie im Winter: Nahrungsmittelallergien vom Schulkind bis zum Erwachsenenalter",
+          "�ber das Vorkommen zweier verschiedener, mit Histamin und Cholin nicht identischer darmerregender Substanzen in Darmextrakten",
+          "Die Bedeutung der Darmbakterien f�r die Vitamin B12-und Fols�ure-Versorgung der Menschen und Tiere",
+          "Darm und Gehirn: Vergleichend anatomische und funktionelle Gesichtspunkte zum Einfluss der Darmflora auf die Gehirnentwicklung",
+          "Veränderungen der bakteriellen Darmflora von an akuten Enterocolitiden erkrankten Säuglingen nach Behandlung mit Chloramphenicol und Terramycin"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2035831689",
+          "W2409018892",
+          "W7160960943",
+          "W2327739161",
+          "W4414773292"
+        ],
+        "titles": [
+          "Hay fever, hygiene, and household size.",
+          "[Physiology and pathophysiology of intestinal flora].",
+          "Changes in intestinal flora depending on the stage of HIV infection, viral load and CD4-cell count",
+          "The spatial organization of the fecal flora differs in active Crohnʼs disease, ulcer-ative colitis, and controls permitting a specific diagnosis and monitoring of therapy",
+          "Comparison with healthy controls: meta-analysis of changes in intestinal flora in Chinese patients with irritable bowel syndrome"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2035831689",
+          "W2409018892",
+          "W7160960943",
+          "W2327739161",
+          "W4414773292"
+        ],
+        "titles": [
+          "Hay fever, hygiene, and household size.",
+          "[Physiology and pathophysiology of intestinal flora].",
+          "Changes in intestinal flora depending on the stage of HIV infection, viral load and CD4-cell count",
+          "The spatial organization of the fecal flora differs in active Crohnʼs disease, ulcer-ative colitis, and controls permitting a specific diagnosis and monitoring of therapy",
+          "Comparison with healthy controls: meta-analysis of changes in intestinal flora in Chinese patients with irritable bowel syndrome"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-33",
+      "english": "How does the size of the grain affect the hardness of a material?",
+      "direct": {
+        "ids": [
+          "W3187409511",
+          "W1548332846",
+          "W1965101357",
+          "W3159655240",
+          "W2093354866"
+        ],
+        "titles": [
+          "Einfluß unterschiedlicher Korngröße in Reinaluminium-Stranggubbarren auf die Korngröße und das Kornerscheinungsbild daraus hergestellter Bänder und Bleche",
+          "Zum Einfluß der Umwälzpumpe auf die Produktkorngröße bei der Lösungskristallisation",
+          "Zum Einfluss der Härte von Brennschnittkanten auf die Haltbarkeit von Beschichtungen",
+          "Die Kröner-Grenzen der Elastizitätsmoduln technisch wichtiger Werkstoffe",
+          "Untersuchungen über die Einflüsse verschiedener Faktoren auf die Viskosität und Bindefestigkeit von Holzleimen auf Kunstharzbasis—Erste Mitteilung: Die Abhängigkeit der Bindefestigkeit von Phenol Formaldehyd Harzen verschiedener Kondensationsstufen von der Viskosität"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W1992355986",
+          "W2548540243",
+          "W4405997851",
+          "W2037215061",
+          "W1980598607"
+        ],
+        "titles": [
+          "Variation of Hardness of Metals with Grain Size",
+          "Effect of grain size, texture and density of precipitates on the hardness and tensile yield stress of Mg-14Gd-0.5Zr alloys",
+          "Analysis of Grain Size Effect of Titanium Ti-6Al-4V Depending on Surface Roughness at Different Cutting Parameters Using Artificial Intelligence Methods",
+          "Grain size effect of thickness/average grain size on mechanical behaviour, fracture mechanism and constitutive model for phosphor bronze foil",
+          "The inheritance of grain hardness in wheat as measured by the particle size index"
+        ],
+        "hits": [
+          1,
+          2
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W1992355986",
+          "W2548540243",
+          "W1980598607",
+          "W1996642457",
+          "W1969876239"
+        ],
+        "titles": [
+          "Variation of Hardness of Metals with Grain Size",
+          "Effect of grain size, texture and density of precipitates on the hardness and tensile yield stress of Mg-14Gd-0.5Zr alloys",
+          "The inheritance of grain hardness in wheat as measured by the particle size index",
+          "Effect of initial grain sizes on hardness variation and strain distribution of pure aluminum severely deformed by compression tests",
+          "Relationship between hardness and grain size in electrodeposited copper films"
+        ],
+        "hits": [
+          1,
+          2,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-34",
+      "english": "How exactly can the spread of cracks in fibre composites be predicted?",
+      "direct": {
+        "ids": [
+          "W2342545031",
+          "W2049977226",
+          "W7217898431",
+          "W85067265",
+          "W2010393072"
+        ],
+        "titles": [
+          "ChemInform Abstract: Aushärtungseffekte in Faserverbunddrähten aus Eisen‐Kupfer.",
+          "Hochleistungsfaserverbundwerkstoffe aus nachwachsenden Rohstoffen.",
+          "Ein Finite-Elemente-Mehrskalenmodell für Schädigungssimulationen in Faserverbundwerkstoffen",
+          "Tribologisches Verhalten von faserkeramischen Verbundwerkstoffen",
+          "Erweiterte Werkstoffprüfverfahren zur Charakterisierung von Leichtbaublechwerkstoffen im Hinblick auf die Kantenrisssensitivität*"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2080597499",
+          "W4411063210",
+          "W7217013196",
+          "W4400882362",
+          "W2018007850"
+        ],
+        "titles": [
+          "An empirical model for fatigue behavior prediction of glass fibre-reinforced plastic composites for various stress ratios and test frequencies",
+          "Cracks spreading prognostication method for concrete and reinforced concrete elements",
+          "A numerical method for predicting Intermediate Crack Debonding of Reinforced concrete beams strengthened with FRP plates",
+          "Predicting the modulus of elasticity of clayey soil composites reinforced with scrap tire rubber fibers using a composite material model",
+          "Probabilistic numerical modelling of cracking in steel fibre reinforced concretes (SFRC) structures"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2032599705",
+          "W2080597499",
+          "W4411063210",
+          "W7217013196",
+          "W4400882362"
+        ],
+        "titles": [
+          "Effects of inter-fibre spacing and matrix cracks on stress amplification factors in carbon-fibre/epoxy matrix composites. Part I: planar array of fibres",
+          "An empirical model for fatigue behavior prediction of glass fibre-reinforced plastic composites for various stress ratios and test frequencies",
+          "Cracks spreading prognostication method for concrete and reinforced concrete elements",
+          "A numerical method for predicting Intermediate Crack Debonding of Reinforced concrete beams strengthened with FRP plates",
+          "Predicting the modulus of elasticity of clayey soil composites reinforced with scrap tire rubber fibers using a composite material model"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-35",
+      "english": "When does Newton's procedure converge against a zero point?",
+      "direct": {
+        "ids": [
+          "W159007188",
+          "W3128757043",
+          "W2293991832",
+          "W195340356",
+          "W4308604981"
+        ],
+        "titles": [
+          "Nullstelleneinschlie�ung mit dem Newton-Verfahren ohne Invertierung von Intervallmatrizen",
+          "Gibt es Abweichungen vom Newtonschen Gravitationsgesetz",
+          "Monotoniesätze für Regula-falsi- und Newton-Verfahren",
+          "Die Festlegung des Neutralisationspunktes durch Leitf�higkeitsmessung",
+          "Von Newton lernen"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2034153697",
+          "W2355690396",
+          "W7213763619",
+          "W2095039379",
+          "W1992827708"
+        ],
+        "titles": [
+          "On the semilocal convergence of Newton-type methods, when the derivative is not continuously invertible",
+          "A New Proveing of Newton- Decline Method's Convergence",
+          "The Blue of the Sky Returns the Same Number With or Without Molecules, and the Formula Without Them Diverges at the Critical Point ── for air at 550 nm, Rayleigh's formula with independent molecules and Einstein's formula written with density fluctuations alone both return an attenuation coefficient of 1.039926×10⁻⁵ per metre, and the formula without molecules returns their number through kT κ_T; in water the two routes split by a factor 0.096418, and at the critical point the fluctuation formula diverges as 4(1+ε)/(9ε) ── the separator is whether what scatters is counted as molecules or as fluctuations ── [Paper 1023]",
+          "A simple modification of Newton’s method to achieve convergence of order 1+2",
+          "Concerning Cartesian tensors that are invariant under point group transformations. The zero components"
+        ],
+        "hits": [
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2034153697",
+          "W2355690396",
+          "W7213763619",
+          "W2095039379",
+          "W1992827708"
+        ],
+        "titles": [
+          "On the semilocal convergence of Newton-type methods, when the derivative is not continuously invertible",
+          "A New Proveing of Newton- Decline Method's Convergence",
+          "The Blue of the Sky Returns the Same Number With or Without Molecules, and the Formula Without Them Diverges at the Critical Point ── for air at 550 nm, Rayleigh's formula with independent molecules and Einstein's formula written with density fluctuations alone both return an attenuation coefficient of 1.039926×10⁻⁵ per metre, and the formula without molecules returns their number through kT κ_T; in water the two routes split by a factor 0.096418, and at the critical point the fluctuation formula diverges as 4(1+ε)/(9ε) ── the separator is whether what scatters is counted as molecules or as fluctuations ── [Paper 1023]",
+          "A simple modification of Newton’s method to achieve convergence of order 1+2",
+          "Concerning Cartesian tensors that are invariant under point group transformations. The zero components"
+        ],
+        "hits": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "holdout-36",
+      "english": "What statements about the dyeability of a graph allows its tree width?",
+      "direct": {
+        "ids": [
+          "W968988363",
+          "W1976620408",
+          "W1979842858",
+          "W2067674877",
+          "W2005766997"
+        ],
+        "titles": [
+          "Der Reifegrad bestimmt die Häcksellänge",
+          "Untersuchungen über den Graphit",
+          "Die chromatischen Polynome unterringfreier Graphen",
+          "Der Beweis des Fundamentalsatzes der Integralrechnung: $$\\mathop \\smallint \\limits_a^b F'(x) dx = F(b) - F(a).$$",
+          "Bergmann, W. und Neubert, P., (Herausgeber): Pflanzendiagnose und Pflanzenanalyse. Verlag VEB Gustav Fischer, Jena 1976. 711 S. mit 28 Abb., 5 Übersichten, 23 Tab. im Text und 519 Farbbildern auf 160 Tafeln sowie 114 Tabellen zur Pflanzenanalyse. Leinen, DM 110,‐"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4301434702",
+          "W2967437841",
+          "W2509813051",
+          "W2952240087",
+          "W3018950526"
+        ],
+        "titles": [
+          "Definability equals recognizability for graphs of bounded treewidth",
+          "Computational aspects of graph treewidth",
+          "Any Tree with m edges can be embedded in a Graceful Tree with less than 4m edges and in a graceful planar graph",
+          "Tree-width of hypergraphs and surface duality",
+          "Experimental Analysis of Treewidth"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2029448190",
+          "W1506348042",
+          "W4301434702",
+          "W2967437841",
+          "W2509813051"
+        ],
+        "titles": [
+          "Graph minors. II. Algorithmic aspects of tree-width",
+          "Recognizable sets of graphs of bounded tree-width",
+          "Definability equals recognizability for graphs of bounded treewidth",
+          "Computational aspects of graph treewidth",
+          "Any Tree with m edges can be embedded in a Graceful Tree with less than 4m edges and in a graceful planar graph"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-37",
+      "english": "How do sleep apnea and high blood pressure relate to each other?",
+      "direct": {
+        "ids": [
+          "W2323333183",
+          "W2918033398",
+          "W4414993442",
+          "W2345080431",
+          "W1733838313"
+        ],
+        "titles": [
+          "Auswirkungen der Schlafapnoe auf den arteriellen Blutdruck in der Frühphase nach akutem Myokardinfarkt",
+          "Besteht ein Zusammenhang zwischen Lungenkrebs und obstruktiver Schlafapnoe?",
+          "Zentrale Schlafapnoe – wenn das Atemzentrum im Schlaf aussetzt",
+          "Unterschiedliche Einschätzung des Schweregrades der obstruktiven Schlafapnoe (OSA) durch ambulante Polygraphie und stationäre Polysomnographie – praktische Implikationen der novellierten BUB-Richtlinien",
+          "Continuous Positive Airway Pressure Lowers Blood Pressure in Hypertensive Patients with Obstructive Sleep Apnea. Kontinuierlicher Atemwegsuberdruck senkt den Blutdruck bei hypertensiven Patienten mit obstruktiver Schlafapnoe"
+        ],
+        "hits": [
+          5
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W7220509488",
+          "W2949637608",
+          "W2404874114",
+          "W2139704316",
+          "W7106647268"
+        ],
+        "titles": [
+          "Relationship Between Hypertension and Sleep: An Overview: Life Sciences-Medicine",
+          "The effect of high evening blood pressure on obstructive sleep apnea–related morning blood pressure elevation: does sex modify this interaction effect?",
+          "Blood pressure as it relates to physique, blood glucose, and serum cholesterol.",
+          "Association of Sleep-Disordered Breathing, Sleep Apnea, and Hypertension in a Large Community-Based Study",
+          "Is there a correlation between pulmonary embolism and sleep apnea?"
+        ],
+        "hits": [
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2949637608",
+          "W7106647268",
+          "W7220509488",
+          "W2404874114",
+          "W4362657825"
+        ],
+        "titles": [
+          "The effect of high evening blood pressure on obstructive sleep apnea–related morning blood pressure elevation: does sex modify this interaction effect?",
+          "Is there a correlation between pulmonary embolism and sleep apnea?",
+          "Relationship Between Hypertension and Sleep: An Overview: Life Sciences-Medicine",
+          "Blood pressure as it relates to physique, blood glucose, and serum cholesterol.",
+          "Interaction between slow wave sleep and elevated office blood pressure in non-hypertensive obstructive sleep apnea patients: a cross-sectional study"
+        ],
+        "hits": [
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-38",
+      "english": "How does the risk of stroke change in people suffering from migraine with aura?",
+      "direct": {
+        "ids": [
+          "W2587461423",
+          "W2602196900",
+          "W7155493535",
+          "W4413982261",
+          "W1931665626"
+        ],
+        "titles": [
+          "Nach akutem Schlaganfall profitieren Patienten mit KM-Allergie vom Perfusions-MRT mit arterieller Spinmarkierung",
+          "Migräne erhöht das kardiovaskuläre Risiko",
+          "Brauchen wir kostenintensive Rehabilitationstechnologie, um Gehfähigkeit nach einem Schlaganfall wiederherzustellen? Ein Update der Evidenz",
+          "Wie wirksam sind körperliche Rehabilitationsansätze zur Wiederherstellung motorischer Funktionen und Mobilität nach einem Schlaganfall – ein Update der Evidenz",
+          "Was ist chronische Migräne?"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W1057944267",
+          "W2044229113",
+          "W2733418295",
+          "W2095548510",
+          "W1970335568"
+        ],
+        "titles": [
+          "Investigations of functional and structural changes in migraine with aura by magnetic resonance imaging.",
+          "Spontaneous large right-to-left shunt and migraine headache with aura are risk factors for recurrent stroke in patients with a patent foramen ovale",
+          "Migraine without aura is a major risk factor for cervical artery dissection. A case-control study",
+          "Possible Predictive Factors in the Prognosis of Migraine with Aura",
+          "Differences in short-term primary motor cortex synaptic potentiation as assessed by repetitive transcranial magnetic stimulation in migraine patients with and without aura"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2044229113",
+          "W1057944267",
+          "W2733418295",
+          "W4315782570",
+          "W2095548510"
+        ],
+        "titles": [
+          "Spontaneous large right-to-left shunt and migraine headache with aura are risk factors for recurrent stroke in patients with a patent foramen ovale",
+          "Investigations of functional and structural changes in migraine with aura by magnetic resonance imaging.",
+          "Migraine without aura is a major risk factor for cervical artery dissection. A case-control study",
+          "Symptoms and patterns of symptom propagation in incipient ischemic stroke and migraine aura",
+          "Possible Predictive Factors in the Prognosis of Migraine with Aura"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-39",
+      "english": "What role does the hippocampus play in spatial learning?",
+      "direct": {
+        "ids": [
+          "W1977986030",
+          "W2065530221",
+          "W2590435050",
+          "W2312403901",
+          "W4251212116"
+        ],
+        "titles": [
+          "What can the hippocampal representation of environmental geometry tell us about Hebbian learning?",
+          "Erhöhte Aktivierung im ipsilateralen Hippocampus bei kryptogener Temporallappen-Epilepsie während des Lernens von Assoziationen",
+          "Wer spielt, gewinnt und lernt – Förderung des räumlichen Vorstellungsvermögens durch den Einsatz von Lernspielen",
+          "The contribution of dopamine to the functioning of the hippocampus during spatial learning (a hypothetical mechanism)",
+          "The Hippocampus"
+        ],
+        "hits": [
+          4
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W2147379979",
+          "W1977986030",
+          "W2627070908",
+          "W2312403901",
+          "W1967808752"
+        ],
+        "titles": [
+          "Spatial learning sculpts the dendritic arbor of adult-born hippocampal neurons",
+          "What can the hippocampal representation of environmental geometry tell us about Hebbian learning?",
+          "Hippocampal neuronal responses during a spatial learning paradigm",
+          "The contribution of dopamine to the functioning of the hippocampus during spatial learning (a hypothetical mechanism)",
+          "Enriched environment and spatial learning enhance hippocampal neurogenesis and salvages ischemic penumbra after focal cerebral ischemia"
+        ],
+        "hits": [
+          1,
+          3,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2312403901",
+          "W1977986030",
+          "W2627070908",
+          "W2147379979",
+          "W1967808752"
+        ],
+        "titles": [
+          "The contribution of dopamine to the functioning of the hippocampus during spatial learning (a hypothetical mechanism)",
+          "What can the hippocampal representation of environmental geometry tell us about Hebbian learning?",
+          "Hippocampal neuronal responses during a spatial learning paradigm",
+          "Spatial learning sculpts the dendritic arbor of adult-born hippocampal neurons",
+          "Enriched environment and spatial learning enhance hippocampal neurogenesis and salvages ischemic penumbra after focal cerebral ischemia"
+        ],
+        "hits": [
+          1,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-40",
+      "english": "How does the functional connectivity of the brain differ in monolingual and bilingual people?",
+      "direct": {
+        "ids": [
+          "W2053772444",
+          "W2986147906",
+          "W4394882092",
+          "W2514494011",
+          "W2413239865"
+        ],
+        "titles": [
+          "Assoziation gestörter struktureller Konnektivität und neuronaler Dysfunktion im Frühstadium der Alzheimerdemenz: Kombinierte DTI – PET Studie",
+          "Zur bilateralen sensorischen Konvergenz beim Menschen: Die Wahrnehmung der Gleichzeitigkeit von rechts- und linksseitigen somatosensiblen und visuellen Reizen bei Gesunden und bei Kranken mit Gro�hirnl�sionen",
+          "Sprachliche Synästhesie, Aktive Zonen und kontextuelle Einbettung – eine exemplarische Analyse synästhetischer Ausdrücke",
+          "Marcus Müller. 2015. Sprachliches Rollenverhalten. Korpuspragmatische Studien zu divergenten Kontextualisierungen in Mündlichkeit und Schriftlichkeit (Sprache und Wissen 19). Berlin, Boston: De Gruyter. 377 S.",
+          "Kognitive Funktion bei Patienten vor und nach mikrochirurgischer Resektion von frontalen Hirntumoren"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2971749631",
+          "W2230341306",
+          "W7214590817",
+          "W4283169086",
+          "W3033662608"
+        ],
+        "titles": [
+          "Monolingual and bilingual language networks in healthy subjects using functional MRI and graph theory",
+          "Neurolinguistics: Structure, Function, and Connectivity in the Bilingual Brain",
+          "Mapping the functional dynamics of language control and executive functions in the bilingual brain with magnetoencephalography",
+          "The Differences in Structure and Function of the Cerebellum Between Cantonese-Mandarin Bilinguals and Mandarin Monolinguals: a Multi-model MRI Study",
+          "Brain Structure in Bilingual Compared to Monolingual Individuals with Alzheimer’s Disease: Proof of Concept"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2230341306",
+          "W2971749631",
+          "W2107511136",
+          "W3033662608",
+          "W4283169086"
+        ],
+        "titles": [
+          "Neurolinguistics: Structure, Function, and Connectivity in the Bilingual Brain",
+          "Monolingual and bilingual language networks in healthy subjects using functional MRI and graph theory",
+          "How age of bilingual exposure can change the neural systems for language in the developing brain: A functional near infrared spectroscopy investigation of syntactic processing in monolingual and bilingual children",
+          "Brain Structure in Bilingual Compared to Monolingual Individuals with Alzheimer’s Disease: Proof of Concept",
+          "The Differences in Structure and Function of the Cerebellum Between Cantonese-Mandarin Bilinguals and Mandarin Monolinguals: a Multi-model MRI Study"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-41",
+      "english": "How does the staffing in the care affect patient safety?",
+      "direct": {
+        "ids": [
+          "W7128777634",
+          "W2892213978",
+          "W3037638048",
+          "W7170379046",
+          "W7139041379"
+        ],
+        "titles": [
+          "Patientenbeiräte als strategische Partner für Patientensicherheit – partizipative Entwicklung praxisnaher Handlungsempfehlungen aus dem PEPS-Projekt",
+          "Personalbesetzung und patientenbezogene Outcomes",
+          "Einsatz und Erfolg gesundheitsbezogener Maßnahmen zur Personalbindung in der Pflege: Ergebnisse einer schriftlichen Befragung von Führungskräften aus der Region Bodensee-Oberschwaben",
+          "Problemstau Patiententötungen als Restrisiko der Krankenpflege?",
+          "Patientensicherheit in der chirurgischen Weiterbildung"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W7217807935",
+          "W2116633546",
+          "W2002813041",
+          "W2991118934",
+          "W4200171498"
+        ],
+        "titles": [
+          "Effect of Staff Shortage on Patient Safety and Quality of Care",
+          "Staffing Patterns of Primary Care Practices in the Comprehensive Primary Care Initiative",
+          "Nurse Staffing and Patient Outcomes",
+          "The impact of nurse staffing levels and nurse’s education on patient mortality in medical and surgical wards: an observational multicentre study",
+          "Patient outcomes and cost savings associated with hospital safe nurse staffing legislation: an observational study"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W7217807935",
+          "W4394958652",
+          "W2116633546",
+          "W59793440",
+          "W2002813041"
+        ],
+        "titles": [
+          "Effect of Staff Shortage on Patient Safety and Quality of Care",
+          "Effects of the nursing practice environment, nurse staffing, patient surveillance and escalation of care on patient mortality: A multi-source quantitative study",
+          "Staffing Patterns of Primary Care Practices in the Comprehensive Primary Care Initiative",
+          "Work environment factors other than staffing associated with nurses’ ratings of patient care quality",
+          "Nurse Staffing and Patient Outcomes"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-42",
+      "english": "What forms of care delivery in the hospital bed encourage the participation of patients?",
+      "direct": {
+        "ids": [
+          "W2040154201",
+          "W4306752660",
+          "W2555395059",
+          "W2513124964",
+          "W2520791710"
+        ],
+        "titles": [
+          "Übernahme ärztlicher Aufgaben durch Pflegepersonal – von der Delegation bis zur Allokation – rechtliche Hintergründe",
+          "Pflegekräfte sollten verstärkt miteinbezogen werden",
+          "Wege invasiv beatmeter Patienten in die häusliche Beatmungspflege: Die Perspektive ambulanter Intensivpflegedienste",
+          "Interventions to support people with dementia and their informal caregivers during the transition from home care to nursing home care – a protocol for a systematic review / Interventionen zur Unterstützung von Menschen mit Demenz und ihren Angehörigen während des Übergangs von der häuslichen Pflege ins Pflegeheim – ein Studienprotokoll für eine systematische Übersichtsarbeit",
+          "+P (Poststationäre Laienunterstützung für Patienten) – Evaluation einer ehrenamtlichen Patenbegleitung für ältere Menschen nach einem Krankenhausaufenthalt"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W1916961367",
+          "W2413581851",
+          "W2220174683",
+          "W2916282574",
+          "W1983641020"
+        ],
+        "titles": [
+          "i P ad use at the bedside: a tool for engaging patients in care processes during ward rounds?",
+          "[Patient participation in nursing care].",
+          "Bringing patient advisors to the bedside: a promising avenue for improving partnership between patients and their care team",
+          "Developing professional ability to involve patients in their care: pull or push?",
+          "Developing practice and staff: Enabling improvement in care delivery through participatory action research"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W1916961367",
+          "W7131617778",
+          "W2413581851",
+          "W2220174683",
+          "W2916282574"
+        ],
+        "titles": [
+          "i P ad use at the bedside: a tool for engaging patients in care processes during ward rounds?",
+          "Enhancing patient care quality and safety under the hospital-wide “One Bed” model: a FMEA-based approach",
+          "[Patient participation in nursing care].",
+          "Bringing patient advisors to the bedside: a promising avenue for improving partnership between patients and their care team",
+          "Developing professional ability to involve patients in their care: pull or push?"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-43",
+      "english": "How do protein binding and distribution volumes of a drug relate?",
+      "direct": {
+        "ids": [
+          "W2005399483",
+          "W2153332918",
+          "W4378907476",
+          "W2605497861",
+          "W2606944641"
+        ],
+        "titles": [
+          "Das Verteilungsverhalten von Phenol in Gemischen von Wasser und organischen Lösungsmitteln bei Anwesenheit von Polyäthylenglykol‐Sorbitan‐monolaurat (Tween 20)) 8. Mitteilung über den Einfluß von Hilfsstoffen bei der Herstellung von Arzneizubereitungen",
+          "Über Benzo‐polymethylen‐Verbindungen, VII.: Pharmakologische Analoga des ac .‐β‐Amino‐tetrahydro‐naphthalins",
+          "Wie sekundäre Transporter mit substratbindenden Proteinen interagieren",
+          "ChemInform Abstract: DIE KONDENSATION VON GAMMA‐ UND DELTA‐OXOCARBONSAEUREESTER MIT 1,2‐, 1,3‐ UND 1,4‐ALKYLENDIAMINEN",
+          "ChemInform Abstract: METALLKOMPLEXE VON ZWEIZAEHNIGEN HYBRIDLIGANDEN MIT TERT. ARSIN‐ UND PRIMAEREN AMIN‐DONATORGRUPPEN 3. MITT. VERBINDUNGEN VON PD UND PT"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2091099168",
+          "W2109921485",
+          "W2474863222",
+          "W2167836627",
+          "W7163749340"
+        ],
+        "titles": [
+          "Volume of distribution terms for a drug (ceftriaxone) exhibiting concentration-dependent protein binding II. Physiological significance",
+          "An extended pharmacokinetic/pharmacodynamic model describing quantitatively the influence of plasma protein binding, tissue binding, and receptor binding on the potency and time course of action of drugs",
+          "A theoretical analysis of the distribution of quinidine in the plasma: the relationship between protein binding and therapeutic drug levels.",
+          "Simple model to explain effects of plasma protein binding and tissue binding on calculated volumes of distribution, apparent elimination rate constants and clearances",
+          "Volume of distribution in pharmacokinetics and clinical medicine: a critical update"
+        ],
+        "hits": [
+          1,
+          4
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W2091099168",
+          "W2474863222",
+          "W2167836627",
+          "W2109921485",
+          "W3206092669"
+        ],
+        "titles": [
+          "Volume of distribution terms for a drug (ceftriaxone) exhibiting concentration-dependent protein binding II. Physiological significance",
+          "A theoretical analysis of the distribution of quinidine in the plasma: the relationship between protein binding and therapeutic drug levels.",
+          "Simple model to explain effects of plasma protein binding and tissue binding on calculated volumes of distribution, apparent elimination rate constants and clearances",
+          "An extended pharmacokinetic/pharmacodynamic model describing quantitatively the influence of plasma protein binding, tissue binding, and receptor binding on the potency and time course of action of drugs",
+          "Diverse practices applicable for exploring the drug binding with protein – A review"
+        ],
+        "hits": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "holdout-44",
+      "english": "What differences in bioavailability are apparent when taken with or without a meal?",
+      "direct": {
+        "ids": [
+          "W2197302051",
+          "W1973756117",
+          "W2048266213",
+          "W2052825048",
+          "W2613235223"
+        ],
+        "titles": [
+          "Untersuchungen zur Bioverfügbarkeit von Heptaminol bei Probanden [Bioavailability of heptaminol in healthy subjects]",
+          "Über Verdaulichkeit und Resorption tierischer und pflanzlicher Proteinträger ohne und mit Fettzusatz. Postcenale Veränderungen der Lipide und Aminosäuren des Blutes",
+          "Wirkung von Maillard-Produkten und Lysinoalanin auf die Bioverfügbarkeit von Eisen, Kupfer und Zink",
+          "Bioverfügbarkeit von Isosorbiddinitrat und Isosorbid-5-mononitrat unter Steady-state-Bedingungen",
+          "Verkapselung von anthocyanreichen Heidelbeerextrakt moduliert die Bioverfügbarkeit und die Bioaktivität – eine in vivo Studie"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4408929454",
+          "W2169315974",
+          "W2093526736",
+          "W2474794257",
+          "W2400344444"
+        ],
+        "titles": [
+          "What Should We Know About Bioavailability and Bioequivalence?",
+          "Oral bioavailability of trovafloxacin with and without food in healthy volunteers",
+          "Nutritional availability of methionine, lysine and tryptophan in fish meals, as assessed with biological, microbiological and dye-binding assay procedures",
+          "[Value of fluoride intake with food. Studies of its bioavailability].",
+          "[Biological availability of digoxin and beta-methyl-digoxin administered in the fasting state or after meals]."
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4408929454",
+          "W2169315974",
+          "W2093526736",
+          "W2119028287",
+          "W2474794257"
+        ],
+        "titles": [
+          "What Should We Know About Bioavailability and Bioequivalence?",
+          "Oral bioavailability of trovafloxacin with and without food in healthy volunteers",
+          "Nutritional availability of methionine, lysine and tryptophan in fish meals, as assessed with biological, microbiological and dye-binding assay procedures",
+          "A comparison of the bioavailability of ferrous fumarate and ferrous sulfate in non-anemic Mexican women and children consuming a sweetened maize and milk drink",
+          "[Value of fluoride intake with food. Studies of its bioavailability]."
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-45",
+      "english": "How does the electrical conductivity change with the temperature?",
+      "direct": {
+        "ids": [
+          "W2312731131",
+          "W2669752711",
+          "W2152889969",
+          "W1858849494",
+          "W4404802610"
+        ],
+        "titles": [
+          "Die Änderung der elektrischen Leitfähigkeit in starken Magnetfeldern",
+          "Über den Einfluss der Temperaturänderung auf die elektrische Leitungsfähigkeit des flüssigen Stickstofftetroxyds",
+          "Ueber die Zunahme des elektrischen Leitungswiderstandes der einfachen Metalle mit der Temperatur",
+          "Das elektrische Leitvermögen einiger feuerfester keramischer Massen bei Temperaturen bis zu 1400° C",
+          "Eine einfache Anordnung zur Messung der Wärme- und elektrischen Leitfähigkeit"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4400532543",
+          "W1886524103",
+          "W1975463798",
+          "W2080870663",
+          "W4405894142"
+        ],
+        "titles": [
+          "Dynamics of changes in the temperature coefficient of electrical conductivity of distilled water in conductometric cells during heating and cooling",
+          "Evolution of Electrical Resistivity, Thermal Conductivity, and Temperature of a solid under the action of Intense Ultrashort Laser pulse",
+          "The thermal conductivity of metals at low temperatures. Deviations from ideal behaviour",
+          "Evaluation of electrical conductivity-temperature curves using a mathematical model: temperature-dependent changes during thawing of frozen aqueous pharmaceuticals",
+          "Influence of the annealing temperature on the electrical conductivity mechanisms SiOx(Si)&FeyOz(Fe) films"
+        ],
+        "hits": [
+          1,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4400532543",
+          "W2080870663",
+          "W1886524103",
+          "W1975463798",
+          "W4405894142"
+        ],
+        "titles": [
+          "Dynamics of changes in the temperature coefficient of electrical conductivity of distilled water in conductometric cells during heating and cooling",
+          "Evaluation of electrical conductivity-temperature curves using a mathematical model: temperature-dependent changes during thawing of frozen aqueous pharmaceuticals",
+          "Evolution of Electrical Resistivity, Thermal Conductivity, and Temperature of a solid under the action of Intense Ultrashort Laser pulse",
+          "The thermal conductivity of metals at low temperatures. Deviations from ideal behaviour",
+          "Influence of the annealing temperature on the electrical conductivity mechanisms SiOx(Si)&FeyOz(Fe) films"
+        ],
+        "hits": [
+          1,
+          2,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-46",
+      "english": "How can the distribution of dark matter be reconstructed by means of gravitational lenses?",
+      "direct": {
+        "ids": [
+          "W3028295062",
+          "W3006830367",
+          "W2055305263",
+          "W2401540505",
+          "W1974350370"
+        ],
+        "titles": [
+          "E. coli-Zellen mit intaktem und defektem Dunkelreparaturmechanismus für Strukturschäden an der DNS als Screening-Modell für die Suche nach potentiellen Carcinostatica",
+          "Jagd nach dem Unsichtbaren - KIT Physiker suchen nach der dunklen Materie - Campusreport am 21.08.2012",
+          "Ein Verfahren zur getrennten Untersuchung der einzelnen Mineralbestandteile von Steinmeteoriten mittels spezifischer Lösungsmittel",
+          "Die Dunkeladaptation der Achromaten (mathematische Auswertung)",
+          "�ber die Bestimmung der �bergangswahrscheinlichkeit derD-Linien des Natriums aus absoluten Helligkeitsmessungen, die Dissoziation von Natriumsalzen und die Halbweite derD-Linien in der Leuchtgas-Luftflamme"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4210603584",
+          "W1481633696",
+          "W4283367512",
+          "W4405397925",
+          "W1915883911"
+        ],
+        "titles": [
+          "A forward-modelling method to infer the dark matter particle mass from strong gravitational lenses",
+          "Towards an understanding of dark matter: Precise gravitational lensing analysis complemented by robust photometric redshifts",
+          "Probing dark matter with strong gravitational lensing through an effective density slope",
+          "Galaxy lens reconstruction based on strongly lensed gravitational waves: similarity transformation degeneracy and mass-sheet degeneracy",
+          "Strong gravitational lensing probes of the particle nature of dark matter"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W1481633696",
+          "W4283367512",
+          "W4210603584",
+          "W7125581847",
+          "W2978258966"
+        ],
+        "titles": [
+          "Towards an understanding of dark matter: Precise gravitational lensing analysis complemented by robust photometric redshifts",
+          "Probing dark matter with strong gravitational lensing through an effective density slope",
+          "A forward-modelling method to infer the dark matter particle mass from strong gravitational lenses",
+          "Searching for Dark Matter Based on Gravitational Lensing.",
+          "Generalized model-independent characterization of strong gravitational lenses V: reconstructing the lensing distance ratio by supernovae for a general Friedmann universe"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "holdout-47",
+      "english": "How does the fear of examination relate to self - worth?",
+      "direct": {
+        "ids": [
+          "W3151568100",
+          "W2736320244",
+          "W4323037159",
+          "W388711714",
+          "W2466307758"
+        ],
+        "titles": [
+          "Prüfungsangst in Mathematik am Ende der Grundschulzeit: Entwicklung und Interaktionen mit Leistung und Selbstkonzept",
+          "Automatische Gedanken, Lerngewohnheiten, Prüfungsangst und ihre Rolle bei der Erklärung des schulischen Erfolgs und der Zufriedenheit der Schüler",
+          "Herzratenvariabilität und selbstverletzendes Verhalten",
+          "Spontanverhalten, sozialer Druck und persönlicher Lebensstil",
+          "Selbstkontrollkraft als Moderator des Anstiegs der Zustandsangst nach Ankündigung eines Tests"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4403269151",
+          "W2895301658",
+          "W2122113680",
+          "W2044800304",
+          "W2318277772"
+        ],
+        "titles": [
+          "Kecemasan Nomophobia pada Mahasiswa: Bagaimanakah Peranan Kontrol Diri?",
+          "Effects of Self-Monitoring on Examination Phobia of Computer Science Students in Nigerian Colleges of Education",
+          "Anxiety level and examination performance",
+          "Examination stress, personality and self‐reported physical symptoms",
+          "Self-esteem experience in everyday life: An examination from the viewpoint of \"locus of reality\"."
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4403269151",
+          "W2895301658",
+          "W2122113680",
+          "W2044800304",
+          "W2318277772"
+        ],
+        "titles": [
+          "Kecemasan Nomophobia pada Mahasiswa: Bagaimanakah Peranan Kontrol Diri?",
+          "Effects of Self-Monitoring on Examination Phobia of Computer Science Students in Nigerian Colleges of Education",
+          "Anxiety level and examination performance",
+          "Examination stress, personality and self‐reported physical symptoms",
+          "Self-esteem experience in everyday life: An examination from the viewpoint of \"locus of reality\"."
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-48",
+      "english": "How vulnerable are people with particularly vivid imagination to false memories?",
+      "direct": {
+        "ids": [
+          "W4398159615",
+          "W2905926267",
+          "W2041571515",
+          "W7205634126",
+          "W2587833408"
+        ],
+        "titles": [
+          "Ungewöhnlich und unerwartet positive Spontanverläufe langjährig therapieresistenter Epilepsien Erwachsener",
+          "Falsche Vorstellungen weit verbreitet",
+          "Neuropsychologische Faktoren des Fatigue-Syndroms bei MS-Patienten: Paradoxes Phänomen bei Fatigue?",
+          "„Aber das heißt nicht, dass ich normal bin oder dass wieder alles 100% verheilt ist“ – die Perspektive von Personen mit erworbener Hirnschädigung auf kognitiv-kommunikative Beeinträchtigungen im (Berufs-)Alltag",
+          "A Therapist's Perspective on the False Memory Controversy"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W2062852239",
+          "W2227697220",
+          "W2093762894",
+          "W1985782989",
+          "W1996907759"
+        ],
+        "titles": [
+          "Steps toward Healing: False Memories and Traumagenic Amnesia May Coexist in Vulnerable Populations",
+          "Are children's false memories driven by conceptual or perceptual factors?",
+          "False memories in highly superior autobiographical memory individuals",
+          "Imagination and memory: Does imagining implausible events lead to false autobiographical memories?",
+          "Emotional false memories in children with learning disabilities"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W2062852239",
+          "W1985782989",
+          "W2227697220",
+          "W2093762894",
+          "W1996907759"
+        ],
+        "titles": [
+          "Steps toward Healing: False Memories and Traumagenic Amnesia May Coexist in Vulnerable Populations",
+          "Imagination and memory: Does imagining implausible events lead to false autobiographical memories?",
+          "Are children's false memories driven by conceptual or perceptual factors?",
+          "False memories in highly superior autobiographical memory individuals",
+          "Emotional false memories in children with learning disabilities"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-49",
+      "english": "How does the turnout relate to the level of education?",
+      "direct": {
+        "ids": [
+          "W2497089126",
+          "W2911273969",
+          "W4237981523",
+          "W7116662487",
+          "W3203862323"
+        ],
+        "titles": [
+          "Bildung, Klassenlage und Partnerwahl",
+          "Enttäuschte Erwartungen? – Lohnt sich die Bildungsbeteiligung in Bildungsgängen des Übergangssegments?",
+          "Motivationale Faktoren der Weiterbildungsbeteiligung bei hohem, mittlerem und niedrigem Bildungsniveau",
+          "Berufliche Weiterbildung in Wahlprogrammen von Parteien in Deutschland und Österreich zwischen Strukturbildung, Schweigen und „Lebenslangem Flügelheben“",
+          "Bildungspolitik zur Bewältigung gesellschaftlicher Herausforderungen während und nach Corona – Ergebnisse des ifo Bildungsbarometers 2021"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4378569170",
+          "W4319458631",
+          "W2913146108",
+          "W2161874949",
+          "W2064935389"
+        ],
+        "titles": [
+          "Absolutely Relative: How Education Shapes Voter Turnout in the United States",
+          "Demographic and Systematic Factors Affecting Student Voter Turnout: An Empirical Study For Africa’s Largest Distance Higher Education Institution",
+          "The Educational Correlates of Voting: A Cross‐sectional Study of Finnish Undergraduates’ Turnout in the 2014 European Parliament Election",
+          "Educational status is related to mortality at the community level in three areas of Tanzania, 1992–1998: Figure 1",
+          "Does Voter Turnout Influence School Bond Elections?"
+        ],
+        "hits": []
+      },
+      "reading": {
+        "ids": [
+          "W4378569170",
+          "W4319458631",
+          "W2913146108",
+          "W4413856985",
+          "W2161874949"
+        ],
+        "titles": [
+          "Absolutely Relative: How Education Shapes Voter Turnout in the United States",
+          "Demographic and Systematic Factors Affecting Student Voter Turnout: An Empirical Study For Africa’s Largest Distance Higher Education Institution",
+          "The Educational Correlates of Voting: A Cross‐sectional Study of Finnish Undergraduates’ Turnout in the 2014 European Parliament Election",
+          "Does local context matter for individual level turnout? Analysing the effect of the social context in the neighbourhood, in Norwegian elections",
+          "Educational status is related to mortality at the community level in three areas of Tanzania, 1992–1998: Figure 1"
+        ],
+        "hits": []
+      }
+    },
+    {
+      "id": "holdout-50",
+      "english": "How does the division of unpaid work change after the birth of the first child?",
+      "direct": {
+        "ids": [
+          "W3203519174",
+          "W2563102174",
+          "W83906880",
+          "W3204603552",
+          "W3014606260"
+        ],
+        "titles": [
+          "Häufigkeit von psychosozialen Belastungen von Eltern sowie Regulationsstörungen von Säuglingen in den ersten Jahren nach Geburt - erste, vorläufige Ergebnisse der SKKIPPI Kohortenstudie",
+          "Veränderung des Kohärenzgefühls nach der Geburt. Eine prospektive Studie bei Frauen mit stationär behandelter vorzeitiger Wehentätigkeit",
+          "Familiale Arbeitsteilung bei Studierenden mit Kleinkindern - Erste Ergebnisse einer Zeitbudgetstudie",
+          "Neue Bundesländer: Rückgang der Beschäftigung setzt sich fort: erste Ergebnisse aus der vierten Befragungswelle des Arbeitsmarkt-Monitors vom November 1991",
+          "Selbstselektion beim Bezug des Betreuungsgeldes? Eine Analyse bezahlter und unbezahlter Arbeit von Müttern"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W4415132328",
+          "W2018986620",
+          "W2156688363",
+          "W4311568769",
+          "W4400346679"
+        ],
+        "titles": [
+          "Effects of Parental Child-Care Division Imbalance on Mothers’ Marital Satisfaction in First Time Parents of Newborns: The Moderating Role of Housework Division Imbalance",
+          "THE SIGNIFICANCE OF THE CHANGES IN THE CONTINUOUS FETAL HEART RATE IN THE FIRST STAGE OF LABOUR",
+          "Non-standard work schedules, work-family balance and the gendered division of childcare",
+          "Why do gendered divisions of labour persist? Parental leave take-up among adoptive and biological parents",
+          "Unconditional Cash Transfers and Maternal Employment: Evidence from the Baby's First Years Study"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4400346679",
+          "W4415132328",
+          "W2018986620",
+          "W7155015333",
+          "W2156688363"
+        ],
+        "titles": [
+          "Unconditional Cash Transfers and Maternal Employment: Evidence from the Baby's First Years Study",
+          "Effects of Parental Child-Care Division Imbalance on Mothers’ Marital Satisfaction in First Time Parents of Newborns: The Moderating Role of Housework Division Imbalance",
+          "THE SIGNIFICANCE OF THE CHANGES IN THE CONTINUOUS FETAL HEART RATE IN THE FIRST STAGE OF LABOUR",
+          "Mothers’ return to work after a first-born child with a disability: evidence from Norway",
+          "Non-standard work schedules, work-family balance and the gendered division of childcare"
+        ],
+        "hits": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "holdout-51",
+      "english": "What factors increase the risk of lameness in dairy cows?",
+      "direct": {
+        "ids": [
+          "W2150847071",
+          "W3123835707",
+          "W2314082352",
+          "W1977492359",
+          "W462172885"
+        ],
+        "titles": [
+          "Einfluss der Milchleistung auf die Inzidenz ausgewählter Erkrankungen bei Hochleistungskühen",
+          "Einflussfaktoren auf die Effizienz von Okologisch wirtschaftenden Milchviehbetrieben – Die Rolle von Agglomerationen und von Agrarpolitischer Forderung",
+          "Mangelernährungsrisiko bei Menschen mit einer Rheumatischen Erkrankung, Einflussfaktoren und Interventionen?",
+          "Magermilch erh�lt Lebernekrose-verursachende Eigenschaften beim technischen Trocknen. Vor der L�sung des Problems",
+          "Analyse und Bewertung der Energie-, Eiweiß- und Mineralstoffversorgung von Milchkühen im ökologischen Landbau am Beispiel des Lehr- und Versuchsbetriebes Gladbacherhof"
+        ],
+        "hits": []
+      },
+      "translated": {
+        "ids": [
+          "W3129108056",
+          "W2778998867",
+          "W7212059737",
+          "W1551518725",
+          "W2020258156"
+        ],
+        "titles": [
+          "Impact of lameness on milk yield in dairy cows in Austria – results from the Efficient-Cow-project",
+          "Moderate lameness leads to marked behavioral changes in dairy cows",
+          "Early signs of lameness in dairy cows revealed by milking and behavioral data using generalized additive mixed models",
+          "Recognition and controi of lameness in dairy cattle",
+          "The association between lameness and fertility in dairy cows"
+        ],
+        "hits": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W3129108056",
+          "W2778998867",
+          "W2965086366",
+          "W2020258156",
+          "W2030337739"
+        ],
+        "titles": [
+          "Impact of lameness on milk yield in dairy cows in Austria – results from the Efficient-Cow-project",
+          "Moderate lameness leads to marked behavioral changes in dairy cows",
+          "Aetiology, Risk Factors, Diagnosis and Control of Foot-Related Lameness in Dairy Sheep",
+          "The association between lameness and fertility in dairy cows",
+          "Lameness and pregnancy in friesian dairy cows"
+        ],
+        "hits": [
+          1,
+          2,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "holdout-52",
+      "english": "How can the quality of life of dogs with osteoarthritis be reliably recorded?",
+      "direct": {
+        "ids": [
+          "W4396624984",
+          "W4401588446",
+          "W47078748",
+          "W2625983802",
+          "W2975970417"
+        ],
+        "titles": [
+          "Development and validation of a quality of life and treatment satisfaction measure in canine osteoarthritis",
+          "Measuring the effect of the anti-nerve growth factor antibodies bedinvetmab and frunevetmab on quality of life in dogs and cats with osteoarthritis using a validated health-related quality of life outcome measure: an observational real-world study",
+          "Analyse von Versorgungsumfang und -qualität bei Arthrosepatienten anhand von GKV-Routinedaten",
+          "Das Quiz: Mehr Lebensqualität für Hunde mit Gelenkproblemen",
+          "Developing and Assessing the Validity of a Scale to Assess Pet Dog Quality of Life: Lincoln P-QoL"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "translated": {
+        "ids": [
+          "W4396624984",
+          "W4224218684",
+          "W2130656425",
+          "W3097178541",
+          "W2510058550"
+        ],
+        "titles": [
+          "Development and validation of a quality of life and treatment satisfaction measure in canine osteoarthritis",
+          "Identification of canine osteoarthritis using an owner‐reported questionnaire and treatment monitoring using functional mobility tests",
+          "Reliability and validity of a visual analogue scale used by owners to measure chronic pain attributable to osteoarthritis in their dogs",
+          "Could it be osteoarthritis? How dog owners and veterinary surgeons describe identifying canine osteoarthritis in a general practice setting",
+          "The oldest case yet reported of osteoarthritis in a dog: an archaeological and radiological evaluation"
+        ],
+        "hits": [
+          1
+        ]
+      },
+      "reading": {
+        "ids": [
+          "W4396624984",
+          "W2130656425",
+          "W3097178541",
+          "W4401588446",
+          "W4224218684"
+        ],
+        "titles": [
+          "Development and validation of a quality of life and treatment satisfaction measure in canine osteoarthritis",
+          "Reliability and validity of a visual analogue scale used by owners to measure chronic pain attributable to osteoarthritis in their dogs",
+          "Could it be osteoarthritis? How dog owners and veterinary surgeons describe identifying canine osteoarthritis in a general practice setting",
+          "Measuring the effect of the anti-nerve growth factor antibodies bedinvetmab and frunevetmab on quality of life in dogs and cats with osteoarthritis using a validated health-related quality of life outcome measure: an observational real-world study",
+          "Identification of canine osteoarthritis using an owner‐reported questionnaire and treatment monitoring using functional mobility tests"
+        ],
+        "hits": [
+          1
+        ]
+      }
+    }
+  ],
+  "skippedTranslation": []
+}

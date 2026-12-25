@@ -59,9 +59,13 @@ if (process.env.AUDIT_IDENTIFIERS === '1') {
   }, 120000)
 }
 
-if (process.env.IDENTIFIER_CATALOG_PORT) {
-  it('finds the intended work through the actual reading-list workflow', async () => {
-    const port = Number(process.env.IDENTIFIER_CATALOG_PORT)
+for (const [value, size] of [
+  [process.env.IDENTIFIER_CATALOG_PORT, 603095],
+  [process.env.IDENTIFIER_ATLAS_PORT, 6808154],
+] as const) {
+  if (!value) continue
+  it(`finds the intended work among ${size} through the actual reading-list workflow`, async () => {
+    const port = Number(value)
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid local port')
     const get = globalThis.fetch
     vi.stubGlobal('fetch', (path: string, init?: RequestInit) => {
@@ -79,7 +83,7 @@ if (process.env.IDENTIFIER_CATALOG_PORT) {
         }
         for (const key of ['doi', 'id', 'title'] as const) {
           const data = await researchCatalog(questions[key], signal, () => {})
-          expect(data.size).toBe(603095)
+          expect(data.size).toBe(size)
           expect(data.preview).toBe(false)
           if (key !== 'title') expect(data.papers.map((p) => p.id)).toEqual([paper.id])
           if (data.papers.some((p) => p.id === paper.id)) hits[key]++

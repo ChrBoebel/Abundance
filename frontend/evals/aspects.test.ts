@@ -29,6 +29,13 @@ const knownCases: { query: string; targets: string[] }[] = JSON.parse(
 )
 type Labels = Pick<Question, 'a' | 'b'>
 const k = fixture.metric.k
+const read = (name: string): Report => JSON.parse(readFileSync(new URL('./' + name, import.meta.url), 'utf8'))
+const transfer = {
+  items: heldOut.items,
+  input: 'held-out.json',
+  digest: 'dfb1d6784d2025d04ad66e15f7de57240874e26a905300db40b89bd0a939dfb6',
+  count: 52,
+} as const
 const suites = [
   {
     label: 'development',
@@ -37,18 +44,28 @@ const suites = [
     output: 'reading-list.json',
     digest: '50061f834f1fb863e94a6b30ad05bdbc9ca4bab190c2ec6eff0233ab74586118',
     count: 24,
+    size: 603095,
+    timeout: 240000,
     port: process.env.ASPECT_CATALOG_PORT,
     save: process.env.ASPECT_OUTPUT,
   },
   {
+    ...transfer,
     label: 'transfer',
-    items: heldOut.items,
-    input: 'held-out.json',
     output: 'held-out-results.json',
-    digest: 'dfb1d6784d2025d04ad66e15f7de57240874e26a905300db40b89bd0a939dfb6',
-    count: 52,
+    size: 603095,
+    timeout: 240000,
     port: process.env.HELD_OUT_CATALOG_PORT,
     save: process.env.HELD_OUT_OUTPUT,
+  },
+  {
+    ...transfer,
+    label: 'transfer, atlas',
+    output: 'atlas-held-out-results.json',
+    size: 6808154,
+    timeout: 1800000,
+    port: process.env.HELD_OUT_ATLAS_PORT,
+    save: process.env.HELD_OUT_ATLAS_OUTPUT,
   },
 ] as const
 
@@ -112,9 +129,15 @@ function skipped(items: readonly Question[]) {
     .map((item) => item.id)
 }
 
+/** Both catalogs must answer the same English questions, or their results are not comparable. */
+function expectSameTranslations(rows: RecordRow[]) {
+  const english = (list: RecordRow[]) => list.map((row) => [row.id, row.english])
+  expect(english(rows)).toEqual(english(read('held-out-results.json').rows))
+}
+
 describe.each(suites)(
   'two-aspect coverage ($label)',
-  ({ items, input, output, digest, count, label, port, save }) => {
+  ({ items, input, output, digest, count, size, timeout, label, port, save }) => {
     it('pins the questions and scoring labels before retrieval', () => {
       const bytes = readFileSync(new URL('./' + input, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
       expect(createHash('sha256').update(bytes).digest('hex')).toBe(digest)
@@ -128,14 +151,14 @@ describe.each(suites)(
           expect(list.length).toBeGreaterThan(0)
           for (const word of list) expect(normalize(word)).toBeTruthy()
         }
-      if (label === 'transfer') {
+      if (label !== 'development') {
         const fields = new Set(items.map((q) => q.field))
         expect(fields.size).toBe(26)
         for (const field of fields) expect(items.filter((q) => q.field === field)).toHaveLength(2)
       }
     })
     it('recomputes the reported totals from frozen titles without contacting a server', () => {
-      const recorded: Report = JSON.parse(readFileSync(new URL('./' + output, import.meta.url), 'utf8'))
+      const recorded = read(output)
       expect(recorded.digest).toBe(digest)
       expect(recorded.rows).toHaveLength(count)
       expect(recorded.questions).toBe(count)
@@ -154,6 +177,7 @@ describe.each(suites)(
         }
         expect(recorded[method]).toEqual(totals(recorded.rows, method))
       }
+      if (label === 'transfer, atlas') expectSameTranslations(recorded.rows)
       if (label === 'development') {
         expect(recorded.known).toHaveLength(knownCases.length)
         for (const [index, row] of recorded.known!.entries()) {
@@ -163,7 +187,7 @@ describe.each(suites)(
         expect(recorded.knownHits).toBe(recorded.known!.filter((r) => r.hits.length).length)
       }
     })
-    // Both comparisons require an explicit loopback port. Even the live
+    // All comparisons require an explicit loopback port. Even the live
     // harness has no network path to a provider, crossref.org or a DOI.
     if (!port) return
     it('compares local semantic search and the actual reading list', async () => {
@@ -177,12 +201,12 @@ describe.each(suites)(
       })
       try {
         const rows: RecordRow[] = []
-        const signal = AbortSignal.timeout(240000)
+        const signal = AbortSignal.timeout(timeout)
         const skippedTranslation: string[] = []
         async function readingList(question: string) {
           const result = await researchCatalog(question, signal, () => {})
           expect(result.preview).toBe(false)
-          expect(result.size).toBe(603095)
+          expect(result.size).toBe(size)
           expect(result.searches, question + ' ' + JSON.stringify(result.searches)).toHaveLength(3)
           expect(result.limitations.join()).not.toMatch(/teilweise|ausgefallen/)
           return result
@@ -220,6 +244,7 @@ describe.each(suites)(
           })
         }
         expect(skippedTranslation).toEqual(skipped(items))
+        if (label === 'transfer, atlas') expectSameTranslations(rows)
         const report: Report = {
           digest,
           questions: rows.length,
@@ -253,6 +278,6 @@ describe.each(suites)(
       } finally {
         vi.unstubAllGlobals()
       }
-    }, 250000)
+    }, timeout + 10000)
   },
 )
