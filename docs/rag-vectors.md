@@ -211,6 +211,30 @@ or changed records count as misses even if an equivalent work ranks first.
 Every question stays in the denominator. This distinguishes a loss of
 coverage in the underlying dataset from a change in retrieval quality.
 
+#### What changed on Atlas
+
+On 25 December 2026 the [English Atlas run](quality/rag-atlas-transfer.json)
+verified all 26 targets. None were missing, changed or excluded. Running
+the transfer protocol back against the original collection reproduced
+every count, including those for individual fields. These questions test
+**passage retrieval**. The [title search](search.md#fixed-target-test)
+uses its own questions and targets.
+
+| Abstracts | Retrieval | Hit@1 | Hit@5 | Other works only | Empty |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 45,756 | FTS5 | 0 | 0 | 0 | 26 |
+| 45,756 | FTS5 + local E5-small | 10 | 14 | 6 | 6 |
+| 499,013 | FTS5 | 0 | 0 | 1 | 25 |
+| 499,013 | FTS5 + local E5-small | 5 | 10 | 12 | 4 |
+
+With the same German questions and the larger English index, four
+previous top-five matches fell below the cutoff and no new one entered.
+To see how far they fell, we repeated the combined search with
+`LocalCorpusEvidenceSource.retrieve(question, limit=50)` and compared
+work IDs after ranking. The four appeared at ranks **6, 8, 13 and 14**.
+This extra check leaves the five-result metric unchanged. A competing
+paper may also be useful, but these labels give it no credit.
+
 ## Limits
 
 - Six negative controls cannot establish a false positive rate.
