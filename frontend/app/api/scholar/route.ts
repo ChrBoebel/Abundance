@@ -35,6 +35,9 @@ export async function GET(request: Request) {
   const id = p.get('id')
   const stats = p.has('stats')
   if (id && !/^W\d{1,20}$/.test(id)) return new Response(null, { status: 400 })
+  // The reading path needs citations only. Similar works cost a vector search.
+  const related = p.get('related')
+  if (related !== null && (related !== '0' || !id || stats)) return new Response(null, { status: 400 })
   const query = readQuery(p)
   const translate = p.get('translate')
   if (!id && !stats && !translate) {
@@ -57,7 +60,7 @@ export async function GET(request: Request) {
   )
     return new Response(null, { status: 400 })
   const args = id
-    ? new URLSearchParams({ id })
+    ? new URLSearchParams({ id, ...(related ? { related: 'false' } : {}) })
     : new URLSearchParams({
         q: query.q,
         sort: query.sort,
@@ -109,7 +112,9 @@ export async function GET(request: Request) {
       citedByCount: citedBy.length,
       references: references.slice(0, 40),
       citedBy: citedBy.slice(0, 40),
-      related: works.filter((w) => w.id !== id && w.field === paper.field).slice(0, 10),
+      ...(related
+        ? {}
+        : { related: works.filter((w) => w.id !== id && w.field === paper.field).slice(0, 10) }),
     })
   }
   const match = previewMatcher(query.q)

@@ -53,6 +53,8 @@ export type Detail = {
   citedByCount?: number
   preview?: boolean
 }
+/** A detail that may lack the similar works, which need a search of their own. */
+export type Citations = Omit<Detail, 'related'> & Partial<Pick<Detail, 'related'>>
 export type Query = {
   q: string
   field: string

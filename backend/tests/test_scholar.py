@@ -232,6 +232,16 @@ def test_paper_resolves_outgoing_and_incoming_edges(client):
     assert client.get(PAPER, params={"id": "W9"}).status_code == 404
 
 
+def test_citations_alone_skip_the_vector_search_and_change_nothing_else(client, monkeypatch):
+    complete = client.get(PAPER, params={"id": "W1"}).json()
+    assert client.get(PAPER, params={"id": "W1", "related": True}).json() == complete
+    monkeypatch.setattr(Scholar, "_nearest", lambda *_: pytest.fail("vectors were searched"))
+    citations = client.get(PAPER, params={"id": "W1", "related": False}).json()
+    assert complete.pop("related") and citations == complete
+    assert client.get(PAPER, params={"id": "W9", "related": False}).status_code == 404
+    assert client.get(PAPER, params={"id": "W1", "related": "some"}).status_code == 422
+
+
 def test_request_bounds(client):
     for params in [
         {"q": "a" * 257},

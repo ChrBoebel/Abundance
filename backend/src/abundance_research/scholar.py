@@ -488,8 +488,11 @@ class Scholar:
             **({"semanticAvailable": True} if self.neural else {}),
         )
 
-    def paper(self, key: str) -> dict[str, Any] | None:
-        """Resolve local graph edges and nearest papers, excluding the seed."""
+    def paper(self, key: str, *, related: bool = True) -> dict[str, Any] | None:
+        """Resolve local graph edges and nearest papers, excluding the seed.
+
+        Without `related`, the vector search is skipped and its key is absent.
+        """
         with closing(self.connect()) as db:
             record = db.execute(
                 "SELECT rowid, payload FROM papers WHERE id=?", (key,)
@@ -505,18 +508,20 @@ class Scholar:
             sources = _mask(len(cites), incoming)
             references = _best(cites, targets, 40)
             cited_by = _best(cites, sources, 40)
-            others = np.ones(len(cites), dtype=bool)
-            others[row] = False
-            neighbors = self._nearest(self.vectors, row, others, 0.5, 10)
-            related = neighbors[0] if neighbors else np.array([], dtype=int)
-            return dict(
+            result = dict(
                 paper=paper,
                 referenceCount=int(targets.sum()),
                 citedByCount=int(sources.sum()),
                 references=_papers(db, references),
                 citedBy=_papers(db, cited_by),
-                related=_papers(db, related),
             )
+            if related:
+                others = np.ones(len(cites), dtype=bool)
+                others[row] = False
+                neighbors = self._nearest(self.vectors, row, others, 0.5, 10)
+                nearest = neighbors[0] if neighbors else np.array([], dtype=int)
+                result["related"] = _papers(db, nearest)
+            return result
 
 
 def _mask(size: int, cursor: sqlite3.Cursor) -> np.ndarray:
@@ -653,14 +658,16 @@ def scholar_router(
             slots.release()
 
     @router.get("/paper")
-    def paper(id: str = Query(min_length=1, max_length=80)) -> dict[str, Any]:
+    def paper(
+        id: str = Query(min_length=1, max_length=80), related: bool = True
+    ) -> dict[str, Any]:
         if not slots.acquire(blocking=False):
             raise HTTPException(503, "Search busy")
         try:
-            result = current().paper(id)
+            result = current().paper(id, related=related)
             if result is None:
                 raise HTTPException(404, "Paper not found")
-            lists = ("references", "citedBy", "related")
+            lists = [name for name in ("references", "citedBy", "related") if name in result]
             return {
                 **result,
                 "paper": noted(result["paper"]),

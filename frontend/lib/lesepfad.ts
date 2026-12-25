@@ -9,7 +9,7 @@ import {
   paperKey,
   search,
   type CatalogStats,
-  type Detail,
+  type Citations,
   type Paper,
   type Result,
 } from './scholar'
@@ -198,7 +198,7 @@ export function selectPapers(groups: HitList[], question = '') {
   return { candidates: rows.length, papers: rows.slice(0, 6).map((row) => row.paper) }
 }
 
-export function traceLinks(papers: Paper[], details: Detail[]): ReadingTrail[] {
+export function traceLinks(papers: Paper[], details: Citations[]): ReadingTrail[] {
   const selected = new Map(papers.map((p) => [p.id, p]))
   const edges = new Map<string, ReadingTrail>()
   function add(from: Paper, to: Paper) {
@@ -275,7 +275,7 @@ async function get<T>(key: string, signal: AbortSignal): Promise<T> {
 export type ReadingSources = {
   stats: (signal: AbortSignal) => Promise<CatalogStats>
   retrieve: (step: Planned, signal: AbortSignal) => Promise<Result>
-  detail: (paper: Paper, signal: AbortSignal) => Promise<Detail>
+  detail: (paper: Paper, signal: AbortSignal) => Promise<Citations>
 }
 const catalog: ReadingSources = {
   stats: (signal) => get('stats=1', signal),
@@ -286,7 +286,7 @@ const catalog: ReadingSources = {
           signal,
         )
       : search({ ...initial, q: step.query, method: step.method }, 0, signal),
-  detail: (paper, signal) => get('id=' + encodeURIComponent(paper.id), signal),
+  detail: (paper, signal) => get('id=' + encodeURIComponent(paper.id) + '&related=0', signal),
 }
 
 async function collect<T, V>(

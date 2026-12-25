@@ -170,14 +170,29 @@ test('use local E5 for German questions and remember the search when the index i
   const semantic = page.getByRole('button', { name: 'KI-Suche', exact: true })
   await expect(semantic).toBeVisible()
   const input = page.getByRole('search').getByRole('textbox')
-  await input.fill('Wie funktioniert die Optimierung mit einem Partikelschwarm?')
+  const question = 'Wie funktioniert die Optimierung mit einem Partikelschwarm?'
+  await input.fill(question)
   await expect(semantic).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Literatursuche', exact: true }).click()
   await expect(semantic).toHaveAttribute('aria-pressed', 'false')
   await semantic.click()
-  await input.press('Enter')
-  await expect(page).toHaveURL(/method=semantic/)
-  await expect(page.locator('.sRow h3').first()).toContainText(/swarm/i)
+  // The larger Atlas ranks a German paper first. Check the topic in either
+  // language and make sure the UI actually shows the E5 ranking.
+  const first = page.locator('.sRow h3').first()
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => {
+      const { pathname, searchParams } = new URL(r.url())
+      return pathname === '/api/scholar' && searchParams.get('q') === question
+    }),
+    input.press('Enter'),
+    expect(page).toHaveURL(/method=semantic/),
+    expect(first).toContainText(/swarm|partikelschwarm/i),
+  ])
+  expect(response.ok()).toBe(true)
+  const result: Result = await response.json()
+  expect(result.method).toBe('semantic')
+  expect(result.size).toBe(stats.size)
+  await expect(first).toHaveText(result.items[0].title)
   await page.getByRole('button', { name: 'Suchauftrag anlegen' }).click()
   await area(page, 'Suchaufträge').click()
   await page.reload()
