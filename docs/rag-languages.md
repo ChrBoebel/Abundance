@@ -98,6 +98,16 @@ the corpus and list digests. Benchmark targets stay in the denominator
 and `excluded_targets` gives their count. A new corpus digest needs a new
 scan and an explicit entry in the adapter's table.
 
+We tested all nine affected passages on both the English and the
+[four-language vector index](rag-vectors.md#checks-on-the-full-atlas).
+The query for each passage was its first 210 characters, kept on the
+local machine. With the filter temporarily disabled in an isolated test
+process, all nine queries returned an affected passage in the first
+five results in each method. With the filter active, none did. For
+both FTS5 and E5 the remaining order and scores matched the unfiltered
+ranking with the excluded rows removed. The test did not edit either
+index.
+
 To check the list independently from `backend/`, run this after building
 the combined file. It prints only counts.
 

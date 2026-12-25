@@ -69,6 +69,27 @@ from OpenRouter.
 The vector files carry no checksum of their own. The sample would not reveal
 two exchanged rows elsewhere in an altered file.
 
+### Checks on the full Atlas
+
+The English build resumed at 383,744 passages. Those rows still matched
+the saved partial file byte for byte after the build finished. Extending
+the [English index](atlas.md) to [four languages](rag-languages.md) copied
+744,960 complete rows and recomputed the last 57 English passages along
+with 28,291 new ones. The first 745,017 embeddings matched their English
+counterparts exactly. All stored reference averages passed a fresh
+calculation against the 24 reference questions.
+
+| Abstract corpus | Passage rows | Rows re-encoded in a separate check | SHA-256 of the entire local `.f32` file |
+| --- | ---: | ---: | --- |
+| English | 745,017 | 385/385 identical | `ef272276e8cc8d8fa9d4e43e457d69333a7c12f53c66123df79871e484da298b` |
+| Four languages | 773,308 | 578/578 identical | `4fe1a61877d239f0118deb0e591b5ce871dbc710e6b07622d25b6ddcbe00349e` |
+
+These fingerprints describe the 25 December 2026 build on one machine.
+The checks used 128 evenly spaced rows, rows around the resumption and
+extension boundaries, and all nine [excluded passages](rag-languages.md#damaged-text).
+Some English rows were tested in both files. The samples do not establish
+that every vector belongs to the right passage.
+
 ## Minimum similarity
 
 E5 gives almost every pair of texts a high cosine similarity. The
@@ -246,6 +267,8 @@ uses its own questions and targets.
 | 45,756 | FTS5 + local E5-small | 10 | 14 | 6 | 6 |
 | 499,013 | FTS5 | 0 | 0 | 1 | 25 |
 | 499,013 | FTS5 + local E5-small | 5 | 10 | 12 | 4 |
+| 521,736 | FTS5 | 0 | 0 | 21 | 5 |
+| 521,736 | FTS5 + local E5-small | 1 | 9 | 16 | 1 |
 
 With the same German questions and the larger English index, four
 previous top-five matches fell below the cutoff and no new one entered.
@@ -254,6 +277,14 @@ To see how far they fell, we repeated the combined search with
 work IDs after ranking. The four appeared at ranks **6, 8, 13 and 14**.
 This extra check leaves the five-result metric unchanged. A competing
 paper may also be useful, but these labels give it no credit.
+
+The [four-language run](quality/rag-atlas-multilingual-transfer.json)
+kept the same 26 English targets. All 26 were verified, with zero missing,
+changed or excluded. Adding German, Portuguese and Spanish dropped one
+more target out of the first five and four out of first place. The number
+of empty lists fell from four to one. No query gained a new top-five
+match. To repeat the run, change only the target file in the
+command above to `data/rag/atlas-en-de-pt-es.jsonl`.
 
 ## Limits
 

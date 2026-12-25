@@ -88,7 +88,10 @@ documents. Their nine passages are excluded from search. This leaves
 An independent pass recomputed the output digest, checked all field totals,
 confirmed unique work IDs and unique exact texts, and found all 26 targets
 of the earlier [German question set](rag-vectors.md#carry-the-same-questions-to-a-larger-corpus).
-Target presence alone says nothing about ranking.
+Combined word and vector search recovered 10 targets in the first five
+on the English Atlas and nine on the four-language index. The earlier
+45,756-abstract collection recovered 14. See the [build checks](rag-vectors.md#checks-on-the-full-atlas)
+and [retrieval results](rag-vectors.md#what-changed-on-atlas).
 
 Each record contains a reconstructed abstract. The upstream
 `cc-by` label is a selection filter. The [license spot check](rag-corpus.md)
