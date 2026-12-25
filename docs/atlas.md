@@ -161,6 +161,33 @@ Use fewer workers on smaller hosts. With multiple workers the total number
 of inference threads is limited to six. Omit the multilingual step for a
 lexical and SVD index alone.
 
+### Checking a resumed E5 build
+
+On 25 December 2026 the title builder resumed at row 6,164,480. The
+finished array held **6,808,154 × 384** float32 values in 10,457,324,672
+bytes including the NumPy header. All rows contained finite values. The
+largest absolute difference between a row's L2 norm and one was 1.79 × 10⁻⁷.
+
+Two comparisons checked that the vectors still matched the catalog order.
+
+- The first 602,112 rows were bit-for-bit equal to the corresponding rows
+  from the 603,095-work index. This covers all 147 complete blocks of the
+  earlier build. Adding titles changes the batches in its final partial block.
+- A separate pass encoded six blocks again with the pinned local model and
+  one thread. All **21,082** vectors matched bit for bit. The zero-based
+  starting rows were 0, 602,112, 3,403,776, 6,160,384, 6,164,480 and
+  6,807,552. This covers both sides of the interruption and the final
+  602 titles.
+
+To repeat the second check, read up to 4,096 titles ordered by SQLite
+`rowid` at each starting row. Use [`encode_titles`](../backend/src/abundance_research/scholar_multilingual.py)
+on the whole block so that each title has the same padding as in the build.
+Compare its bytes with the same slice of the memory-mapped array. The
+SHA-256 of all vector bytes in row order, excluding the header, was
+`a2a76d99f8c840964d75fca2593e1def83c25871fb773d259a1e6eac348b9a8e`.
+This fingerprint describes one build. Hardware and runtime versions can
+affect floating-point results. Only the six blocks were re-encoded.
+
 ## Operating a large index
 
 For a private server, follow the [prepared DeepSearch startup](atlas-private.md).
