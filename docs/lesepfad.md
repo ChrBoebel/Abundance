@@ -46,6 +46,30 @@ is separate and needs an explicit submission before it calls paid providers.
    contains the queries and directed links. RIS and BibTeX include distinct
    list and graph works.
 
+### Citation lookup on the full Atlas
+
+The reading list requests `/api/scholar?id=…&related=0`. The proxy forwards
+`related=false` to the catalog. This skips three searches for similar works.
+Opening a paper directly still includes the recommendations. For twelve
+papers from the [Atlas](atlas.md), the reduced responses matched the full
+responses after removing the `related` field, including all 182 displayed
+references and incoming citations.
+
+On 25 December 2026 a browser test ran “Welche Grundlagen hat Deep Learning?”
+ten times against a warm 6,808,154-work index. In the control runs Playwright
+removed only the `related=0` parameter. Both versions ran in the same Chrome
+session with a 1440 × 900 viewport. The order alternated between pairs.
+
+| Median of five runs | Full details | Citations only |
+| --- | ---: | ---: |
+| From first detail request to last detail response | 1,369 ms | 106 ms |
+| From clicking the button to a visible list | 5,447 ms | 3,960 ms |
+
+All ten runs displayed the same six titles and four citation paths in the
+same order. The server was also building passage vectors and running tests.
+The times describe one question under that load. The change leaves both
+semantic searches and the hybrid search in place.
+
 ### When a link looks wrong or goes missing
 
 The [survey](https://openalex.org/W4405114800) cites
