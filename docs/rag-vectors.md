@@ -192,6 +192,26 @@ The [question file](../backend/evals/rag_questions_de.json) and each
 report's version identifiers make the two tasks distinguishable. Neither
 task tests the faithfulness of a generated answer.
 
+### Finding an abstract by title on Atlas
+
+The [English Atlas index](atlas.md) contains 499,013 abstracts split into
+745,017 passages. With the same sampling rule, the [title check](quality/rag-atlas-titles.json)
+selected ten works per field. None was on the text exclusion list.
+
+| Retrieval | Hit@1 | Hit@5 | Other works only | Empty |
+| --- | ---: | ---: | ---: | ---: |
+| FTS5 | 221/260 | 235/260 | 23 | 2 |
+| FTS5 + local E5-small | 231/260 | 246/260 | 14 | 0 |
+
+Adding E5 yielded 11 more top-five hits on this set. Fourteen titles
+still led only to other works. The sample changes when the corpus grows,
+so comparing these counts with the earlier title check mixes two effects.
+The German question test below keeps the targets fixed.
+
+```bash
+python -m evals.rag_retrieval data/rag/atlas.jsonl
+```
+
 ### Carry the same questions to a larger corpus
 
 Changing the corpus changes which works have the smallest ID hashes.
